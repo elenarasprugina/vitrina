@@ -1315,9 +1315,9 @@ body.m13-locked{overflow:hidden}
   text-shadow:0 0 6px rgba(255,214,120,.9),0 0 14px rgba(246,190,90,.6)}
 .m13-cal-lk-sun .m13-cal-n::before{background:radial-gradient(circle,rgba(255,214,120,.5),transparent 68%);opacity:.9}
 .m13-cal-lk-tree .m13-cal-n::before{background:radial-gradient(circle,rgba(255,150,50,.35),transparent 66%);opacity:.9}
-.m13-cal-tree{display:block;width:76%;height:auto;filter:drop-shadow(0 0 3px rgba(255,140,40,.45))}
+.m13-cal-tree{display:block;width:114%;max-width:none;height:auto;margin:-15% -7% -12%;filter:drop-shadow(0 0 3px rgba(255,140,40,.45))}
 .m13-cal-lk-tree.is-past .m13-cal-tree,.m13-cal-lk-sun.is-past .m13-cal-n{filter:none}
-.m13-cal-legend .m13-cal-tree{width:17px}
+.m13-cal-legend .m13-cal-tree{width:20px;margin:-3px 0}
 .m13-cal-legend .m13-cal-lk-sun .m13-cal-n{box-shadow:none}
 /* Линия маршрута под числами: сплошная через дни, концы тают. Виды: нить, мягкая полоса, волна, облачко */
 .m13-cal-bars{display:flex;flex-direction:column;width:100%;min-height:12px}

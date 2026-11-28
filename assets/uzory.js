@@ -231,11 +231,12 @@
   // «Глаз бури» вместо сада (её решение 13.11: буря — одно из пространств «Узоров»; panel: «Пространство» → «Что в пространстве»;
   // проверка — ?buria=1). Волна — IT.space.storm (нет — её тексты 12.11 из assets/storm.js). Память открытых карт — та же, что была на routes/blue-storm/.
   // «Звёздное пространство» (её решения 28.11; space.scene = 'zvezdy' или ?zvezdy=1): та же галактика из assets/storm.js, без бури и надписей,
-  // огоньки — текущей волны по календарю (assets/kin.js), центр дышит сам. Настройки — space.zvezdy = { hint, text («Лови звезду»), inhale, exhale, cube }.
+  // огоньки — текущей волны по календарю (assets/kin.js), центр дышит сам. Настройки — space.zvezdy = { hint, text («Лови звезду»), inhale, exhale, cube, lie (насколько лежит, 0–100 %), slant (поворот, °) }.
   function zvezdy(root, OKNO) {
     var Z = (IT.space || {}).zvezdy || {}, hint = str(Z.hint, 'Дыши'), lovi = str(Z.text, 'Лови звезду');
     function sec(v, d, lo, hi) { v = +v; return v >= lo && v <= hi ? v : d; }
-    var cfg = { hint: hint === '-' ? '' : hint, text: lovi === '-' ? '' : lovi, inhale: sec(Z.inhale, 4, 2, 8), exhale: sec(Z.exhale, 7, 2, 12), cube: Z.cube !== false };
+    var cfg = { hint: hint === '-' ? '' : hint, text: lovi === '-' ? '' : lovi, inhale: sec(Z.inhale, 4, 2, 8), exhale: sec(Z.exhale, 7, 2, 12), cube: Z.cube !== false,
+      lie: Z.lie == null || isNaN(+Z.lie) ? 45 : +Z.lie, slant: Z.slant == null || isNaN(+Z.slant) ? 10 : +Z.slant };   // наклон галактики (её «положить», 28.11)
     var k = document.createElement('script');
     k.src = BASE + 'assets/kin.js?v=20261128';
     k.onload = k.onerror = function () { storm(root, OKNO, cfg); };

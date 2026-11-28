@@ -97,6 +97,13 @@
         w: str(d.word), t: str(d.tone), q: str(d.q), text: str(d.text) });
     }
     var ZV = OPT.zv || null;
+    // Плоскость, в которой лежат галактика, нить и огоньки. Буря — почти лицом к нам (0,82, без поворота).
+    // Звёздное пространство (её «положить в горизонтальную плоскость, не сильно», 28.11): ZV.lie — насколько лежит (0–100 %, 0 — как было),
+    // ZV.slant — поворот диска по диагонали, градусы. Точка плоскости (dx, dy) → сплющить по вертикали FY → повернуть на SL.
+    var FY = ZV ? 0.82 - 0.5 * Math.max(0, Math.min(100, ZV.lie == null ? 45 : ZV.lie)) / 100 : 0.82,
+      SL = ZV ? Math.max(-30, Math.min(30, ZV.slant == null ? 10 : ZV.slant)) * Math.PI / 180 : 0, SLc = Math.cos(SL), SLs = Math.sin(SL);
+    function PL(dx, dy) { dy *= FY; return [cx + dx * SLc - dy * SLs, cy + dx * SLs + dy * SLc]; }
+    function PLinv(x, y) { var dx = x - cx, dy = y - cy; return [dx * SLc + dy * SLs, (-dx * SLs + dy * SLc) / FY]; }
     var START = /^\d{4}-\d\d-\d\d$/.test(WAVE.start || '') ? WAVE.start : DEF.start;
     function utc(s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
     function dateOf(k) { var t = new Date(utc(START) + k * 864e5); return t.getUTCDate() + ' ' + MONTHS[t.getUTCMonth()]; }
@@ -164,8 +171,8 @@
         a = -Math.PI / 2 + (u + 0.5) / 13 * 6.283 + sway, f = 0.84 * Math.exp(0.0297 * u);
       if (u < 0) { var t = Math.max(0, (u + LEAD) / LEAD); f *= t * t * (3 - 2 * t); }
       if (u > 12) f *= Math.exp(0.025 * (u - 12) * (u - 12));
-      var r = ringR * br * f;
-      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.82, a: a, r: r };
+      var r = ringR * br * f, q = PL(Math.cos(a) * r, Math.sin(a) * r);
+      return { x: q[0], y: q[1], a: a, r: r };
     }
     var fare = document.getElementById('gb-fare'), hint = document.getElementById('gb-hint'), card = document.getElementById('gb-card');
 
@@ -188,7 +195,7 @@
       lights = [];
       for (var k = 0; k < 13; k++) {
         var t = k / 12, r = R * (0.93 - 0.68 * t), a = -2.2 + t * Math.PI * 2.3;
-        lights.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.82 });
+        var lq = PL(Math.cos(a) * r, Math.sin(a) * r); lights.push({ x: lq[0], y: lq[1] });
       }
       ringR = eyeR * 1.3;
       if (ZV) gxBuild();
@@ -385,7 +392,7 @@
           var ot = built ? 2 : (finT - OUT0 - od * 0.22) / OUTD; if (ot <= 0) continue;
           var oc = COL[DAYS[od].c], OT = ftr[20 + od] || (ftr[20 + od] = []), Lo = figPos(od), tw2 = 1 + 0.18 * Math.sin(time * (1.3 + od * 0.17) + od * 2.1) + 0.5 * Math.exp(-(od - runU) * (od - runU) / 0.5);
           if (ot < 1) {
-            var oe = ot * ot * (3 - 2 * ot), orr = Lo.r * oe, oa = Lo.a - (1 - oe) * 3.4, op = [cx + Math.cos(oa) * orr, cy + Math.sin(oa) * orr * 0.82];
+            var oe = ot * ot * (3 - 2 * ot), orr = Lo.r * oe, oa = Lo.a - (1 - oe) * 3.4, op = PL(Math.cos(oa) * orr, Math.sin(oa) * orr);
             OT.push(op); if (OT.length > 16) OT.shift(); glow(op[0], op[1], 4, oc, Math.min(1, ot * 6));
           } else { if (OT.length) OT.shift(); glow(Lo.x, Lo.y, 3.4 * tw2, oc, 1); starDot(Lo.x, Lo.y, 1.2 * tw2, '#f4f8ff', 0.8); }
           for (var oq = 0; oq < OT.length; oq++) glow(OT[oq][0], OT[oq][1], 1.1 + oq / OT.length * 1.6, oc, (oq / OT.length) * 0.5);
@@ -481,9 +488,17 @@
       sx.globalCompositeOperation = 'lighter';
       sx.drawImage(GX.sky, 0, 0, W, H);
       var b = zvBreath(), Rg = GX.r;
-      sx.save(); sx.translate(cx, cy); sx.scale(1, 0.82);
-      sx.rotate(rot); sx.drawImage(GX.disk, -Rg, -Rg, Rg * 2, Rg * 2);
-      sx.rotate(rot * 0.5); sx.globalAlpha = 0.85 + 0.15 * b; sx.drawImage(GX.core, -Rg, -Rg, Rg * 2, Rg * 2);
+      // диск лежит в наклонной плоскости; ближняя к нам половина (нижняя) ярче, дальняя тусклее — полосами поперёк наклона
+      sx.save(); sx.translate(cx, cy); sx.rotate(SL);
+      var NB = FY < 0.8 ? 6 : 1, bh = Rg * FY * 2 / NB, nb;
+      for (nb = 0; nb < NB; nb++) {
+        sx.save();
+        if (NB > 1) { sx.beginPath(); sx.rect(-Rg * 1.5, -Rg * FY + nb * bh - (nb ? 0 : Rg), Rg * 3, bh + (nb && nb < NB - 1 ? 0 : Rg)); sx.clip(); sx.globalAlpha = 0.62 + 0.38 * nb / (NB - 1); }
+        sx.scale(1, FY); sx.rotate(rot); sx.drawImage(GX.disk, -Rg, -Rg, Rg * 2, Rg * 2);
+        sx.restore();
+      }
+      // ядро — круглое светлое «вздутие» над диском (у настоящей галактики оно не сплющивается)
+      sx.scale(1, Math.max(FY, 0.82)); sx.rotate(rot * 1.5); sx.globalAlpha = 0.85 + 0.15 * b; sx.drawImage(GX.core, -Rg, -Rg, Rg * 2, Rg * 2);
       sx.restore(); sx.globalAlpha = 1;
       // сердце галактики дышит: на вдохе разгорается, на выдохе притухает
       var cr = eyeR * (0.9 + 0.4 * b), cg = sx.createRadialGradient(cx, cy, 0, cx, cy, cr);
@@ -493,8 +508,8 @@
     }
     // где летящий огонёк дня d: срывается со своего места на спирали и по кругу уходит в глаз
     function flyPos(d, ft) {
-      var Ls = lights[d], r0 = Math.hypot(Ls.x - cx, (Ls.y - cy) / 0.82), a0 = Math.atan2((Ls.y - cy) / 0.82, Ls.x - cx);
-      var e = ft * ft * (3 - 2 * ft), rr = r0 * (1 - e) + 0.5, fa = a0 + e * 3.4; return [cx + Math.cos(fa) * rr, cy + Math.sin(fa) * rr * 0.82];
+      var Ls = lights[d], lp = PLinv(Ls.x, Ls.y), r0 = Math.hypot(lp[0], lp[1]), a0 = Math.atan2(lp[1], lp[0]);
+      var e = ft * ft * (3 - 2 * ft), rr = r0 * (1 - e) + 0.5, fa = a0 + e * 3.4; return PL(Math.cos(fa) * rr, Math.sin(fa) * rr);
     }
     // «Увидимся за поворотом…» — по хвосту нити, буквы встают на неё по мере того, как нить раскрывается; в конце — куб Метатрона (её звёздочка, 13.11)
     function fwDraw(al, prog, runU) {

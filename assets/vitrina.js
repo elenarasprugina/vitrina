@@ -2225,7 +2225,7 @@
 
   /* ---------- Календарь месяца — вид карточки ----------
      card.monthCal = {on, meetLabel, specialLabel, freeLabel, freeHide:[id карточки], days:[{id, date, label, cardId, look}], starColor}.
-     look особого дня (её решения 28.11): '' — светится цветом особых дней; 'sun' — золотое свечение с ободком; 'tree' — мандариновая ёлочка вместо числа.
+     look особого дня (её решения 28.11): '' — светится цветом особых дней; 'sun' — золотое свечение с ободком; 'tree' / 'tree-v' / 'tree-b' / 'tree-bt' — мандариновая ёлочка вместо числа (см. calTreeSVG).
      Даты не вводятся дважды: маршруты — даты маршрутов карточек, встречи — текст даты плашек («08 октября»),
      особые дни (порталы) — свой список. Нажатие на число: календарь складывается в свою карточку,
      из неё летят звёзды в карточки этого дня; они вспыхивают и остаются подсвеченными до следующего раза. */
@@ -2269,20 +2269,60 @@
     return /син/.test(t) ? '#4f7fd0' : /желт/.test(t) ? '#e3b53a' : /красн/.test(t) ? '#d25a45' : /бел/.test(t) ? '#f3efe6' : '#9a8fb8';
   }
   M13.routeTone = routeTone;
-  var CAL_DAY_LOOK = { sun: 1, tree: 1 };
+  var CAL_DAY_LOOK = { sun: 1, tree: 1, 'tree-v': 1, 'tree-b': 1, 'tree-bt': 1 };
   // Мандариновая ёлочка (её слово 28.11: «мандаринового цвета, прям под мандарин фактурой»): ярусы цвета мандарина, поры кожуры, блик, листик на макушке
   var treeN = 0;
-  function calTreeSVG() {
-    var k = 'm13t' + (++treeN), tier = 'M12 3.2 L16.6 9.6 L14.6 9.6 L18.9 15.4 L16.5 15.4 L21.2 22.2 L2.8 22.2 L7.5 15.4 L5.1 15.4 L9.4 9.6 L7.4 9.6 Z';
-    return '<svg class="m13-cal-tree" viewBox="0 0 24 28" aria-hidden="true" focusable="false"><defs>' +
-      '<radialGradient id="' + k + 'g" cx="36%" cy="34%" r="75%"><stop offset="0" stop-color="#ffc46e"/><stop offset=".45" stop-color="#ff9428"/><stop offset="1" stop-color="#d8620c"/></radialGradient>' +
-      '<pattern id="' + k + 'p" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">' +
-      '<circle cx=".8" cy=".9" r=".42" fill="#a94a04" opacity=".38"/><circle cx="2" cy="2" r=".32" fill="#ffe0a8" opacity=".5"/></pattern></defs>' +
-      '<rect x="10.6" y="21.6" width="2.8" height="3.6" rx=".8" fill="#8b5a2e"/>' +
-      '<path d="' + tier + '" fill="url(#' + k + 'g)" stroke="url(#' + k + 'g)" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<path d="' + tier + '" fill="url(#' + k + 'p)"/>' +
-      '<ellipse cx="9.6" cy="13" rx="1.5" ry="4.2" transform="rotate(28 9.6 13)" fill="#fff" opacity=".32"/>' +
-      '<path d="M12.2 3.4 C12.6 1.4 14.6 .4 16.6 .9 C16 2.9 14.2 3.9 12.2 3.4 Z" fill="#5f9a3a"/><path d="M12.4 3.3 L15.6 1.3" stroke="#3f7426" stroke-width=".35"/></svg>';
+  // Мандариновая ёлочка (её выбор 28.11 — «берём все»): 'tree' — дольки остриём вверх (сама стоит), 'tree-v' — дольки полукругом,
+  // 'tree-b' — мандаринки со стволом и веточками, 'tree-bt' — мандаринки повыше, со звёздочкой.
+  function isTreeLook(lk) { return /^tree/.test(lk || ''); }
+  function calTreeSVG(kind) {
+    var k = 'm13t' + (++treeN), s = '<svg class="m13-cal-tree" viewBox="0 0 24 28" aria-hidden="true" focusable="false"><defs>' +
+      '<radialGradient id="' + k + 'm" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#ffc870"/><stop offset=".5" stop-color="#ff9526"/><stop offset="1" stop-color="#e0670d"/></radialGradient>' +
+      '<linearGradient id="' + k + 'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbd5c"/><stop offset="1" stop-color="#ffa53a"/></linearGradient></defs>';
+    function f(v) { return Math.round(v * 100) / 100; }
+    function ball(x, y, r) {
+      var hx = f(x - r * 0.38), hy = f(y - r * 0.4);
+      return '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '" fill="url(#' + k + 'm)" stroke="#b9530a" stroke-width=".3"/>' +
+        '<ellipse cx="' + hx + '" cy="' + hy + '" rx="' + f(r * 0.32) + '" ry="' + f(r * 0.2) + '" transform="rotate(-30 ' + hx + ' ' + hy + ')" fill="#fff" opacity=".55"/>';
+    }
+    var TRUNK = '<path d="M10.9 21 L13.1 21 L13.6 26.6 L10.4 26.6 Z" fill="#8b5a2e"/><path d="M8.6 26.6 h6.8" stroke="#6b4422" stroke-width=".9" stroke-linecap="round"/>';
+    if (kind === 'tree-b') {   // мандаринки 3–2–1 со стволом и веточками
+      s += TRUNK;
+      [[3.2, 20.6, 1.05], [20.8, 20.6, -0.05], [6, 15.2, 1.1], [18, 15.2, -0.1]].forEach(function (q) {
+        var a = Math.PI * q[2];
+        s += '<path d="M' + q[0] + ' ' + q[1] + ' l' + f(2.2 * Math.cos(a)) + ' ' + f(2.2 * Math.sin(a)) + '" stroke="#4f8a32" stroke-width=".9" stroke-linecap="round"/>';
+      });
+      [[5.6, 19.6], [12, 19.6], [18.4, 19.6], [8.8, 14.2], [15.2, 14.2], [12, 8.8]].forEach(function (q) { s += ball(q[0], q[1], 3.05); });
+      return s + '<path d="M12 5.9 C12.4 3.7 14.6 2.6 16.8 3.1 C16.1 5.3 14.2 6.4 12 5.9 Z" fill="#5f9a3a"/><path d="M12 5.9 C11.3 4.4 9.8 3.8 8.5 4.2 C9.1 5.6 10.6 6.2 12 5.9 Z" fill="#6fae44"/></svg>';
+    }
+    if (kind === 'tree-bt') {  // мандаринки 4–3–2–1 на тёмной ёлке, ствол, звёздочка
+      s += TRUNK + '<path d="M12 6 L22.6 23.2 L1.4 23.2 Z" fill="#2f5a22" opacity=".85"/>';
+      var ys = [21, 16.8, 12.6, 8.4], i, j, st = '';
+      for (i = 0; i < 4; i++) for (j = 0; j < 4 - i; j++) s += ball(12 + (j - (3 - i) / 2) * 4.9, ys[i], 2.45);
+      for (i = 0; i < 10; i++) { var aa = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 0.945 : 2.1; st += (i ? 'L' : 'M') + f(12 + rr * Math.cos(aa)) + ' ' + f(3.6 + rr * Math.sin(aa)); }
+      return s + '<path d="M12.1 5.6 C12.5 4.2 14 3.5 15.4 3.8 C15 5.2 13.6 5.9 12.1 5.6 Z" fill="#6fae44"/><path d="' + st + 'Z" fill="#f6dc8a"/></svg>';
+    }
+    if (kind === 'tree-v') {   // дольки полукругом, плоской стороной вниз
+      s += '<rect x="10.7" y="23.4" width="2.6" height="3.4" rx=".8" fill="#8b5a2e"/>';
+      [[24, 10, 8], [17.6, 7.4, 6.4], [11.6, 5, 5]].forEach(function (q) {
+        var base = q[0], w = q[1], h = q[2], w2 = w - 0.9, h2 = h - 0.9, b2 = f(base - 0.15), n;
+        s += '<path d="M' + (12 - w) + ' ' + base + ' A' + w + ' ' + h + ' 0 0 1 ' + (12 + w) + ' ' + base + ' Z" fill="#ff8f22" stroke="#d2600b" stroke-width=".4"/>' +
+          '<path d="M' + f(12 - w2) + ' ' + b2 + ' A' + f(w2) + ' ' + f(h2) + ' 0 0 1 ' + f(12 + w2) + ' ' + b2 + ' Z" fill="url(#' + k + 'f)"/>';
+        for (n = 1; n < 6; n++) { var a = Math.PI * n / 6; s += '<line x1="12" y1="' + b2 + '" x2="' + f(12 - Math.cos(a) * w2) + '" y2="' + f(b2 - Math.sin(a) * h2) + '" stroke="#fff4dc" stroke-width=".38" opacity=".9"/>'; }
+        s += '<circle cx="12" cy="' + b2 + '" r=".5" fill="#fff4dc"/>';
+      });
+      return s + '<path d="M12 6.6 C12.4 4.4 14.6 3.3 16.8 3.8 C16.1 6 14.2 7 12 6.6 Z" fill="#5f9a3a"/></svg>';
+    }
+    // 'tree' — дольки-веера остриём вверх: вершина сверху, дуга снизу
+    s += '<rect x="10.7" y="22.6" width="2.6" height="4" rx=".8" fill="#8b5a2e"/>';
+    [[10.2, 14, 0.62], [5.8, 10.6, 0.6], [2.4, 7.2, 0.6]].forEach(function (q) {
+      var top = q[0], R = q[1], a1 = Math.PI / 2 - q[2], a2 = Math.PI / 2 + q[2], R2 = R - 0.9, t2 = f(top + 0.9), n;
+      s += '<path d="M12 ' + top + ' L' + f(12 + R * Math.cos(a1)) + ' ' + f(top + R * Math.sin(a1)) + ' A' + R + ' ' + R + ' 0 0 1 ' + f(12 + R * Math.cos(a2)) + ' ' + f(top + R * Math.sin(a2)) +
+        ' Z" fill="#ff8f22" stroke="#d2600b" stroke-width=".4" stroke-linejoin="round"/>' +
+        '<path d="M12 ' + t2 + ' L' + f(12 + R2 * Math.cos(a1)) + ' ' + f(t2 + R2 * Math.sin(a1) * 0.96) + ' A' + f(R2) + ' ' + f(R2) + ' 0 0 1 ' + f(12 + R2 * Math.cos(a2)) + ' ' + f(t2 + R2 * Math.sin(a2) * 0.96) + ' Z" fill="url(#' + k + 'f)"/>';
+      for (n = 1; n < 5; n++) { var a = a1 + (a2 - a1) * n / 5; s += '<line x1="12" y1="' + t2 + '" x2="' + f(12 + R2 * Math.cos(a)) + '" y2="' + f(t2 + R2 * Math.sin(a)) + '" stroke="#fff4dc" stroke-width=".36" opacity=".9"/>'; }
+    });
+    return s + '<path d="M12 2.8 C12.4 1.2 14.2 .4 15.9 .8 C15.4 2.4 13.8 3.2 12 2.8 Z" fill="#5f9a3a"/></svg>';
   }
   function calModel(cal) {
     var ym = calYM(), n = new Date(ym.y, ym.m, 0).getDate(), days = {}, routes = [], dated = {}, i;
@@ -2349,14 +2389,14 @@
     for (var d = 1; d <= M.n; d++) {
       var o = M.days[d], dt = new Date(ym.y, ym.m - 1, d), col = (first + d - 1) % 7;
       var lk = o.special.filter(function (x) { return x.look; }).map(function (x) { return x.look; }), plain = o.special.length - lk.length;
-      lk = lk.indexOf('tree') >= 0 ? 'tree' : lk[0] || '';
+      lk = lk.filter(isTreeLook)[0] || lk[0] || '';
       var mark = o.meets.length && plain ? ' m13-cal-both' : o.meets.length ? ' m13-cal-meet' : plain ? ' m13-cal-spec' : '';
-      if (lk) mark += ' m13-cal-lk-' + lk;
+      if (lk) mark += ' m13-cal-lk-' + (isTreeLook(lk) ? 'tree' : lk);
       var cls = 'm13-cal-day' + mark + (dt < t0 ? ' is-past' : '') + (+dt === +t0 ? ' is-today' : '') + (o.cards.length ? '' : ' is-empty');
       var bars = o.routes.slice(0, 2).map(function (r) {
         return '<i style="--c:' + esc(r.color) + '" class="' + ((r.start || col === 0 || d === 1) ? 'm13-s' : '') + ((r.end || col === 6 || d === M.n) ? ' m13-e' : '') + '"></i>';
       }).join('');
-      var inner = '<span class="m13-cal-n">' + (lk === 'tree' ? calTreeSVG() : d) + '</span><span class="m13-cal-bars">' + bars + '</span>';
+      var inner = '<span class="m13-cal-n">' + (isTreeLook(lk) ? calTreeSVG(lk) : d) + '</span><span class="m13-cal-bars">' + bars + '</span>';
       if (mini) { h += '<span class="' + cls + '">' + inner + '</span>'; continue; }
       var say = [d + ' ' + MONTHS_GEN[ym.m - 1]].concat(o.routes.map(function (r) { return r.title; }), o.meets.map(function (x) { return x.title; }),
         o.special.map(function (x) { return x.title; })).filter(Boolean).join(' · ');
@@ -2378,7 +2418,7 @@
     Object.keys(M.days).forEach(function (k) {
       M.days[k].special.forEach(function (x) {
         if (!x.look) return;
-        lgL += '<span class="m13-cal-lk-' + x.look + '"><b class="m13-cal-n">' + (x.look === 'tree' ? calTreeSVG() : k) + '</b><span>' + txt(x.title || (k + ' ' + MONTHS_GEN[ym.m - 1])) + '</span></span>';
+        lgL += '<span class="m13-cal-lk-' + (isTreeLook(x.look) ? 'tree' : x.look) + '"><b class="m13-cal-n">' + (isTreeLook(x.look) ? calTreeSVG(x.look) : k) + '</b><span>' + txt(x.title || (k + ' ' + MONTHS_GEN[ym.m - 1])) + '</span></span>';
       });
     });
     // Пояснения под сеткой: маршруты — столбиком (на телефоне в два столбца), под ними — встречи и особые дни одной строкой
