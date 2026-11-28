@@ -604,8 +604,8 @@
     // head.navLift — поднять над краем, px)
     var navs = eventsLinkHTML(hd) + monthNavHTML(sc.id, hd), low = hd.navPos === 'bottom' && navs, lift = Math.max(0, Math.min(300, +hd.navLift || 0));
     var below = low ? '<div class="m13-below' + (hd.color ? ' m13-header--tinted' : '') + '" style="' + esc(hs.concat(lift ? ['--nav-lift:' + lift + 'px'] : []).join(';')) + '">' + navs + '</div>' : '';
-    var legal = legalLineHTML(), foot = footHTML(hd, hs), fh = (foot ? footHeight(hd) : 0) + (legal ? (legalOf(st).footMode === 'full' ? 40 : 20) : 0) + (low ? 100 + lift : 0);
-    var html = root + '<main class="m13-page' + (fh ? ' m13-page--foot' : '') + '"' + (fh ? ' style="--m13-fh:' + fh + 'px"' : '') + '>' +
+    var legal = legalLineHTML(), foot = footHTML(hd, hs), fh = (foot ? footHeight(hd) : 0) + (legal ? (legalOf(st).footMode === 'full' ? 40 : 20) : 0) + (low ? 100 + lift : navs ? 50 : 0);   // кнопки под названием — шапка выше, карточки чуть меньше, чтобы низ не упирался в край
+    var html = root + '<main class="m13-page' + (fh ? ' m13-page--foot' : '') + (low ? '' : ' m13-page--navtop') + '"' + (fh ? ' style="--m13-fh:' + fh + 'px"' : '') + '>' +
       '<header class="' + hcls + '"' + (hs2.length ? ' style="' + esc(hs2.join(';')) + '"' : '') + '>' + kicker +
       (hd.hideTitle ? '<h1 class="m13-sr">' + txt(sc.title) + '</h1>' + (draft ? '<div>' + draft + '</div>' : '')
         : '<h1><span class="m13-gt">' + txt(sc.title) + '</span>' + draft + '</h1>') +
