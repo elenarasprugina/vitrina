@@ -225,19 +225,31 @@
   }
   // «Глаз бури» вместо сада (её решение 13.11: буря — одно из пространств «Узоров»; panel: «Пространство» → «Что в пространстве»;
   // проверка — ?buria=1). Волна — IT.space.storm (нет — её тексты 12.11 из assets/storm.js). Память открытых карт — та же, что была на routes/blue-storm/.
-  function storm(root, OKNO) {
-    var v = '20261113c', sc = document.createElement('script');
+  // «Звёздное пространство» (её решения 28.11; space.scene = 'zvezdy' или ?zvezdy=1): та же галактика из assets/storm.js, без бури и надписей,
+  // огоньки — текущей волны по календарю (assets/kin.js), центр дышит сам. Настройки — space.zvezdy = { hint, inhale, exhale, cube }.
+  function zvezdy(root, OKNO) {
+    var Z = (IT.space || {}).zvezdy || {}, hint = str(Z.hint, 'Дыши');
+    function sec(v, d, lo, hi) { v = +v; return v >= lo && v <= hi ? v : d; }
+    var cfg = { hint: hint === '-' ? '' : hint, inhale: sec(Z.inhale, 4, 2, 8), exhale: sec(Z.exhale, 7, 2, 12), cube: Z.cube !== false };
+    var k = document.createElement('script');
+    k.src = BASE + 'assets/kin.js?v=20261128';
+    k.onload = k.onerror = function () { storm(root, OKNO, cfg); };
+    document.head.appendChild(k);
+  }
+  function storm(root, OKNO, ZV) {
+    var v = '20261128', sc = document.createElement('script');
     ['assets/fonts/cormorant-garamond.css', 'assets/fonts/montserrat.css', 'assets/storm.css?v=' + v].forEach(function (h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + h; document.head.appendChild(l); });
     document.documentElement.style.background = '#050916';
     sc.src = BASE + 'assets/storm.js?v=' + v;
-    sc.onload = function () { window.M13_STORM_RUN(root, (IT.space || {}).storm || null, BASE, { okno: OKNO }); };
+    sc.onload = function () { window.M13_STORM_RUN(root, (IT.space || {}).storm || null, BASE, { okno: OKNO, zv: ZV || null }); };
     document.head.appendChild(sc);
   }
   function garden(root) {
     // окошко (живое окошко на карте витрины, её решение 29.10): только сад, без надписей и кнопок; нажатие — у витрины
     var OKNO = /[?&]okno=1/.test(location.search);
-    var Qs = location.search, SCN = /[?&]sad=1/.test(Qs) ? 'garden' : /[?&]koster=1/.test(Qs) ? 'koster' : /[?&]buria=1/.test(Qs) ? 'storm' : (IT.space || {}).scene;
+    var Qs = location.search, SCN = /[?&]sad=1/.test(Qs) ? 'garden' : /[?&]koster=1/.test(Qs) ? 'koster' : /[?&]buria=1/.test(Qs) ? 'storm' : /[?&]zvezdy=1/.test(Qs) ? 'zvezdy' : (IT.space || {}).scene;
     if (SCN === 'storm') { storm(root, OKNO); return; }
+    if (SCN === 'zvezdy') { zvezdy(root, OKNO); return; }
     if (SCN === 'koster') { koster(root, OKNO); return; }
     var SP = IT.space || {}, UIt = IT.ui || {};
     // пока — просто сад, без вопросов (её решение 29.10); вопросы вернёт «Вопросы в саду» в панели (space.quiz)
