@@ -1617,7 +1617,10 @@
       switchIn(mo, 'arrows', 'Стрелки «← прошлый месяц · следующий →» над карточками', { defTrue: true, hint: 'Назад — к опубликованным месяцам. Вперёд — к следующему; если он ещё не опубликован, откроется заглушка.' }),
       sub('Заглушка ещё не открытого месяца'),
       el('p', { class: 'a-hint', text: (soon ? 'Сейчас это ' + window.M13.monthName(soon, true) + ' — страница 13mirrors.ru/vitrina/' + soon + '/. ' : '') +
-        'Фон, верхняя строка и низ — как у последнего опубликованного месяца' + (look ? ' («' + look.title + '»)' : '') + '. Содержимого черновика на ней нет. Опубликуете месяц — вместо заглушки будет витрина.' }),
+        'Фон, верхняя строка и низ — ' + (soon && DATA.showcases[soon] && so.draftLook !== false ? 'из черновика «' + DATA.showcases[soon].title + '»' : 'как у последнего опубликованного месяца' + (look ? ' («' + look.title + '»)' : '')) +
+        '. Карточек и другого содержимого черновика на ней нет. Опубликуете месяц — вместо заглушки будет витрина.' }),
+      switchIn(so, 'draftLook', 'Оформление заглушки — из черновика этого месяца', { defTrue: true, onChange: function () { renderMain(); },
+        hint: 'Фон, верхняя строка, цвета надписей и картинка для ссылки — как у черновика следующего месяца, когда он есть. Выключите — как у последнего опубликованного.' }),
       el('div', { class: 'a-row' }, [
         textIn(so, 'word', 'Слово крупными буквами', { ph: 'скоро' }),
         selectIn(so, 'size', 'Размер слова', [['m', 'Поменьше'], ['l', 'Крупно'], ['xl', 'Очень крупно']], { def: 'l' })]),
@@ -2319,6 +2322,24 @@
     return /^https?:\/\/[^\/]+\/$/.test(u) ? u + 'vitrina/' : u;
   }
   // Итоговые картинка и подписи: своё у месяца, иначе — общее из «Настроек».
+  // Заглушка «скоро» в оформлении своего месяца (её «делаем» 29.11): есть черновик этого месяца — фон, шапка (верхняя строка, цвета), шрифт и
+  // картинка для ссылки берутся из него; карточки и прочее содержимое черновика на заглушку не попадают. Выключатель — settings.months.soon.draftLook.
+  function soonLookOf(D, ids) {
+    var soon = window.M13.monthSoon(ids), dr = soon && D.showcases[soon], so = ((D.settings.months || {}).soon) || {};
+    if (!dr || so.draftLook === false) return null;
+    var cs = dr.cardStyle || {}, lk = { background: dr.background || {}, head: dr.head || {}, cardStyle: {} };
+    if (cs.font) lk.cardStyle.font = cs.font;
+    if (cs.rimRunColor) lk.cardStyle.rimRunColor = cs.rimRunColor;
+    var sh = dr.share || {};
+    if (sh.image || String(sh.description || '').trim()) lk.share = { image: sh.image || null, description: sh.description || '' };
+    return lk;
+  }
+  function withSoonLook(sc, lk) {
+    if (!sc || !lk) return sc;
+    var o = Object.assign({}, sc, { background: lk.background, head: lk.head, cardStyle: Object.assign({}, sc.cardStyle, lk.cardStyle) });
+    if (lk.share) o.share = Object.assign({}, sc.share, lk.share.image ? { image: lk.share.image } : {}, String(lk.share.description || '').trim() ? { description: lk.share.description } : {});
+    return o;
+  }
   function shareOf(sc, D) {
     var st = (D || DATA).settings, def = st.share || {}, own = (sc && sc.share) || {};
     return {
@@ -2417,6 +2438,7 @@
     var isMonth = kind === 'main' || kind === 'month' || kind === 'card' || kind === 'soon';
     // Заглушка: вид — последнего опубликованного месяца
     var sc = isMonth ? D.showcases[kind === 'main' ? st.currentShowcase : kind === 'soon' ? Object.keys(D.showcases).sort().pop() : id] : null;
+    if (kind === 'soon') sc = withSoonLook(sc, D.soonLook);   // оформление из черновика этого месяца (buildSite → P.soonLook)
     // «Условия и цены»: оформление и цены — месяца, который сейчас идёт (как по основному адресу)
     if (kind === 'oferta') sc = D.showcases[window.M13.monthPick(st, publishedIds(D)) || st.currentShowcase] || null;
     var sh = shareOf(sc, D);
@@ -12484,7 +12506,9 @@
       bar.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-v') === v); });
       if (v === 'events' && M.setStartEvent) M.setStartEvent(cardId || null);
       M.previewGo = go;
-      M.mount(mount, { base: '../', view: v, noHistory: true, route: v === 'routesoon' ? route : null, onBack: function () { go('showcase'); }, data: previewData(showcaseId),
+      var pd = previewData(showcaseId);
+      if (v === 'soon') pd.showcase = withSoonLook(pd.showcase, soonLookOf(DATA, publishedIds(DATA)));
+      M.mount(mount, { base: '../', view: v, noHistory: true, route: v === 'routesoon' ? route : null, onBack: function () { go('showcase'); }, data: pd,
         soon: v === 'soon' ? window.M13.monthSoon(publishedIds(DATA)) || window.M13.monthNow(DATA.settings) : null })
         .then(function () {
           if (cardId && v === 'showcase') { M.openCard(cardId, true); cardId = null; }
@@ -13757,6 +13781,7 @@
     DATA_FILES.forEach(function (n) { P[n] = cleanDeep(D[n]); });
     ids.forEach(function (id) { P.showcases[id] = cleanShowcase(D.showcases[id]); });
     P.index = { showcases: ids.map(function (id) { var s = D.showcases[id]; return { id: id, title: s.title, status: 'published' }; }) };
+    P.soonLook = cleanDeep(soonLookOf(D, ids));   // в файлы data/ не пишется — только в страницу заглушки
     return P;
   }
   // Картинки data:… → файлы media/<отпечаток>.<расширение>. Одинаковые картинки — один файл.
