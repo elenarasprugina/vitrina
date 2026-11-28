@@ -9130,17 +9130,18 @@
         "today": 100,
         "done": 35,
         "future": 0,
-        "dusk": 35,
+        "dusk": 20,
         "power": 300,
         "reflectionSize": 40,
         "sparkTrail": "dust",
-        "spark": 70,
+        "spark": 90,
         "sparkSpeed": 50,
         "style": "mirror",
         "pointSize": 85,
         "pointShimmer": 70,
-        "mirrorSize": 140,
-        "mirrorBreath": 2
+        "mirrorSize": 145,
+        "mirrorBreath": 2,
+        "mirrorFlight": 5
       },
       "zones": {
         "desktop": {

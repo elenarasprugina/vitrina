@@ -1,6 +1,48 @@
 {
   "routes": [
     {
+      "id": "white-mirror",
+      "title": "Белое Зеркало",
+      "dates": {
+        "from": "2026-12-22",
+        "to": "2027-01-03"
+      },
+      "description": "13 дней — 13 отражений тебя.",
+      "image": null,
+      "routeUrl": "",
+      "glass": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      }
+    },
+    {
+      "id": "red-serpent",
+      "title": "Красный Змей",
+      "dates": {
+        "from": "2026-12-09",
+        "to": "2026-12-21"
+      },
+      "description": "13 дней жизненной силы: перестать выживать, начать жить — и вернуть радость телу.",
+      "image": null,
+      "routeUrl": "",
+      "glass": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      }
+    },
+    {
       "id": "blue-storm",
       "title": "Синяя Буря",
       "dates": {

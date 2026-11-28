@@ -847,7 +847,7 @@
           }
         },
         "quiz": false,
-        "scene": "storm",
+        "scene": "zvezdy",
         "koster": {
           "days": [
             {
@@ -1061,6 +1061,9 @@
           ],
           "texts": {},
           "visible": true
+        },
+        "zvezdy": {
+          "cube": true
         }
       }
     }

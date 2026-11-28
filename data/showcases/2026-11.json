@@ -262,7 +262,7 @@
               {
                 "formatId": "journey",
                 "visible": true,
-                "availability": "open",
+                "availability": "closed",
                 "price": {
                   "value": "7 000 ₽",
                   "show": true
@@ -276,7 +276,7 @@
               {
                 "formatId": "immersion",
                 "visible": true,
-                "availability": "open",
+                "availability": "closed",
                 "price": {
                   "value": "18 000 ₽",
                   "show": true
@@ -413,7 +413,7 @@
               {
                 "formatId": "journey",
                 "visible": true,
-                "availability": "open",
+                "availability": "closed",
                 "price": {
                   "value": "7 000 ₽",
                   "show": true
@@ -427,7 +427,7 @@
               {
                 "formatId": "immersion",
                 "visible": true,
-                "availability": "open",
+                "availability": "closed",
                 "price": {
                   "value": "18 000 ₽",
                   "show": true
