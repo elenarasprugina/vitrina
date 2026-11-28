@@ -67,3 +67,7 @@ html.gb-html{height:100%;background:#050916}
 /* Живое окошко на карточке витрины (буря в пространстве «Узоров»): только вихрь */
 .gb-okno .gb-top,.gb-okno .gb-hint,.gb-okno .gb-wind,.gb-okno .gb-home,.gb-okno .gb-days,.gb-okno .gb-card,.gb-okno .gb-fare{display:none}
 .gb-okno #gb-fx{pointer-events:none}
+/* «Звёздное пространство» (её решения 28.11): без названия, звука и карт — галактика, узор текущей волны и одно слово внизу */
+.gb-zv .gb-top,.gb-zv .gb-wind,.gb-zv .gb-fare,.gb-zv .gb-card,.gb-zv .gb-days{display:none}
+.gb-zv #gb-fx{cursor:default}
+.gb-zv .gb-hint{font-size:24px;letter-spacing:.06em;color:var(--ice);opacity:.85}

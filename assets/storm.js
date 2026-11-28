@@ -7,7 +7,11 @@
    Карта дня открывается на устройстве один раз (устройство помнит только номера открытых дней — без имён и текстов, на сервер ничего не уходит);
    повторно в тот же день — «Подыши вместе с бурей», без карты. 13-й день: карта → финал (огоньки уходят в глаз, буря стихает, выходят витком,
    «Что ты забираешь с собой?» и «Увидимся за поворотом…»). После волны — сразу финал, без бури.
-   Проверка: ?debug=1 — кружки дней и «↺ звёзды» (память отдельная, настоящую не трогает); ?den=ГГГГ-ММ-ДД — как будто сегодня этот день. */
+   Проверка: ?debug=1 — кружки дней и «↺ звёзды» (память отдельная, настоящую не трогает); ?den=ГГГГ-ММ-ДД — как будто сегодня этот день.
+   «Звёздное пространство» (её решения 28.11, opts.zv; uzory/<id>/ при space.scene = 'zvezdy'): та же галактика, без надписей и звука, бури и карт;
+   при входе из глаза выходят 13 огоньков ТЕКУЩЕЙ волны (цвета печатей по календарю, assets/kin.js) и рисуется нить-узор; центр дышит сам
+   (вдох / выдох — секунды из панели), внизу одно слово «Дыши». В окошке на витрине — только кружащаяся галактика.
+   Бережём ноутбук (28.11): окошко и спокойные сцены рисуются 30 раз в секунду, окошко за краем экрана стоит на паузе, чёткость холста — до 1,5. */
 (function () {
   'use strict';
   var COL = { red: '#ef6a5a', white: '#eef3fa', blue: '#6aa6ff', yellow: '#f4cd55' }, ORDER = ['red', 'white', 'blue', 'yellow'];
@@ -92,6 +96,7 @@
       DAYS.push({ kin: d.kin || d0.kin || '', name: str(d.name, d0.name), c: COL[d.seal] ? d.seal : (COL[d0.seal] ? d0.seal : 'blue'),
         w: str(d.word), t: str(d.tone), q: str(d.q), text: str(d.text) });
     }
+    var ZV = OPT.zv || null;
     var START = /^\d{4}-\d\d-\d\d$/.test(WAVE.start || '') ? WAVE.start : DEF.start;
     function utc(s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
     function dateOf(k) { var t = new Date(utc(START) + k * 864e5); return t.getUTCDate() + ' ' + MONTHS[t.getUTCMonth()]; }
@@ -100,9 +105,22 @@
     var todayIso = denM ? denM[1] : new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
     var n = Math.round((utc(todayIso) - utc(START)) / 864e5);
     var phase = n < 0 ? 'before' : n > 12 ? 'after' : 'wave';
+    // Звёздное пространство: 13 дней текущей волны по календарю (цвета огоньков), сегодняшний — по Москве
+    if (ZV) {
+      var KN = window.M13KIN, zs = '';
+      if (KN) for (var zb = 0; zb < 15 && !zs; zb++) {
+        var zd = new Date(utc(todayIso) - zb * 864e5).toISOString().slice(0, 10), zk = KN.kinOf(zd);
+        if (zk && KN.toneOf(zk) === 1) zs = zd;
+      }
+      if (zs) {
+        START = zs; n = Math.round((utc(todayIso) - utc(START)) / 864e5);
+        KN.days(START, 13).forEach(function (x, k) { if (x.kin) DAYS[k].c = ORDER[x.color]; });
+      }
+      phase = 'zv'; n = Math.max(0, Math.min(12, n));
+    }
 
     document.documentElement.className += ' gb-html';
-    document.body.className = 'gb-body' + (DEBUG ? ' gb-debug' : '') + (OPT.okno ? ' gb-okno' : '');
+    document.body.className = 'gb-body' + (DEBUG ? ' gb-debug' : '') + (OPT.okno ? ' gb-okno' : '') + (ZV ? ' gb-zv' : '');
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     root.innerHTML =
       '<div class="gb-scene"><canvas id="gb-storm"></canvas><canvas id="gb-fx" aria-label="' + esc(T('hint')) + '"></canvas></div>' +
@@ -142,7 +160,7 @@
     // цвет бегущего огонька — по кругу цветов печатей, начиная со следующей волны (у Синей Бури: жёлтый, красный, белый, синий…)
     var c0 = ORDER.indexOf(DAYS[0].c), RUNC = [0, 1, 2, 3].map(function (k) { return ORDER[(c0 + 1 + k) % 4]; });
     function figPos(u) {
-      var sway = 0.07 * Math.sin(time * 0.21), br = 1 + 0.025 * Math.sin(time * 0.8),
+      var sway = 0.07 * Math.sin(time * 0.21), br = ZV ? 0.97 + 0.07 * zvBreath() : 1 + 0.025 * Math.sin(time * 0.8),
         a = -Math.PI / 2 + (u + 0.5) / 13 * 6.283 + sway, f = 0.84 * Math.exp(0.0297 * u);
       if (u < 0) { var t = Math.max(0, (u + LEAD) / LEAD); f *= t * t * (3 - 2 * t); }
       if (u > 12) f *= Math.exp(0.025 * (u - 12) * (u - 12));
@@ -160,7 +178,7 @@
       var N = W < 520 ? 900 : 1600; parts = []; for (var k = 0; k < N; k++) parts.push(spawn(true));
     }
     function place() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, OPT.okno ? 2 : 1.5);
       W = innerWidth; H = innerHeight;
       [sc, fc].forEach(function (c) { c.width = W * dpr; c.height = H * dpr; });
       sx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -191,22 +209,39 @@
     var FLY = 3.6, GAP = 0.45, FIN = 12 * 0.45 + 3.6, OUT0 = 12 * 0.45 + 3.6 + 1.6, OUTD = 3.6, CON0 = OUT0 + 12 * 0.22 + 3.6, LINED = 5, TXT0 = CON0 + LINED,
       finT = 0, still = 0, finished = false, ftr = [], tint = 0, trail = [], RAIN = 7, dropAcc = 0, drops = [], bolts = [], nextBolt = 4 + Math.random() * 5, flash = 0, hintTimer = 0;
     // после волны и после финала 13-го дня — сразу виток, без бури
+    // Звёздное пространство: галактика кружится (не замирает, как после бури); узор рисуется при входе — с выхода огоньков из глаза
+    var STILL = ZV ? 0.9 : 1;
     if (phase === 'after' || (phase === 'wave' && sel === 12 && got.fin)) { finished = true; still = 1; }
+    if (ZV) { still = STILL; if (OPT.okno) finished = true; else { finished = false; state = 'final'; finT = OUT0 - 1; } }
+    // дыхание центра в Звёздном пространстве — само: вдох ZV.inhale с, выдох ZV.exhale с (0 — выдох, 1 — вдох)
+    function zvBreath() {
+      var a = ZV.inhale, b = ZV.exhale, t = time % (a + b);
+      return t < a ? 0.5 - 0.5 * Math.cos(Math.PI * t / a) : 0.5 + 0.5 * Math.cos(Math.PI * (t - a) / b);
+    }
     // карта сегодня уже открыта (или волна ещё не началась / прошла) — просто дышим с бурей
     function rest() { return finished || phase !== 'wave' || !!got[sel]; }
-    function idleHint() { return rest() ? T('again') : T('hint'); }
+    function idleHint() { return ZV ? ZV.hint : rest() ? T('again') : T('hint'); }
     function setHint(t, big) { hint.textContent = t; hint.classList.toggle('breath', !!big); hint.style.opacity = t ? 1 : 0; }
 
+    // окошко на витрине: витрина ставит его на паузу, когда карточку не видно
+    var paused = false, CAP = OPT.okno || ZV;
+    if (OPT.okno) addEventListener('message', function (e) {
+      var m = e.data && e.data.m13okno; if (!m) return;
+      if (m === 'pause') paused = true; else if (paused) { paused = false; last = performance.now(); requestAnimationFrame(frame); }
+    });
     function frame(now) {
+      if (paused) return;
+      // спокойные сцены и окошко — 30 кадров в секунду (на глаз то же, ноутбук не греется)
+      if ((CAP || finished && state === 'idle') && now - last < 31) { requestAnimationFrame(frame); return; }
       var dt = Math.min(50, now - last) / 1000; last = now; time += dt;
       if (boostT > 0) { boostT -= dt; boost += (1 - boost) * Math.min(1, dt * 3); } else boost += (0 - boost) * Math.min(1, dt * 0.8);
       // спокойствие: растёт, пока держат; держится, пока открыта карта; потом медленно уходит
       if (state === 'breath') { holdT += dt; calm += (Math.min(1, holdT / 7) - calm) * Math.min(1, dt * 1.5); }
-      else if (state === 'sign' || state === 'card' || state === 'final') { calm += ((state === 'final' ? 1 : 0.85) - calm) * Math.min(1, dt * 0.6); }
+      else if (!ZV && (state === 'sign' || state === 'card' || state === 'final')) { calm += ((state === 'final' ? 1 : 0.85) - calm) * Math.min(1, dt * 0.6); }
       else calm += (0 - calm) * Math.min(1, dt * 0.35);
       if (state === 'final') {
-        finT += dt; if (finT > FIN - 1) still += (1 - still) * Math.min(1, dt * 0.5);
-        if (finT > TXT0 + 1) { state = 'idle'; finished = true; got.fin = 1; saveGot(); marks(); setHint(T('again')); }
+        finT += dt; if (finT > FIN - 1) still += (STILL - still) * Math.min(1, dt * 0.5);
+        if (finT > TXT0 + 1) { state = 'idle'; finished = true; if (!ZV) { got.fin = 1; saveGot(); } marks(); setHint(idleHint()); }
       } else if (!finished) still += (0 - still) * Math.min(1, dt * 0.5);
       var sp = (reduce ? 0.25 : 1) * ((1 - calm * 0.85) + boost * 2.5) * (1 - still * 0.96);
       rot += dt * 0.22 * sp;
@@ -222,7 +257,8 @@
       flash = Math.max(0, flash - dt * 3);
 
       sx.globalCompositeOperation = 'source-over';
-      sx.fillStyle = 'rgba(5,9,22,' + (reduce ? 0.3 : 0.14) + ')'; sx.fillRect(0, 0, W, H);
+      // след частиц не зависит от числа кадров в секунду
+      sx.fillStyle = 'rgba(5,9,22,' + (1 - Math.pow(1 - (reduce ? 0.3 : 0.14), dt * 60)).toFixed(3) + ')'; sx.fillRect(0, 0, W, H);
       sx.globalCompositeOperation = 'lighter';
       var dc = COL[DAYS[sel].c];
       for (var k = 0; k < parts.length; k++) {
@@ -261,7 +297,7 @@
         fx.fillStyle = zg; fx.beginPath(); fx.arc(bx, by, B.s, 0, 6.29); fx.fill();
       }
       // дыхание: глаз растёт на вдохе, сжимается на выдохе
-      var breathe = state === 'breath' ? (0.5 - 0.5 * Math.cos((holdT % 8) / 8 * 6.283)) : 0;
+      var breathe = ZV ? zvBreath() : state === 'breath' ? (0.5 - 0.5 * Math.cos((holdT % 8) / 8 * 6.283)) : 0;
       var br = 1 + Math.sin(time * 0.9) * 0.05 + boost * 0.3 + breathe * 0.55 + calm * 0.25;
       var g = fx.createRadialGradient(cx, cy, 0, cx, cy, eyeR * 2.4 * br);
       g.addColorStop(0, 'rgba(225,238,255,' + (0.5 + boost * 0.3 + calm * 0.3) + ')');
@@ -302,7 +338,7 @@
         fx.globalAlpha = 1;
         if (ft < 1) glow(fp0[0], fp0[1], 5, dcol, Math.min(1, signT * 2));
       }
-      if (state === 'final' || finished) {
+      if ((state === 'final' || finished) && !(ZV && OPT.okno)) {
         for (var fd = 0; fd < 13; fd++) {
           var fdt = state === 'final' ? (finT - fd * GAP) / FLY : 2; if (fdt <= 0) continue;
           var fc2 = COL[DAYS[fd].c], TR = ftr[fd] || (ftr[fd] = []);
@@ -347,7 +383,7 @@
       var fareOn = (finished && state !== 'breath' || state === 'final' && finT > TXT0) && state !== 'card' && state !== 'sign';
       fare.classList.toggle('on', fareOn);
       fwA += ((fareOn ? 1 : 0) - fwA) * 0.03;
-      if ((state === 'final' || finished) && fwA > 0.01 && !OPT.okno) fwDraw(fwA, built ? 1 : ck, runU);
+      if ((state === 'final' || finished) && fwA > 0.01 && !OPT.okno && (!ZV || ZV.cube)) fwDraw(fwA, built ? 1 : ck, runU);
       // спираль 13 огоньков дней: пройденные (по календарю) — ярко, сегодняшний пульсирует, пока карта не открыта; будущие — едва
       for (var dd = 0; dd < 13; dd++) {
         var Ld = lights[dd], c = COL[DAYS[dd].c], on = phase === 'wave' && dd === sel;
@@ -383,7 +419,7 @@
     }
     // «Увидимся за поворотом…» — по хвосту нити, буквы встают на неё по мере того, как нить раскрывается; в конце — куб Метатрона (её звёздочка, 13.11)
     function fwDraw(al, prog, runU) {
-      var txt = T('farewell') || '', px = FWPX(), ff = '"Cormorant Garamond",Georgia,serif', pts = [], S = 0, u, p, pv = null, k;
+      var txt = ZV ? '' : T('farewell') || '', px = FWPX(), ff = '"Cormorant Garamond",Georgia,serif', pts = [], S = 0, u, p, pv = null, k;
       for (u = FW_U0; u <= 12 + CONT - 0.15; u += 0.03) { p = figPos(u); if (pv) S += Math.sqrt((p.x - pv.x) * (p.x - pv.x) + (p.y - pv.y) * (p.y - pv.y)); pts.push({ x: p.x, y: p.y, s: S, u: u }); pv = p; }
       function at(s) {
         var i = 1; while (i < pts.length - 1 && pts[i].s < s) i++;
@@ -479,6 +515,7 @@
     // касания: держишь глаз — дышишь
     function onEye(x, y) { return Math.hypot(x - cx, y - cy) < eyeR * 1.7; }
     fc.addEventListener('pointerdown', function (e) {
+      if (ZV) return;   // в Звёздном пространстве ничего держать не надо — центр дышит сам
       if (state === 'card' || state === 'sign' || state === 'final') return;
       if (!onEye(e.clientX, e.clientY)) return;
       try { fc.setPointerCapture(e.pointerId); } catch (_) {}

@@ -10423,6 +10423,30 @@
     return field(label, sl);
   }
   // Настройки бури — в «Узоры» → «Пространство» (её решение 13.11: буря — одно из пространств, как сад и костёр)
+  // «Звёздное пространство» (её решения 28.11): галактика из «Глаза бури» без надписей и звука; огоньки — текущей волны; центр дышит сам.
+  // space.zvezdy = { hint ('-' — без надписи), inhale, exhale (секунды), cube (false — без куба Метатрона) }
+  function uzZvezdy(it) {
+    var S = it.space = it.space || {}, Z = S.zvezdy = S.zvezdy || {};
+    function pv(phone) {
+      var p = document.getElementById('a-preview'), fr = el('iframe', { class: phone ? 'a-phone-screen' : 'a-home-frame', title: 'Звёздное пространство', src: '../uzory/' + encodeURIComponent(it.id) + '/?draft=1&zvezdy=1' });
+      if (phone) fr.style.width = '390px';
+      var bar = el('div', { class: 'a-pbar' }, [
+        el('button', { type: 'button', class: 'a-pclose', text: '← В панель', onclick: closePreview }),
+        el('button', { type: 'button', class: 'a-preplay', text: '↻ Ещё раз', onclick: function () { pv(phone); } }),
+        el('button', { type: 'button', class: 'a-pphone', text: phone ? '🖥 Как на компьютере' : '📱 Как на телефоне', onclick: function () { pv(!phone); } })]);
+      p.classList.toggle('is-phone', phone);
+      p.replaceChildren(phone ? el('div', { class: 'a-phone' }, [el('div', { class: 'a-phone-body' }, fr)]) : fr, bar);
+      p.classList.add('is-open'); document.body.style.overflow = 'hidden';
+    }
+    return [el('p', { class: 'a-hint', text: 'Человек «проваливается» в звёздное пространство: кружится галактика, из её центра выходят 13 огоньков текущей волны (цвета печатей — сами по календарю) и рисуется узор-нить. Центр дышит сам — держать ничего не надо. Наверху ничего не написано, звука нет. В окошке на карточке витрины — только кружащаяся галактика.' }),
+      el('div', { class: 'a-tabs' }, [el('button', { type: 'button', text: 'Посмотреть', onclick: function () { pv(false); } }),
+        el('button', { type: 'button', text: '📱 На телефоне', onclick: function () { pv(true); } })]),
+      textIn(Z, 'hint', 'Слово внизу («-» — без него)', { ph: 'Дыши' }),
+      el('div', { class: 'a-row' }, [
+        rangeIn(Z, 'inhale', 'Вдох', { min: 2, max: 8, step: 1, def: 4, unit: ' с', hint: 'Центр и узор медленно растут.' }),
+        rangeIn(Z, 'exhale', 'Выдох', { min: 2, max: 12, step: 1, def: 7, unit: ' с', hint: 'Центр и узор медленно сжимаются. Выдох длиннее вдоха успокаивает.' })]),
+      switchIn(Z, 'cube', 'Куб Метатрона на конце нити', { defTrue: true, hint: 'Тихо сияет и поворачивается, вспыхивает, когда до него добегает огонёк. Выключено — нить просто тает.' })];
+  }
   function uzStorm(it) {
     var S = it.space = it.space || {}, TXT = window.M13_STORM_TEXTS || [];
     if (!S.storm) { S.storm = clone(stRoot().items[0] || window.M13_STORM_DEFAULT || { id: 'blue-storm', start: '2026-11-13', days: [] }); S.storm.texts = S.storm.texts || {}; if (S.storm.visible == null) S.storm.visible = true; }
@@ -10701,7 +10725,7 @@
     // 13 дней — сразу её черновик (assets/koster.js), чтобы править, а не набирать
     if (!KS.days) KS.days = JSON.parse(JSON.stringify(window.M13_KOSTER_DAYS || []));
     return [
-      selectIn(S, 'scene', 'Что в пространстве', [['garden', 'Сад (цветы хороводом)'], ['koster', 'Костёр Самайна'], ['storm', 'Глаз бури (Синяя Буря)']], { def: 'garden', onChange: function () { renderMain(); },
+      selectIn(S, 'scene', 'Что в пространстве', [['garden', 'Сад (цветы хороводом)'], ['koster', 'Костёр Самайна'], ['storm', 'Глаз бури (Синяя Буря)'], ['zvezdy', 'Звёздное пространство (дыши)']], { def: 'garden', onChange: function () { renderMain(); },
         hint: 'Костёр — вместо сада на той же странице: листок «Что ты оставишь огню?» сгорает, искра выдаёт стеклянную карту, на ней человек пишет своё желание. Ничего никуда не уходит. Надписи — «Надписи и кнопки» → «Костёр». Глаз бури — вихрь Синей Бури, человек идёт в центр бури и дышит, открывается Карта дня (настройки — в блоке «Глаз бури» ниже). Вернуть сад — выбрать «Сад».' }),
       block('Костёр Самайна', [
         // Тихий костёр — сверху блока, не в свёрнутой группе (её «не вижу эту настройку», 13.11)
@@ -10747,6 +10771,7 @@
         switchIn(KS, 'daily', 'Огонь отвечает раз в день', { defTrue: true, hint: 'Включено — после карты до завтра: «Огонь уже ответил тебе сегодня…». Телефон помнит только дату, не тексты. В окне панели не действует. Проверить на сайте ещё раз — добавить к адресу ?snova=1.' })
       ], { open: S.scene === 'koster' }),
       block('Глаз бури', uzStorm(it), { open: S.scene === 'storm' }),
+      block('Звёздное пространство', uzZvezdy(it), { open: S.scene === 'zvezdy' }),
       el('div', { class: 'a-row' }, [textIn(it.ui = it.ui || {}, 'caption', 'Надпись у света', { ph: 'Ты Здесь' }),
         selectIn(S, 'breath', 'Дыхание света', [['calm', 'Спокойное: вдох 4 с, выдох 6 с'], ['soft', 'Тихое мерцание']], { def: 'calm' })]),
       el('div', { class: 'a-row3' }, [
