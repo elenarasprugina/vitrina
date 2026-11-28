@@ -231,20 +231,23 @@
   // «Глаз бури» вместо сада (её решение 13.11: буря — одно из пространств «Узоров»; panel: «Пространство» → «Что в пространстве»;
   // проверка — ?buria=1). Волна — IT.space.storm (нет — её тексты 12.11 из assets/storm.js). Память открытых карт — та же, что была на routes/blue-storm/.
   // «Звёздное пространство» (её решения 28.11; space.scene = 'zvezdy' или ?zvezdy=1): та же галактика из assets/storm.js, без бури и надписей,
-  // огоньки — текущей волны по календарю (assets/kin.js), центр дышит сам. Настройки — space.zvezdy = { hint, inhale, exhale, cube }.
+  // огоньки — текущей волны по календарю (assets/kin.js), центр дышит сам. Настройки — space.zvezdy = { hint, text («Лови звезду»), inhale, exhale, cube }.
   function zvezdy(root, OKNO) {
-    var Z = (IT.space || {}).zvezdy || {}, hint = str(Z.hint, 'Дыши');
+    var Z = (IT.space || {}).zvezdy || {}, hint = str(Z.hint, 'Дыши'), lovi = str(Z.text, 'Лови звезду');
     function sec(v, d, lo, hi) { v = +v; return v >= lo && v <= hi ? v : d; }
-    var cfg = { hint: hint === '-' ? '' : hint, inhale: sec(Z.inhale, 4, 2, 8), exhale: sec(Z.exhale, 7, 2, 12), cube: Z.cube !== false };
+    var cfg = { hint: hint === '-' ? '' : hint, text: lovi === '-' ? '' : lovi, inhale: sec(Z.inhale, 4, 2, 8), exhale: sec(Z.exhale, 7, 2, 12), cube: Z.cube !== false };
     var k = document.createElement('script');
     k.src = BASE + 'assets/kin.js?v=20261128';
     k.onload = k.onerror = function () { storm(root, OKNO, cfg); };
     document.head.appendChild(k);
   }
   function storm(root, OKNO, ZV) {
-    var v = '20261128', sc = document.createElement('script');
+    var v = '20261128z', sc = document.createElement('script');
     ['assets/fonts/cormorant-garamond.css', 'assets/fonts/montserrat.css', 'assets/storm.css?v=' + v].forEach(function (h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = BASE + h; document.head.appendChild(l); });
-    document.documentElement.style.background = '#050916';
+    // окошко Звёздного пространства — прозрачное: сквозь галактику видно стекло карточки (её слово 28.11 «цветом стекла»)
+    var clear = OKNO && ZV;
+    document.documentElement.style.background = clear ? 'transparent' : '#050916';
+    if (clear) document.documentElement.style.colorScheme = 'normal';
     sc.src = BASE + 'assets/storm.js?v=' + v;
     sc.onload = function () { window.M13_STORM_RUN(root, (IT.space || {}).storm || null, BASE, { okno: OKNO, zv: ZV || null }); };
     document.head.appendChild(sc);

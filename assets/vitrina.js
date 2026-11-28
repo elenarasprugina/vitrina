@@ -625,6 +625,7 @@
     // В предпросмотре панели окошко открывает сад в новой вкладке (панель не закрывается)
     if (S.onBack) S.root.querySelectorAll('[data-m13-okno]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); window.open(a.href, '_blank'); }); });
     oknoMount();
+    snowMount();
     // Дверка в пространство: в предпросмотре панели — в новой вкладке
     var spd = S.root.querySelector('[data-m13-spdoor]');
     if (spd && S.onBack) spd.addEventListener('click', function (e) { e.preventDefault(); window.open(spd.href, '_blank'); });
@@ -1309,7 +1310,7 @@
   }
   M13.TYPO_ROLES = TYPO_ROLES; M13.TYPO_DEF = TYPO_DEF; M13.typoOf = typoOf; M13.applyTypo = applyTypo;
   /* ---------- Метка по датам: «до / идёт / после» ----------
-     front.phase = {on, from?, to?, before{value,show}, during{…}, after{…}, glow}.
+     front.phase = {on, from?, to?, before{value,show}, during{…}, after{…}, glow, snow}. snow — снег на карточке, пока идёт (её «делаем» 28.11).
      Даты — свои (from/to) или, если пусто, даты маршрута карточки. */
   function phaseOf(c) {
     var ph = (c && c.front && c.front.phase) || null;
@@ -1319,7 +1320,7 @@
     if (!from || !to) return null;
     var now = today(), key = now < from ? 'before' : now > to ? 'after' : 'during';
     var sk = 'status' + key.charAt(0).toUpperCase() + key.slice(1);
-    return { key: key, label: opt(ph[key]), glow: key === 'during' && !!ph.glow, status: ph.statusAuto ? opt(ph[sk]) : '' };
+    return { key: key, label: opt(ph[key]), glow: key === 'during' && !!ph.glow, snow: key === 'during' && !!ph.snow, status: ph.statusAuto ? opt(ph[sk]) : '' };
   }
   M13.phaseOf = function (c, data) { var keep = S.D; if (data) S.D = data; try { return phaseOf(c); } finally { S.D = keep; } };
 
@@ -1812,6 +1813,51 @@
     }
     if (document.readyState === 'complete') setTimeout(go, 600); else window.addEventListener('load', function () { setTimeout(go, 600); });
   }
+  // Снег на карточке маршрута, который идёт сейчас (её «делаем» 28.11; идея «живинок» 02.10 — docs/zhivinki.md):
+  // похоже на снег, а не на точки — мягкие хлопья трёх планов: дальние мелкие и бледные, ближние крупнее и пушистее; падают медленно и покачиваются.
+  // Пауза, когда карточку не видно; при «уменьшить движение» — нет снега.
+  function snowMount() {
+    var boxes = S.root.querySelectorAll('.m13-snow'); if (!boxes.length) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    [].forEach.call(boxes, function (box) {
+      var cv = document.createElement('canvas'), g = cv.getContext('2d'), W = 0, H = 0, dpr = 1, fl = [], on = false, last = 0;
+      box.appendChild(cv);
+      function flake(top) {
+        var z = Math.random(), plan = z < 0.55 ? 0 : z < 0.88 ? 1 : 2;   // 0 — далеко, 1 — средне, 2 — близко (редко)
+        var r = [0.7 + Math.random() * 0.5, 1.3 + Math.random() * 0.6, 2.1 + Math.random() * 0.9][plan];
+        return { x: Math.random() * W, y: top ? -6 - Math.random() * 20 : Math.random() * H, r: r, plan: plan,
+          v: [7, 12, 18][plan] * (0.8 + Math.random() * 0.4), a: [0.4, 0.62, 0.78][plan] * (0.8 + Math.random() * 0.2),
+          sw: 4 + Math.random() * 8, sp: 0.4 + Math.random() * 0.6, ph: Math.random() * 6.28 };
+      }
+      function size() {
+        var b = box.getBoundingClientRect(); if (!b.width) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2); W = b.width; H = b.height;
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var n = Math.round(Math.max(14, Math.min(42, W * H / 1700)));
+        fl = []; for (var i = 0; i < n; i++) fl.push(flake(false));
+      }
+      function frame(now) {
+        if (!on) return;
+        if (now - last < 31) { requestAnimationFrame(frame); return; }
+        var dt = Math.min(0.06, (now - last) / 1000 || 0.03); last = now;
+        if (!W) size();
+        g.clearRect(0, 0, W, H);
+        for (var i = 0; i < fl.length; i++) {
+          var f = fl[i]; f.y += f.v * dt; f.ph += f.sp * dt;
+          if (f.y > H + 6) { fl[i] = f = flake(true); }
+          var x = f.x + Math.sin(f.ph) * f.sw, y = f.y, rr = f.r * (f.plan === 0 ? 1.6 : 2.2);
+          var gr = g.createRadialGradient(x, y, 0, x, y, rr);
+          gr.addColorStop(0, 'rgba(255,255,255,' + f.a + ')'); gr.addColorStop(f.plan === 0 ? 0.35 : 0.5, 'rgba(244,248,255,' + (f.a * 0.75).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(235,242,255,0)');
+          g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill();
+        }
+        requestAnimationFrame(frame);
+      }
+      function play() { if (on) return; on = true; last = performance.now(); requestAnimationFrame(frame); }
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) play(); else on = false; }); }).observe(box);
+      else play();
+      window.addEventListener('resize', function () { W = 0; });
+    });
+  }
   function thumbCore(c) {
     if (!c || c.visible === false) {
       return '<div class="m13-thumb m13-thumb--empty" aria-hidden="true"><span class="m13-empty-mark"></span></div>';
@@ -1831,6 +1877,7 @@
     var sub = opt(f.subtitle), foot = opt(f.foot), ok = oknoOf(c);
     var ph = phaseOf(c), phCls = '';
     if (ph && ph.label) { foot = ph.label; phCls = ' m13-phase m13-phase--' + ph.key; }
+    if (ph && ph.snow) lay = '<span class="m13-snow" aria-hidden="true"></span>' + lay;
     // Крупное слово вместо надписей (её «скоро» на 4-й карточке ноября, 26.10) — как на странице «Ноябрь · скоро»
     var word = ok ? '' : String(f.word || '').trim();   // окошко с садом важнее слова
     if (word) {
@@ -2177,7 +2224,8 @@
   };
 
   /* ---------- Календарь месяца — вид карточки ----------
-     card.monthCal = {on, meetLabel, specialLabel, freeLabel, freeHide:[id карточки], days:[{id, date, label, cardId}], starColor}.
+     card.monthCal = {on, meetLabel, specialLabel, freeLabel, freeHide:[id карточки], days:[{id, date, label, cardId, look}], starColor}.
+     look особого дня (её решения 28.11): '' — светится цветом особых дней; 'sun' — золотое свечение с ободком; 'tree' — мандариновая ёлочка вместо числа.
      Даты не вводятся дважды: маршруты — даты маршрутов карточек, встречи — текст даты плашек («08 октября»),
      особые дни (порталы) — свой список. Нажатие на число: календарь складывается в свою карточку,
      из неё летят звёзды в карточки этого дня; они вспыхивают и остаются подсвеченными до следующего раза. */
@@ -2221,6 +2269,21 @@
     return /син/.test(t) ? '#4f7fd0' : /желт/.test(t) ? '#e3b53a' : /красн/.test(t) ? '#d25a45' : /бел/.test(t) ? '#f3efe6' : '#9a8fb8';
   }
   M13.routeTone = routeTone;
+  var CAL_DAY_LOOK = { sun: 1, tree: 1 };
+  // Мандариновая ёлочка (её слово 28.11: «мандаринового цвета, прям под мандарин фактурой»): ярусы цвета мандарина, поры кожуры, блик, листик на макушке
+  var treeN = 0;
+  function calTreeSVG() {
+    var k = 'm13t' + (++treeN), tier = 'M12 3.2 L16.6 9.6 L14.6 9.6 L18.9 15.4 L16.5 15.4 L21.2 22.2 L2.8 22.2 L7.5 15.4 L5.1 15.4 L9.4 9.6 L7.4 9.6 Z';
+    return '<svg class="m13-cal-tree" viewBox="0 0 24 28" aria-hidden="true" focusable="false"><defs>' +
+      '<radialGradient id="' + k + 'g" cx="36%" cy="34%" r="75%"><stop offset="0" stop-color="#ffc46e"/><stop offset=".45" stop-color="#ff9428"/><stop offset="1" stop-color="#d8620c"/></radialGradient>' +
+      '<pattern id="' + k + 'p" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">' +
+      '<circle cx=".8" cy=".9" r=".42" fill="#a94a04" opacity=".38"/><circle cx="2" cy="2" r=".32" fill="#ffe0a8" opacity=".5"/></pattern></defs>' +
+      '<rect x="10.6" y="21.6" width="2.8" height="3.6" rx=".8" fill="#8b5a2e"/>' +
+      '<path d="' + tier + '" fill="url(#' + k + 'g)" stroke="url(#' + k + 'g)" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="' + tier + '" fill="url(#' + k + 'p)"/>' +
+      '<ellipse cx="9.6" cy="13" rx="1.5" ry="4.2" transform="rotate(28 9.6 13)" fill="#fff" opacity=".32"/>' +
+      '<path d="M12.2 3.4 C12.6 1.4 14.6 .4 16.6 .9 C16 2.9 14.2 3.9 12.2 3.4 Z" fill="#5f9a3a"/><path d="M12.4 3.3 L15.6 1.3" stroke="#3f7426" stroke-width=".35"/></svg>';
+  }
   function calModel(cal) {
     var ym = calYM(), n = new Date(ym.y, ym.m, 0).getDate(), days = {}, routes = [], dated = {}, i;
     // Цвет маршрута в календаре: свой у этого календаря (monthCal.routeColors), иначе цвет маршрута
@@ -2252,7 +2315,7 @@
     var ids = cards.map(function (c) { return c.id; });
     (cal.days || []).forEach(function (x) {
       var dt = parseDate(x.date); if (!dt || dt.getFullYear() !== ym.y || dt.getMonth() + 1 !== ym.m) return;
-      hit(dt.getDate(), 'special', { title: x.label || '' }, ids.indexOf(x.cardId) >= 0 ? x.cardId : '');
+      hit(dt.getDate(), 'special', { title: x.label || '', look: CAL_DAY_LOOK[x.look] ? x.look : '' }, ids.indexOf(x.cardId) >= 0 ? x.cardId : '');
     });
     // Карточки без дат (открывающиеся) — строкой «Когда удобно — по договорённости»
     var hide = cal.freeHide || [];
@@ -2285,12 +2348,15 @@
     for (var p = 0; p < first; p++) h += '<span class="m13-cal-pad" aria-hidden="true"></span>';
     for (var d = 1; d <= M.n; d++) {
       var o = M.days[d], dt = new Date(ym.y, ym.m - 1, d), col = (first + d - 1) % 7;
-      var mark = o.meets.length && o.special.length ? ' m13-cal-both' : o.meets.length ? ' m13-cal-meet' : o.special.length ? ' m13-cal-spec' : '';
+      var lk = o.special.filter(function (x) { return x.look; }).map(function (x) { return x.look; }), plain = o.special.length - lk.length;
+      lk = lk.indexOf('tree') >= 0 ? 'tree' : lk[0] || '';
+      var mark = o.meets.length && plain ? ' m13-cal-both' : o.meets.length ? ' m13-cal-meet' : plain ? ' m13-cal-spec' : '';
+      if (lk) mark += ' m13-cal-lk-' + lk;
       var cls = 'm13-cal-day' + mark + (dt < t0 ? ' is-past' : '') + (+dt === +t0 ? ' is-today' : '') + (o.cards.length ? '' : ' is-empty');
       var bars = o.routes.slice(0, 2).map(function (r) {
         return '<i style="--c:' + esc(r.color) + '" class="' + ((r.start || col === 0 || d === 1) ? 'm13-s' : '') + ((r.end || col === 6 || d === M.n) ? ' m13-e' : '') + '"></i>';
       }).join('');
-      var inner = '<span class="m13-cal-n">' + d + '</span><span class="m13-cal-bars">' + bars + '</span>';
+      var inner = '<span class="m13-cal-n">' + (lk === 'tree' ? calTreeSVG() : d) + '</span><span class="m13-cal-bars">' + bars + '</span>';
       if (mini) { h += '<span class="' + cls + '">' + inner + '</span>'; continue; }
       var say = [d + ' ' + MONTHS_GEN[ym.m - 1]].concat(o.routes.map(function (r) { return r.title; }), o.meets.map(function (x) { return x.title; }),
         o.special.map(function (x) { return x.title; })).filter(Boolean).join(' · ');
@@ -2306,11 +2372,19 @@
   function calHTML(c) {
     var cal = c.monthCal || {}, M = calModel(cal), ym = M.ym;
     var hasM = Object.keys(M.days).some(function (k) { return M.days[k].meets.length; });
-    var hasS = Object.keys(M.days).some(function (k) { return M.days[k].special.length; });
+    var hasS = Object.keys(M.days).some(function (k) { return M.days[k].special.some(function (x) { return !x.look; }); });
+    // дни со своим видом (золотое свечение, ёлочка) — в пояснениях своей строкой, с подписью дня
+    var lgL = '';
+    Object.keys(M.days).forEach(function (k) {
+      M.days[k].special.forEach(function (x) {
+        if (!x.look) return;
+        lgL += '<span class="m13-cal-lk-' + x.look + '"><b class="m13-cal-n">' + (x.look === 'tree' ? calTreeSVG() : k) + '</b><span>' + txt(x.title || (k + ' ' + MONTHS_GEN[ym.m - 1])) + '</span></span>';
+      });
+    });
     // Пояснения под сеткой: маршруты — столбиком (на телефоне в два столбца), под ними — встречи и особые дни одной строкой
     var lgR = M.routes.map(function (r) { return '<span class="m13-lg-r"><span class="m13-cal-bars"><i class="m13-s m13-e" style="--c:' + esc(r.color) + '"></i></span><span>' + txt(r.title) + '</span></span>'; }).join('');
     var lgM = (hasM ? '<span class="m13-cal-meet"><b class="m13-cal-n">8</b><span>' + txt(cal.meetLabel || 'Встречи') + '</span></span>' : '') +
-      (hasS ? '<span class="m13-cal-spec"><b class="m13-cal-n">4</b><span>' + txt(cal.specialLabel || 'Особые дни') + '</span></span>' : '');
+      (hasS ? '<span class="m13-cal-spec"><b class="m13-cal-n">4</b><span>' + txt(cal.specialLabel || 'Особые дни') + '</span></span>' : '') + lgL;
     var legend = (lgR ? '<div class="m13-lg-routes">' + lgR + '</div>' : '') + (lgM ? '<div class="m13-lg-marks">' + lgM + '</div>' : '');
     var free = M.free.length ? '<div class="m13-cal-free"><span class="m13-cal-free-l">' + txt(cal.freeLabel || 'Когда удобно — по договорённости:') + '</span>' +
       M.free.map(function (x) { return '<button type="button" class="m13-cal-chip" data-to="' + esc(x.id) + '">' + txt((x.front || {}).title || '') + '</button>'; }).join('') + '</div>' : '';
