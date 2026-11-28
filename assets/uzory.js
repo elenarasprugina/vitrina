@@ -27,8 +27,13 @@
 
   function load() {
     if (window.M13_UZ_DATA) return Promise.resolve(window.M13_UZ_DATA);   // проба: данные внутри страницы
+    // черновик панели: страница открыта в окне панели — или окошком на карточке витрины, которая сама в окне панели (28.11:
+    // окошко брало опубликованное, и в просмотре витрины не было видно, что выбрано в «Пространстве»)
     try {
-      if (window.parent !== window && window.parent.M13_UZ_DRAFT) return Promise.resolve(window.parent.M13_UZ_DRAFT());
+      for (var w = window.parent, k = 0; w && k < 3; w = w.parent, k++) {
+        if (w.M13_UZ_DRAFT) return Promise.resolve(w.M13_UZ_DRAFT());
+        if (w === w.parent) break;
+      }
     } catch (e) {}
     return Promise.all([getJSON(BASE + 'data/uzory.json'), getJSON(BASE + 'data/settings.json').catch(function () { return {}; })])
       .then(function (r) { return { uzory: r[0], settings: r[1] }; });
