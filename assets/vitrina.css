@@ -2624,7 +2624,7 @@ body.m13-locked{overflow:hidden}
    Раньше шапка стояла у верхнего края, а сетка — посередине оставшегося места: в высоком окне между ними была пустота.
    Теперь шапка, карточки и кнопки под ними — одним блоком по центру окна; ссылки «Условия и цены» — по-прежнему внизу. */
 @media (min-width:681px){
-  .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-header{margin-top:auto}
+  .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-header{margin-top:auto;margin-bottom:var(--m13-hgap,24px)}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-stage{flex:0 0 auto}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-below{margin-bottom:auto}
   /* Кнопки «События и архив» и стрелки — под названием (head.navPos ≠ 'bottom'): нижнего блока нет, иначе всё свободное место

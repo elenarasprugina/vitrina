@@ -589,6 +589,8 @@
     var shineCss = '--m13-shine:' + (hd.shineColor || (sc.cardStyle || {}).rimRunColor || '#fff3cf');
     var hs2 = hs.slice();
     if (hd.welcome !== false) { hcls += ' m13-shine'; hs2.push(shineCss); }
+    // Отступ от названия до карточек (head.titleGap, px; её просьба 28.11 «декабрь лежит на плашках»), только на компьютере
+    if (hd.titleGap != null && hd.titleGap !== '' && !isNaN(+hd.titleGap)) hs2.push('--m13-hgap:' + Math.max(0, Math.min(80, +hd.titleGap)) + 'px');
     hcls += hazeOf(hd.topHaze, hd.topHazeK, hs2);
     // Верхняя строка: своя надпись (пусто — «13 MIRRORS · Витрина»), логотип или ничего; толщина и курсив надписи
     var top = hd.top || (hd.logo ? 'logo' : 'text');
