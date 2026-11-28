@@ -2624,7 +2624,7 @@ body.m13-locked{overflow:hidden}
    Раньше шапка стояла у верхнего края, а сетка — посередине оставшегося места: в высоком окне между ними была пустота.
    Теперь шапка, карточки и кнопки под ними — одним блоком по центру окна; ссылки «Условия и цены» — по-прежнему внизу. */
 @media (min-width:681px){
-  .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-header{margin-top:auto}
+  .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-header{margin-top:auto;margin-bottom:var(--m13-hgap,24px)}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-stage{flex:0 0 auto}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-below{margin-bottom:auto}
   /* Кнопки «События и архив» и стрелки — под названием (head.navPos ≠ 'bottom'): нижнего блока нет, иначе всё свободное место
@@ -2634,5 +2634,21 @@ body.m13-locked{overflow:hidden}
 
 /* «идёт сейчас», «завершён», «скоро» внизу карточки — всегда в одну строку (её просьба 20.11, шрифт Philosopher):
    без разрядки, чуть меньше промежуток до «открыть» */
-.m13-mini-foot .m13-phase{white-space:nowrap;letter-spacing:0!important;min-width:0}
+.m13-mini-foot .m13-phase{white-space:nowrap;letter-spacing:0!important}
+/* Узкая карточка: «идёт сейчас» и «открыть» не помещаются в строку — «открыть» уходит строкой ниже, вправо (её просьба 28.11: ничего не наезжает) */
+.m13-mini-foot:has(.m13-phase){flex-wrap:wrap;row-gap:4px}
+/* Небольшой ноутбук (окно невысокое — карточки меньше 175 px): надписи на лицевой стороне чуть мельче и без широкой разрядки,
+   чтобы не вылезали за край и не наезжали на «открыть» (её просьба 28.11). Телефон — свои размеры, его не трогаем. */
+@media (min-width:681px){
+  .m13-grid .m13-thumb{container-type:inline-size}
+  @container (max-width:175px){
+    .m13-thumb-text,.m13-mini-foot{zoom:.86}
+    .m13-thumb-text .m13-mini-type{letter-spacing:.1em!important}
+    .m13-mini-foot{flex-wrap:wrap;row-gap:4px}
+  }
+  @container (max-width:140px){
+    .m13-thumb-text,.m13-mini-foot{zoom:.78}
+    .m13-thumb-text .m13-mini-type{letter-spacing:.06em!important}
+  }
+}
 .m13-mini-foot:has(.m13-phase){gap:4px}
