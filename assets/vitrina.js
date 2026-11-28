@@ -591,6 +591,10 @@
     if (hd.welcome !== false) { hcls += ' m13-shine'; hs2.push(shineCss); }
     // Отступ от названия до карточек (head.titleGap, px; её просьба 28.11 «декабрь лежит на плашках»), только на компьютере
     if (hd.titleGap != null && hd.titleGap !== '' && !isNaN(+hd.titleGap)) hs2.push('--m13-hgap:' + Math.max(0, Math.min(80, +hd.titleGap)) + 'px');
+    // Телефон (её «делаем» 29.11): название и карточки — одним блоком посередине свободного места (над «События и архив»).
+    // head.phMove — ползунок «выше / ниже», −100…100 % свободного места (0 — по центру); head.phGap — от названия до карточек, px (пусто — 8)
+    if (hd.phGap != null && hd.phGap !== '' && !isNaN(+hd.phGap)) hs2.push('--m13-phgap:' + Math.max(0, Math.min(80, +hd.phGap)) + 'px');
+    var phK = Math.max(-100, Math.min(100, +hd.phMove || 0)) / 100;
     hcls += hazeOf(hd.topHaze, hd.topHazeK, hs2);
     // Верхняя строка: своя надпись (пусто — «13 MIRRORS · Витрина»), логотип или ничего; толщина и курсив надписи
     var top = hd.top || (hd.logo ? 'logo' : 'text');
@@ -608,13 +612,14 @@
     var below = low ? '<div class="m13-below' + (hd.color ? ' m13-header--tinted' : '') + '" style="' + esc(hs.concat(lift ? ['--nav-lift:' + lift + 'px'] : []).join(';')) + '">' + navs + '</div>' : '';
     var legal = legalLineHTML(), foot = footHTML(hd, hs), fh = (foot ? footHeight(hd) : 0) + (legal ? (legalOf(st).footMode === 'full' ? 40 : 20) : 0) + (low ? 100 + lift : navs ? 50 : 0);   // кнопки под названием — шапка выше, карточки чуть меньше, чтобы низ не упирался в край
     var html = root + '<main class="m13-page' + (fh ? ' m13-page--foot' : '') + (low ? '' : ' m13-page--navtop') + '"' + (fh ? ' style="--m13-fh:' + fh + 'px"' : '') + '>' +
+      '<i class="m13-phsp" aria-hidden="true" style="flex-grow:' + (1 + phK) + '"></i>' +
       '<header class="' + hcls + '"' + (hs2.length ? ' style="' + esc(hs2.join(';')) + '"' : '') + '>' + kicker +
       (hd.hideTitle ? '<h1 class="m13-sr">' + txt(sc.title) + '</h1>' + (draft ? '<div>' + draft + '</div>' : '')
         : '<h1><span class="m13-gt">' + txt(sc.title) + '</span>' + draft + '</h1>') +
       (intro ? '<p class="m13-intro">' + txt(intro) + '</p>' : '') + (low ? '' : navs) + '</header>' +
       '<div class="m13-stage"><section class="m13-grid" aria-label="Карточки месяца">' +
       (sc.cards || []).slice(0, 9).map(thumbHTML).join('') +
-      '</section></div>' + below + foot + legal + '</main>' + spDoorHTML() +
+      '</section></div><i class="m13-phsp" aria-hidden="true" style="flex-grow:' + (1 - phK) + '"></i>' + below + foot + legal + '</main>' + spDoorHTML() +
       overlayHTML() + internalHTML() + zpModalHTML() + modalHTML() + calModalHTML() + lightboxHTML() + '<div class="m13-toast" id="m13-toast" role="status" aria-live="polite"></div></div>';
     S.root.innerHTML = html;
     bgWatch(S.root);
