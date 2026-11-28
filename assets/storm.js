@@ -14,7 +14,7 @@
    Бережём ноутбук (28.11): окошко и спокойные сцены рисуются 30 раз в секунду, окошко за краем экрана стоит на паузе, чёткость холста — до 1,5. */
 (function () {
   'use strict';
-  var COL = { red: '#ef6a5a', white: '#eef3fa', blue: '#6aa6ff', yellow: '#f4cd55' }, ORDER = ['red', 'white', 'blue', 'yellow'];
+  var COL0 = { red: '#ef6a5a', white: '#eef3fa', blue: '#6aa6ff', yellow: '#f4cd55' }, ORDER = ['red', 'white', 'blue', 'yellow'];
   var MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
   // Заготовка — её тексты 12.11 (на сайте берутся из data/storm.json, правятся в панели)
   window.M13_STORM_DEFAULT = {
@@ -87,6 +87,8 @@
 
   function run(root, WAVE, OPT) {
     OPT = OPT || {};
+    // Звёздное пространство — чистые цвета печатей (её слово 28.11: «не оранжевые — чистые»): алый, белый, синий, лимонный; у бури — прежние, тёплые
+    var COL = OPT.zv ? { red: '#ff3d5a', white: '#f6f8ff', blue: '#3f8cff', yellow: '#ffde3a' } : COL0;
     var DEF = window.M13_STORM_DEFAULT, TX = WAVE.texts || {}, TD = {};
     window.M13_STORM_TEXTS.forEach(function (t) { TD[t[0]] = t[2]; });
     function T(k) { var v = str(TX[k], TD[k]); return v === '-' ? '' : v; }
@@ -103,6 +105,9 @@
     var FY = ZV ? 0.82 - 0.5 * Math.max(0, Math.min(100, ZV.lie == null ? 45 : ZV.lie)) / 100 : 0.82,
       SL = ZV ? Math.max(-30, Math.min(30, ZV.slant == null ? 10 : ZV.slant)) * Math.PI / 180 : 0, SLc = Math.cos(SL), SLs = Math.sin(SL);
     function PL(dx, dy) { dy *= FY; return [cx + dx * SLc - dy * SLs, cy + dx * SLs + dy * SLc]; }
+    // цвет космоса Звёздного пространства (ZV.bg — «#rrggbb»; пусто — тёмный индиго #070820)
+    if (ZV) { var bgm = /^#?([0-9a-f]{6})$/i.exec(ZV.bg || ''), bgh = bgm ? bgm[1] : '070820'; ZV.bg = [0, 2, 4].map(function (i) { return parseInt(bgh.substr(i, 2), 16); }); }
+    function rgbMix(c, t, k) { return 'rgb(' + c.map(function (v, i) { return Math.round(v + (t[i] - v) * k); }).join(',') + ')'; }
     function PLinv(x, y) { var dx = x - cx, dy = y - cy; return [dx * SLc + dy * SLs, (-dx * SLs + dy * SLc) / FY]; }
     var START = /^\d{4}-\d\d-\d\d$/.test(WAVE.start || '') ? WAVE.start : DEF.start;
     function utc(s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
@@ -479,9 +484,9 @@
     function gxDraw() {
       sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1;
       if (OPT.okno) sx.clearRect(0, 0, sc.width, sc.height);
-      else {   // глубокий синий, к центру светлее (как на её образце)
-        if (!GX || !GX.bg) { var bgG = sx.createRadialGradient(sc.width / 2, cy * dpr, 0, sc.width / 2, cy * dpr, Math.max(sc.width, sc.height) * 0.7);
-          bgG.addColorStop(0, '#1a2463'); bgG.addColorStop(0.55, '#111a4c'); bgG.addColorStop(1, '#090e2b'); if (GX) GX.bg = bgG; else { sx.fillStyle = bgG; } }
+      else {   // глубокий космос (её слово 28.11: «не туманно-синий — почти чёрный, тёмно-тёмно-индиго с отливом»): к центру — лёгкий индиговый отлив, к краям темнее
+        if (!GX || !GX.bg) { var bgG = sx.createRadialGradient(sc.width / 2, cy * dpr, 0, sc.width / 2, cy * dpr, Math.max(sc.width, sc.height) * 0.7), BC = ZV.bg;
+          bgG.addColorStop(0, rgbMix(BC, [46, 44, 128], 0.3)); bgG.addColorStop(0.5, rgbMix(BC, [0, 0, 0], 0)); bgG.addColorStop(1, rgbMix(BC, [0, 0, 0], 0.5)); if (GX) GX.bg = bgG; else { sx.fillStyle = bgG; } }
         sx.fillStyle = GX && GX.bg ? GX.bg : sx.fillStyle; sx.fillRect(0, 0, sc.width, sc.height); }
       sx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!GX) return;
