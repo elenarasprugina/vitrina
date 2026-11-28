@@ -13775,6 +13775,32 @@
     out.cards = cards.map(function (c) { return c.visible === false ? c : cleanDeep(c); });
     return out;
   }
+  // Картинка для ссылки (превью в Telegram, VK) — всегда JPG (её случай 29.11: у декабря картинка в WebP, Telegram грузил превью и не догрузил;
+  // у ноября JPG — показывался). Меняется только копия для сайта, черновик остаётся как был. Картинки на самих страницах не трогаем.
+  function toJpeg(uri) {
+    return new Promise(function (ok) {
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
+        var d = ''; try { d = c.toDataURL('image/jpeg', 0.9); } catch (e) {}
+        ok(d.indexOf('data:image/jpeg') === 0 ? d : uri);
+      };
+      im.onerror = function () { ok(uri); };
+      im.src = uri;
+    });
+  }
+  function shareJpeg(P) {
+    var jobs = [];
+    function fix(obj, key) {
+      var sh = obj && obj[key], img = sh && sh.image;
+      if (typeof img === 'string' && /^data:image\/(webp|png)/i.test(img)) jobs.push(toJpeg(img).then(function (d) { obj[key] = Object.assign({}, sh, { image: d }); }));
+    }
+    if (P.settings) fix(P.settings, 'share');
+    Object.keys(P.showcases || {}).forEach(function (id) { fix(P.showcases[id], 'share'); });
+    if (P.soonLook) fix(P.soonLook, 'share');
+    return Promise.all(jobs);
+  }
   function publishedIds(D) { return Object.keys(D.showcases).filter(function (id) { return D.showcases[id].status === 'published'; }).sort(); }
   function buildSite(D) {
     var P = { showcases: {} }, ids = publishedIds(D);
@@ -13903,7 +13929,7 @@
     return { files: files, removed: removed };
   }
   // Для проверки страниц-превью из консоли браузера
-  window.M13_ADMIN = { pageHTML: pageHTML, bakeGlass: bakeGlass, glassCanvas: glassCanvas, routePageHTML: routePageHTML, routeSoonPageHTML: routeSoonPageHTML, buildSite: buildSite, siteFiles: siteFiles };
+  window.M13_ADMIN = { pageHTML: pageHTML, bakeGlass: bakeGlass, glassCanvas: glassCanvas, routePageHTML: routePageHTML, routeSoonPageHTML: routeSoonPageHTML, buildSite: buildSite, shareJpeg: shareJpeg, siteFiles: siteFiles };
   function publish() {
     if (GHS.busy) return;
     if (!GHS.token) {
@@ -13934,7 +13960,7 @@
         if (!ok) return;
         var P = buildSite(DATA), media, removed = [];
         busy('Готовим картинки…');
-        return bakeGlass(P).then(function () { return extractImages(P); }).then(function (m) {
+        return bakeGlass(P).then(function () { return shareJpeg(P); }).then(function () { return extractImages(P); }).then(function (m) {
           media = m;
           busy('Смотрим, что сейчас на сайте…');
           return headOf(GH.site);
