@@ -2627,6 +2627,9 @@ body.m13-locked{overflow:hidden}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-header{margin-top:auto}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-stage{flex:0 0 auto}
   .m13-page:not(.m13-soon-page):not(.m13-legal-page) > .m13-below{margin-bottom:auto}
+  /* Кнопки «События и архив» и стрелки — под названием (head.navPos ≠ 'bottom'): нижнего блока нет, иначе всё свободное место
+     уходило наверх и шапка с карточками прижимались к низу (её скрин декабря, 28.11) */
+  .m13-page--navtop:not(.m13-soon-page):not(.m13-legal-page) > .m13-stage{margin-bottom:auto}
 }
 
 /* «идёт сейчас», «завершён», «скоро» внизу карточки — всегда в одну строку (её просьба 20.11, шрифт Philosopher):
