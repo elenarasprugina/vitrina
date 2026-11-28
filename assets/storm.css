@@ -70,4 +70,6 @@ html.gb-html{height:100%;background:#050916}
 /* «Звёздное пространство» (её решения 28.11): без названия, звука и карт — галактика, узор текущей волны и одно слово внизу */
 .gb-zv .gb-top,.gb-zv .gb-wind,.gb-zv .gb-fare,.gb-zv .gb-card,.gb-zv .gb-days{display:none}
 .gb-zv #gb-fx{cursor:default}
+/* окошко Звёздного пространства на карточке — без своего фона: под галактикой стекло карточки */
+.gb-body.gb-okno.gb-zv{background:transparent;color-scheme:normal}
 .gb-zv .gb-hint{font-size:24px;letter-spacing:.06em;color:var(--ice);opacity:.85}

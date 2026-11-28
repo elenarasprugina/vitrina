@@ -155,7 +155,7 @@
     var W, H, R, cx, cy, dpr, eyeR, parts = [], lights = [], ringR, lastW = 0, lastH = 0;
     // финал — виток, а не кольцо (её выбор 12.11): огоньки по часовой среди мерцающих точек вокруг глаза; нить — одна плавная спираль из центра
     // глаза через все дни и дальше 13-го, раскрывается и тает — «за поворотом»; виток живой, по нити бежит огонёк
-    var CONT = 5.5, LEAD = 7, runT0 = null, fwA = 0, cubeA = 0, FW_U0 = 12.45;
+    var CONT = 5.5, LEAD = 7, runT0 = null, fwA = 0, cubeA = 0, FW_U0 = 12.45, zvCubeU = 12 + CONT - 0.5;
     function FWPX() { return W < 520 ? 21 : 27; }
     // цвет бегущего огонька — по кругу цветов печатей, начиная со следующей волны (у Синей Бури: жёлтый, красный, белый, синий…)
     var c0 = ORDER.indexOf(DAYS[0].c), RUNC = [0, 1, 2, 3].map(function (k) { return ORDER[(c0 + 1 + k) % 4]; });
@@ -191,6 +191,7 @@
         lights.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.82 });
       }
       ringR = eyeR * 1.3;
+      if (ZV) gxBuild();
       // вопрос финала — над спиралью (её решение 13.11), между заголовком и витком; «Увидимся за поворотом…» — по хвосту нити (fwDraw)
       var fh = fare.offsetHeight || 40, tp = document.querySelector('.gb-top'), hb = tp ? tp.getBoundingClientRect().bottom : 120,
         spTop = cy - ringR * 1.3 * 0.82 - FWPX() * 1.6;
@@ -253,9 +254,10 @@
       if (state === 'rain') { rainT -= dt; if (rainT <= 0) { state = 'idle'; setHint(idleHint()); } }
 
       // зарницы — редко и беззвучно
-      if (!reduce && !finished && state !== 'breath' && state !== 'sign' && state !== 'final') { nextBolt -= dt; if (nextBolt <= 0) { bolt(); nextBolt = 6 + Math.random() * 9; } }
+      if (!ZV && !reduce && !finished && state !== 'breath' && state !== 'sign' && state !== 'final') { nextBolt -= dt; if (nextBolt <= 0) { bolt(); nextBolt = 6 + Math.random() * 9; } }
       flash = Math.max(0, flash - dt * 3);
 
+      if (ZV) { gxDraw(); drawFx(dt); requestAnimationFrame(frame); return; }
       sx.globalCompositeOperation = 'source-over';
       // след частиц не зависит от числа кадров в секунду
       sx.fillStyle = 'rgba(5,9,22,' + (1 - Math.pow(1 - (reduce ? 0.3 : 0.14), dt * 60)).toFixed(3) + ')'; sx.fillRect(0, 0, W, H);
@@ -299,6 +301,7 @@
       // дыхание: глаз растёт на вдохе, сжимается на выдохе
       var breathe = ZV ? zvBreath() : state === 'breath' ? (0.5 - 0.5 * Math.cos((holdT % 8) / 8 * 6.283)) : 0;
       var br = 1 + Math.sin(time * 0.9) * 0.05 + boost * 0.3 + breathe * 0.55 + calm * 0.25;
+      if (!ZV) {
       var g = fx.createRadialGradient(cx, cy, 0, cx, cy, eyeR * 2.4 * br);
       g.addColorStop(0, 'rgba(225,238,255,' + (0.5 + boost * 0.3 + calm * 0.3) + ')');
       g.addColorStop(0.35, 'rgba(140,185,255,' + (0.2 + calm * 0.12) + ')');
@@ -329,6 +332,7 @@
         var sa = s / 22 * 6.283 + rot * 2.2 + Math.sin(s * 7.3) * 0.3, sr = wr * (1 + Math.sin(s * 3.1 + time) * 0.05);
         var sxp = cx + Math.cos(sa) * sr, syp = cy + Math.sin(sa) * sr * 0.82, tw = 0.5 + 0.5 * Math.sin(time * 3 + s * 1.7);
         fx.fillStyle = 'rgba(225,238,255,' + (0.35 + 0.5 * tw) + ')'; fx.beginPath(); fx.arc(sxp, syp, 0.8 + tw * 1.1, 0, 6.29); fx.fill();
+      }
       }
       if (state === 'sign') {
         // огонёк дня срывается со своего места на спирали и по кругу уходит в глаз, оставляя след
@@ -362,14 +366,21 @@
           }
           for (u = 12 + SU; u <= uB + 1e-6; u += SU) {
             pu = figPos(u); var fa2 = 1 - (u - 12) / CONT;
-            fx.strokeStyle = 'rgba(207,226,255,' + (al0 * fa2 * fa2) + ')'; fx.beginPath(); fx.moveTo(pv.x, pv.y); fx.lineTo(pu.x, pu.y); fx.stroke(); pv = pu;
+            fx.strokeStyle = 'rgba(207,226,255,' + (al0 * (ZV ? 0.3 + 0.7 * fa2 * fa2 : fa2 * fa2)) + ')'; fx.beginPath(); fx.moveTo(pv.x, pv.y); fx.lineTo(pu.x, pu.y); fx.stroke(); pv = pu;
           }
           fx.restore();
         }
         // бегущий огонёк: из ока по нити через все дни и за поворот, раз в ~9 с
         var runU = -99, rc = COL[RUNC[0]];
-        if (built || finT > TXT0 + 2.6) { if (runT0 === null) runT0 = time; var rt = (time - runT0) / 9, rp = rt % 1; runU = -LEAD + rp * (LEAD + 12 + CONT + 1); rc = COL[RUNC[Math.floor(rt) % 4]]; }
-        if (runU > -LEAD && runU < 12 + CONT) { var RP = figPos(runU), ra = runU > 12 ? 1 - (runU - 12) / CONT : Math.min(1, (runU + LEAD) / 2.5); glow(RP.x, RP.y, 2, rc, 0.95 * ra); }
+        if (built || finT > TXT0 + 2.6) { if (runT0 === null) runT0 = time; var rt = (time - runT0) / 9, rp = rt % 1; runU = -LEAD + rp * (LEAD + (ZV ? zvCubeU + 1.6 : 12 + CONT + 1)); rc = COL[RUNC[Math.floor(rt) % 4]]; }
+        if (ZV) {
+          // Звёздное пространство: огонёк бежит по нити до куба Метатрона и падает в него (её слово 28.11), за ним — короткий след
+          if (runU > -LEAD && runU < zvCubeU) for (var rq = 5; rq >= 0; rq--) {
+            var ru = runU - rq * 0.09; if (ru <= -LEAD) continue;
+            var RQ = figPos(ru), rk = Math.min(1, (ru + LEAD) / 2.5) * Math.min(1, (zvCubeU - runU) / 0.35 + 0.25);
+            glow(RQ.x, RQ.y, rq ? 1.3 - rq * 0.12 : 2, rc, (rq ? 0.45 - rq * 0.07 : 0.95) * rk);
+          }
+        } else if (runU > -LEAD && runU < 12 + CONT) { var RP = figPos(runU), ra = runU > 12 ? 1 - (runU - 12) / CONT : Math.min(1, (runU + LEAD) / 2.5); glow(RP.x, RP.y, 2, rc, 0.95 * ra); }
         for (var od = 0; od < 13; od++) {
           var ot = built ? 2 : (finT - OUT0 - od * 0.22) / OUTD; if (ot <= 0) continue;
           var oc = COL[DAYS[od].c], OT = ftr[20 + od] || (ftr[20 + od] = []), Lo = figPos(od), tw2 = 1 + 0.18 * Math.sin(time * (1.3 + od * 0.17) + od * 2.1) + 0.5 * Math.exp(-(od - runU) * (od - runU) / 0.5);
@@ -383,7 +394,7 @@
       var fareOn = (finished && state !== 'breath' || state === 'final' && finT > TXT0) && state !== 'card' && state !== 'sign';
       fare.classList.toggle('on', fareOn);
       fwA += ((fareOn ? 1 : 0) - fwA) * 0.03;
-      if ((state === 'final' || finished) && fwA > 0.01 && !OPT.okno && (!ZV || ZV.cube)) fwDraw(fwA, built ? 1 : ck, runU);
+      if ((state === 'final' || finished) && fwA > 0.01 && !OPT.okno && (!ZV || ZV.cube || ZV.text)) fwDraw(fwA, built ? 1 : ck, runU);
       // спираль 13 огоньков дней: пройденные (по календарю) — ярко, сегодняшний пульсирует, пока карта не открыта; будущие — едва
       for (var dd = 0; dd < 13; dd++) {
         var Ld = lights[dd], c = COL[DAYS[dd].c], on = phase === 'wave' && dd === sel;
@@ -412,6 +423,74 @@
         fx.save(); fx.globalAlpha = ma2; starDot(D.x, D.y, 1.4, D.c, 1); fx.restore();
       }
     }
+    // «Звёздное пространство» (её решения 28.11: «как фото», нить из центра остаётся, вращение — как было): вместо глаза бури — галактика.
+    // Светлое ядро (дышит вместе с нитью), рукава из разноцветных звёзд (её образец с доски) закручены туда же, куда нить; нить с огоньками стоит,
+    // галактика под ней медленно кружится (rot — та же скорость, что у прежнего вихря). Рисуется один раз (gxBuild), в кадре только поворачивается.
+    // В окошке на карточке фон прозрачный — сквозь него видно стекло карточки (её слово 28.11: «цветом стекла»).
+    var GX = null;
+    function gxRnd() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }   // примерно «колокол» от -1 до 1
+    function gxBuild() {
+      var Rg = R * 1.25, k = Math.min(dpr, 1.25), D = Math.ceil(Rg * 2 * k), o = Rg, TWg = 3.1, r0 = Rg * 0.1, i, a, r, t, x, y, gg;
+      function layer() { var c = document.createElement('canvas'); c.width = c.height = D; var g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return { c: c, g: g }; }
+      function armA(arm, rr) { return arm * Math.PI + TWg * Math.log(Math.max(rr, r0) / r0); }
+      function blob(g, x, y, rad, col, al) { gg = g.createRadialGradient(x, y, 0, x, y, rad); gg.addColorStop(0, 'rgba(' + col + ',' + al + ')'); gg.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = gg; g.beginPath(); g.arc(x, y, rad, 0, 6.29); g.fill(); }
+      var L = layer(), g = L.g;
+      // её образец 28.11 (галактика с доски): одни звёзды — разноцветные искорки по рукавам, без облаков; звёзд — «чуть больше»
+      var PAL = ['255,255,255', '235,240,255', '214,226,255', '190,210,255', '255,236,200', '250,214,170', '255,190,220', '214,180,255', '150,220,255'],
+        PW = [24, 18, 10, 8, 9, 6, 7, 7, 6], PS = 0, ip; for (ip = 0; ip < PW.length; ip++) PS += PW[ip];
+      function pcol() { var z = Math.random() * PS, j = 0; while (z > PW[j]) { z -= PW[j]; j++; } return PAL[j]; }
+      g.globalCompositeOperation = 'lighter';
+      var NS = Math.round(6000 * Math.min(1, Rg / 520) + 1800);
+      for (i = 0; i < NS; i++) {
+        if (i % 5) { t = Math.random(); r = r0 * 0.8 + (Rg - r0 * 0.8) * Math.pow(t, 0.9); a = armA(i & 1, r) + gxRnd() * (0.55 + 0.55 * t); }
+        else { r = Rg * Math.min(1, -Math.log(1 - Math.random() * 0.97) * 0.32); a = Math.random() * 6.283; t = r / Rg; }
+        x = o + Math.cos(a) * r; y = o + Math.sin(a) * r;
+        var big = Math.random(), sz = big < 0.03 ? 1.5 + Math.random() * 0.6 : big < 0.2 ? 0.9 + Math.random() * 0.4 : 0.4 + Math.random() * 0.45;
+        g.fillStyle = 'rgba(' + pcol() + ',' + ((0.3 + 0.6 * Math.random()) * (1 - 0.4 * t) * Math.min(1, 0.45 + r / (Rg * 0.5))).toFixed(2) + ')';
+        g.beginPath(); g.arc(x, y, sz, 0, 6.29); g.fill();
+        if (big < 0.03) blob(g, x, y, sz * 4, '200,215,255', 0.18);   // редкие крупные звёзды — с ореолом
+      }
+      // ядро: светлое, с голубым ореолом; плотная россыпь звёзд, кружится чуть быстрее рукавов
+      var B = layer(), b = B.g, rb = Rg * 0.32; b.globalCompositeOperation = 'lighter';
+      gg = b.createRadialGradient(o, o, 0, o, o, rb);
+      gg.addColorStop(0, 'rgba(255,255,255,.42)'); gg.addColorStop(0.15, 'rgba(225,232,255,.2)'); gg.addColorStop(0.45, 'rgba(120,145,255,.08)'); gg.addColorStop(1, 'rgba(70,90,220,0)');
+      b.fillStyle = gg; b.beginPath(); b.arc(o, o, rb, 0, 6.29); b.fill();
+      for (i = 0; i < 650; i++) {
+        r = rb * Math.min(1, -Math.log(1 - Math.random() * 0.95) * 0.3); a = Math.random() * 6.283;
+        b.fillStyle = 'rgba(' + pcol() + ',' + (0.25 + 0.45 * Math.random()).toFixed(2) + ')';
+        b.beginPath(); b.arc(o + Math.cos(a) * r, o + Math.sin(a) * r, 0.4 + Math.random() * 0.6, 0, 6.29); b.fill();
+      }
+      // далёкие звёзды — на всё небо, неподвижны
+      var Sk = document.createElement('canvas'); Sk.width = Math.ceil(W * k); Sk.height = Math.ceil(H * k);
+      var s2 = Sk.getContext('2d'); s2.setTransform(k, 0, 0, k, 0, 0);
+      for (i = 0; i < W * H / 2600; i++) {
+        s2.fillStyle = 'rgba(' + (Math.random() < 0.8 ? '220,230,255,' : '255,230,190,') + (0.15 + 0.45 * Math.random()).toFixed(2) + ')';
+        s2.beginPath(); s2.arc(Math.random() * W, Math.random() * H, 0.35 + Math.random() * 0.55, 0, 6.29); s2.fill();
+      }
+      GX = { disk: L.c, core: B.c, sky: Sk, r: Rg };
+    }
+    function gxDraw() {
+      sx.setTransform(1, 0, 0, 1, 0, 0); sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1;
+      if (OPT.okno) sx.clearRect(0, 0, sc.width, sc.height);
+      else {   // глубокий синий, к центру светлее (как на её образце)
+        if (!GX || !GX.bg) { var bgG = sx.createRadialGradient(sc.width / 2, cy * dpr, 0, sc.width / 2, cy * dpr, Math.max(sc.width, sc.height) * 0.7);
+          bgG.addColorStop(0, '#1a2463'); bgG.addColorStop(0.55, '#111a4c'); bgG.addColorStop(1, '#090e2b'); if (GX) GX.bg = bgG; else { sx.fillStyle = bgG; } }
+        sx.fillStyle = GX && GX.bg ? GX.bg : sx.fillStyle; sx.fillRect(0, 0, sc.width, sc.height); }
+      sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!GX) return;
+      sx.globalCompositeOperation = 'lighter';
+      sx.drawImage(GX.sky, 0, 0, W, H);
+      var b = zvBreath(), Rg = GX.r;
+      sx.save(); sx.translate(cx, cy); sx.scale(1, 0.82);
+      sx.rotate(rot); sx.drawImage(GX.disk, -Rg, -Rg, Rg * 2, Rg * 2);
+      sx.rotate(rot * 0.5); sx.globalAlpha = 0.85 + 0.15 * b; sx.drawImage(GX.core, -Rg, -Rg, Rg * 2, Rg * 2);
+      sx.restore(); sx.globalAlpha = 1;
+      // сердце галактики дышит: на вдохе разгорается, на выдохе притухает
+      var cr = eyeR * (0.9 + 0.4 * b), cg = sx.createRadialGradient(cx, cy, 0, cx, cy, cr);
+      cg.addColorStop(0, 'rgba(255,255,255,' + (0.26 + 0.24 * b).toFixed(3) + ')'); cg.addColorStop(0.4, 'rgba(200,215,255,' + (0.08 + 0.1 * b).toFixed(3) + ')'); cg.addColorStop(1, 'rgba(140,165,255,0)');
+      sx.fillStyle = cg; sx.beginPath(); sx.arc(cx, cy, cr, 0, 6.29); sx.fill();
+      sx.globalCompositeOperation = 'source-over';
+    }
     // где летящий огонёк дня d: срывается со своего места на спирали и по кругу уходит в глаз
     function flyPos(d, ft) {
       var Ls = lights[d], r0 = Math.hypot(Ls.x - cx, (Ls.y - cy) / 0.82), a0 = Math.atan2((Ls.y - cy) / 0.82, Ls.x - cx);
@@ -419,7 +498,7 @@
     }
     // «Увидимся за поворотом…» — по хвосту нити, буквы встают на неё по мере того, как нить раскрывается; в конце — куб Метатрона (её звёздочка, 13.11)
     function fwDraw(al, prog, runU) {
-      var txt = ZV ? '' : T('farewell') || '', px = FWPX(), ff = '"Cormorant Garamond",Georgia,serif', pts = [], S = 0, u, p, pv = null, k;
+      var txt = ZV ? ZV.text : T('farewell') || '', px = FWPX(), ff = '"Cormorant Garamond",Georgia,serif', pts = [], S = 0, u, p, pv = null, k;
       for (u = FW_U0; u <= 12 + CONT - 0.15; u += 0.03) { p = figPos(u); if (pv) S += Math.sqrt((p.x - pv.x) * (p.x - pv.x) + (p.y - pv.y) * (p.y - pv.y)); pts.push({ x: p.x, y: p.y, s: S, u: u }); pv = p; }
       function at(s) {
         var i = 1; while (i < pts.length - 1 && pts[i].s < s) i++;
@@ -429,9 +508,11 @@
       fx.save(); fx.font = 'italic ' + px + 'px ' + ff;
       var sp = px * 0.03, ws = [], tw = 0;
       for (k = 0; k < txt.length; k++) { ws.push(fx.measureText(txt[k]).width + sp); tw += ws[k]; }
-      var cubeR = px * 0.62, need = tw + px * 0.5 + cubeR * 2;
+      var cubeR = px * (ZV ? 0.8 : 0.62), need = tw + px * 0.5 + cubeR * 2;
       if (need > S * 0.97) { var sc = S * 0.97 / need; px *= sc; sp *= sc; cubeR *= sc; tw *= sc; for (k = 0; k < ws.length; k++) ws[k] *= sc; fx.font = 'italic ' + px + 'px ' + ff; }
-      var off = px * 0.32, s0 = Math.max(0, (S - (tw + px * 0.5 + cubeR * 2)) * 0.12), s = s0, n = txt.length;
+      // Звёздное пространство: куб — на самом конце нити, надпись («Лови звезду») — перед ним (её слово 28.11)
+      var cubeS = ZV ? S - cubeR * 1.3 : 0;
+      var off = px * 0.32, s0 = ZV ? Math.max(0, cubeS - cubeR * 1.6 - px * 0.5 - tw) : Math.max(0, (S - (tw + px * 0.5 + cubeR * 2)) * 0.12), s = s0, n = txt.length;
       fx.fillStyle = '#cfe2ff'; fx.textAlign = 'center'; fx.textBaseline = 'alphabetic';
       fx.shadowColor = 'rgba(95,157,255,.6)'; fx.shadowBlur = 12;
       for (k = 0; k < n; k++) {
@@ -445,19 +526,24 @@
       fx.restore();
       // куб Метатрона: 13 кругов (как 13 дней) и линии между всеми их центрами; тихо сияет и медленно поворачивается, вспыхивает, когда до него добегает огонёк
       cubeA += ((prog >= 1 ? 1 : 0) - cubeA) * 0.02;
-      if (cubeA < 0.01) return;
-      var C = at(s + px * 0.5 + cubeR), nx = Math.sin(C.r), ny = -Math.cos(C.r), cxk = C.x + nx * (off + px * 0.3), cyk = C.y + ny * (off + px * 0.3);
-      var fl = Math.exp(-(runU - C.u) * (runU - C.u) / 0.4), pulse = 0.5 + 0.5 * Math.sin(time * 1.05);
-      starDot(cxk, cyk, cubeR * (0.55 + 0.15 * pulse + 0.35 * fl), 'rgba(150,190,255,.55)', al * cubeA * (0.55 + 0.45 * pulse));
+      if (ZV) zvCubeU = at(cubeS).u;
+      if (cubeA < 0.01 || ZV && !ZV.cube) return;
+      var C = at(ZV ? cubeS : s + px * 0.5 + cubeR), nx = Math.sin(C.r), ny = -Math.cos(C.r), cxk = C.x + nx * (off + px * 0.3), cyk = C.y + ny * (off + px * 0.3);
+      if (ZV) { cxk = C.x; cyk = C.y; }   // куб стоит на нити — огонёк падает прямо в него
+      var fl = ZV ? (runU >= C.u ? Math.exp(-(runU - C.u) * 2.2) : 0.25 * Math.exp(-(C.u - runU) * (C.u - runU) / 0.05)) : Math.exp(-(runU - C.u) * (runU - C.u) / 0.4),
+        pulse = 0.5 + 0.5 * Math.sin(time * 1.05), thin = ZV ? 0.6 : 1;
+      starDot(cxk, cyk, cubeR * (0.55 + 0.15 * pulse + 0.35 * fl) * (ZV ? 0.75 : 1), 'rgba(150,190,255,.55)', al * cubeA * (0.55 + 0.45 * pulse) * (ZV ? 0.45 + 0.55 * fl : 1));
       var r0 = cubeR / 5, rot = reduce ? 0 : time * 0.12, c = [[0, 0]], j, q;
       for (j = 0; j < 6; j++) { var a = rot + j * Math.PI / 3 - Math.PI / 2; c.push([Math.cos(a) * 2 * r0, Math.sin(a) * 2 * r0]); }
       for (j = 0; j < 6; j++) { var b = rot + j * Math.PI / 3 - Math.PI / 2; c.push([Math.cos(b) * 4 * r0, Math.sin(b) * 4 * r0]); }
       fx.save(); fx.translate(cxk, cyk); fx.globalAlpha = al * cubeA * (0.75 + 0.25 * pulse + 0.3 * fl);
-      fx.strokeStyle = '#eef5ff'; fx.shadowColor = 'rgba(150,190,255,.95)'; fx.shadowBlur = 4; fx.lineCap = 'round';
-      fx.lineWidth = 0.55; fx.globalAlpha *= 0.6; fx.beginPath();
+      // в Звёздном пространстве — тоньше и прозрачнее, чтобы не была плотной снежинкой (её слово 28.11)
+      fx.strokeStyle = '#eef5ff'; fx.shadowColor = 'rgba(150,190,255,.95)'; fx.shadowBlur = ZV ? 2 : 4; fx.lineCap = 'round';
+      var lA = ZV ? 0.32 : 0.6;
+      fx.lineWidth = 0.55 * thin; fx.globalAlpha *= lA; fx.beginPath();
       for (j = 0; j < 13; j++) for (q = j + 1; q < 13; q++) { fx.moveTo(c[j][0], c[j][1]); fx.lineTo(c[q][0], c[q][1]); }
-      fx.stroke(); fx.globalAlpha /= 0.6;
-      fx.lineWidth = 0.7; fx.beginPath();
+      fx.stroke(); fx.globalAlpha /= lA;
+      fx.lineWidth = 0.7 * thin; fx.beginPath();
       for (j = 0; j < 13; j++) { fx.moveTo(c[j][0] + r0, c[j][1]); fx.arc(c[j][0], c[j][1], r0, 0, 6.2832); }
       fx.stroke(); fx.restore();
     }
