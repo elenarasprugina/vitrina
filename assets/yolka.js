@@ -105,6 +105,10 @@
     wishes: [],
     toys: [],
     sound: 'glass',
+    // Снег кодом поверх видео (её решение 30.11 вечер): few / mid / many
+    snow: 'mid',
+    // Луч сверху — кодом, цвет по печати дня: [красный, белый, синий, жёлтый]; power — яркость %, weak — до звезды, % от полной; width — ширина %
+    ray: { colors: ['#ff8fa6', '#dfe6ff', '#8ec8ff', '#ffd27a'], power: 100, weak: 25, width: 100 },
     share: { image: '', title: 'Я наряжаю ёлку в 13 MIRRORS', text: 'Наряжаем ёлку вместе — повесь свою игрушку ✦' },
     texts: {}
   };
@@ -131,6 +135,7 @@
     herMark: '✦ пожелание от 13 MIRRORS', mandarin: 'Пожелание с ёлки',
     toyBy: 'Игрушка с ёлки', toyMine: 'Твоя игрушка', share: 'Поделиться', saveImg: 'Сохранить картинку моей ёлки', copied: 'Ссылка скопирована ✦',
     mute: 'Без звука', unmute: 'Со звуком', ok: 'Хорошо', err: 'Не получилось — проверь интернет и попробуй ещё раз.', many: 'Сегодня с этого телефона уже повешено три игрушки — завтра можно ещё.',
+    rayDay: 'Сегодня {seal}', rayKin: 'узнать свой кин',
     closed: 'Ёлку уже не наряжают — она в архиве.', preview: 'Это проверка в панели: игрушка и пожелание никуда не уходят.'
   };
   // 108 пожеланий для шаров-зеркал (написаны для неё 30.11 — метафоры в духе китайской и суфийской мудрости, свои строки)
@@ -440,11 +445,12 @@
     var y = JSON.parse(JSON.stringify(DEF)), k;
     d = d || {};
     for (k in d) if (Object.prototype.hasOwnProperty.call(d, k) && d[k] != null && d[k] !== '') y[k] = d[k];
-    ['video', 'poster', 'tiers', 'share'].forEach(function (n) { y[n] = Object.assign({}, DEF[n], d[n] || {}); });
+    ['video', 'poster', 'tiers', 'share', 'ray'].forEach(function (n) { y[n] = Object.assign({}, DEF[n], d[n] || {}); });
     y.marks = { wide: Object.assign({}, DEF.marks.wide, (d.marks || {}).wide || {}), tall: Object.assign({}, DEF.marks.tall, (d.marks || {}).tall || {}) };
     TIERS.forEach(function (t) { y.tiers[t[0]] = Object.assign({}, DEF.tiers[t[0]], (d.tiers || {})[t[0]] || {}); });
     if (!(y.oracles || []).filter(function (s) { return String(s).trim(); }).length) y.oracles = ORACLES.slice();
     if (!(y.palette || []).length) y.palette = DEF.palette.slice();
+    y.ray.colors = DEF.ray.colors.map(function (c, i) { var v = ((d.ray || {}).colors || [])[i]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v : c; });
     y.texts = d.texts || {};
     return y;
   }
@@ -468,7 +474,7 @@
   function nightOn() { return phase() === 'live' && Y.night && today() >= Y.night; }
 
   /* ---------- Сцена: видео / картинка / нарисованная ёлка + холст поверх ---------- */
-  var stage, media, cv, cx, bgc, W = 0, H = 0, DPR = 1, G = null, fmt = 'wide', mediaW = 0, mediaH = 0, snow = [], lights = [], raf = 0, tLast = 0, focusMine = 0, flight = null, starFlash = 0, hangAnim = {};
+  var stage, media, cv, cx, bgc, rayCv, rayTip, rayOn = false, rayHide = 0, W = 0, H = 0, DPR = 1, G = null, fmt = 'wide', mediaW = 0, mediaH = 0, snow = [], lights = [], raf = 0, tLast = 0, focusMine = 0, flight = null, starFlash = 0, hangAnim = {};
   function pickFmt() { var r = stage.clientWidth / Math.max(1, stage.clientHeight); return r < 0.85 && (Y.video.tall || Y.poster.tall) ? 'tall' : (Y.video.wide || Y.poster.wide) ? 'wide' : (Y.video.tall || Y.poster.tall) ? 'tall' : 'wide'; }
   function setMedia() {
     fmt = pickFmt();
@@ -486,7 +492,7 @@
       media.addEventListener('load', function () { mediaW = media.naturalWidth; mediaH = media.naturalHeight; layout(); });
       media.src = img(p);
     }
-    if (media) stage.insertBefore(media, cv);
+    if (media) stage.insertBefore(media, rayCv);
   }
   // Где ёлка на экране: по разметке кадра (object-fit: cover) или своя, нарисованная
   function geo() {
@@ -522,13 +528,90 @@
       bgc = document.createElement('canvas'); bgc.width = cv.width; bgc.height = cv.height;
       var b = bgc.getContext('2d'); b.scale(DPR, DPR); drawTree(b, W, H, G);
     }
-    makeLights(); makeSnow(); place();
+    makeLights(); makeSnow(); drawRay(); place();
   }
+  // Снег кодом (гуще, разной величины: крупные — ближе, быстрее и мягче); «мало / средне / много» — в панели
+  var FLAKE = null;
   function makeSnow() {
-    var R = rnd(5), n = REDUCED ? 0 : Math.round(Math.min(220, W * H / 7000)), i;
+    var R = rnd(5), per = { few: 7000, mid: 3000, many: 1600 }[Y.snow] || 3000, i;
+    var n = REDUCED ? 0 : Math.round(Math.min(1000, Math.max({ few: 50, mid: 150, many: 260 }[Y.snow] || 150, W * H / per))), sc = Math.max(0.8, Math.min(1.4, Math.min(W, H) / 700));
     snow = [];
-    for (i = 0; i < n; i++) { var z = R(); snow.push({ x: R() * W, y: R() * H, z: z, r: 0.6 + z * 2.4, v: 8 + z * 26, ph: R() * 7, a: 0.3 + z * 0.6 }); }
+    for (i = 0; i < n; i++) {
+      var z = Math.pow(R(), 2.4);   // больше мелких (далеко), немного крупных (близко)
+      snow.push({ x: R() * W, y: R() * H, z: z, r: (0.6 + z * 4.2) * sc, v: (10 + z * 62) * sc, ph: R() * 7, sw: 4 + z * 22, a: 0.35 + z * 0.45 });
+    }
+    if (!FLAKE) {
+      FLAKE = document.createElement('canvas'); FLAKE.width = FLAKE.height = 32;
+      var fx = FLAKE.getContext('2d'), g = fx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, 'rgba(244,248,255,1)'); g.addColorStop(0.45, 'rgba(236,242,255,.85)'); g.addColorStop(1, 'rgba(236,242,255,0)');
+      fx.fillStyle = g; fx.fillRect(0, 0, 32, 32);
+    }
   }
+
+  /* ---------- Луч сверху: кодом, цвет — по печати дня (кин дня считается здесь, на телефоне; никуда не уходит) ---------- */
+  function dayKin() { try { var k = window.M13KIN && window.M13KIN.kinOf(today()); return k ? window.M13KIN.info(k) : null; } catch (e) { return null; } }
+  function rayColor() { var k = dayKin(); return Y.ray.colors[k ? k.color : 1]; }
+  // Свет растёт по дням: до звезды — еле заметен, со звезды — полный, в новогоднюю ночь — чуть ярче и мерцает
+  function rayPower() {
+    var p = Math.max(0, +Y.ray.power >= 0 ? +Y.ray.power : 100) / 100;
+    if (!starOn()) p *= Math.max(0, +Y.ray.weak >= 0 ? +Y.ray.weak : 25) / 100;
+    else if (nightOn()) p *= 1.25;
+    return p;
+  }
+  // Ширина луча: у макушки и наверху экрана (сужается кверху), g — где ёлка
+  function rayW(g) { var hb = (g.rx - g.lx) / 2, k = Math.max(0.3, (+Y.ray.width || 100) / 100); return { w1: hb * 0.46 * k, w0: hb * 0.24 * k }; }
+  // Луч — в маленьком холсте (¼ размера; при растяжении он становится мягким, без краёв)
+  function rayImage(w, h, g, col, pw) {
+    var s = 4, bw = Math.ceil(w / s), tail = (((g.ly + g.ry) / 2) - g.ty) * 0.35, bh = Math.max(2, Math.ceil((g.ty + tail) / s) + 2), ww = rayW(g);
+    var c = document.createElement('canvas'); c.width = bw; c.height = bh;
+    var x = c.getContext('2d'), im = x.createImageData(bw, bh), D = im.data, A = 0.42 * pw, rh = ww.w1 * 1.5;
+    var r = parseInt(col.substr(1, 2), 16), gg = parseInt(col.substr(3, 2), 16), b = parseInt(col.substr(5, 2), 16), X, Y0;
+    for (Y0 = 0; Y0 < bh; Y0++) {
+      var y = Y0 * s, f = Math.min(1, y / Math.max(1, g.ty)), hw = ww.w0 + (ww.w1 - ww.w0) * f, ay;
+      if (y <= g.ty) ay = A * (0.16 + 0.84 * Math.pow(f, 0.9));
+      else { var e = Math.max(0, 1 - (y - g.ty) / Math.max(1, tail)); ay = A * 0.7 * e * e; hw = ww.w1 * (1 + (y - g.ty) / Math.max(1, tail) * 0.6); }
+      for (X = 0; X < bw; X++) {
+        var dx = X * s - g.tx, a1 = ay * Math.exp(-(dx / hw) * (dx / hw)), dd = Math.hypot(dx, y - g.ty), a2 = A * 0.75 * Math.exp(-(dd / rh) * (dd / rh));
+        var a = 1 - (1 - a1) * (1 - a2), o = (Y0 * bw + X) * 4;
+        D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = Math.min(255, Math.round(a * 255));
+      }
+    }
+    x.putImageData(im, 0, 0);
+    return { c: c, w: bw * s, h: bh * s };
+  }
+  function drawRay() {
+    var pw = rayPower();
+    rayOn = pw > 0.001 && !!G;
+    rayCv.width = Math.round(W * DPR); rayCv.height = Math.round(H * DPR);
+    var x = rayCv.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, W, H);
+    if (!rayOn) return;
+    var R = rayImage(W, H, G, rayColor(), pw);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(R.c, 0, 0, R.w, R.h);
+  }
+  // Попал ли палец (мышка) в луч
+  function onRay(px, py) {
+    if (!rayOn || !G || py > G.ty + treeH() * 0.04 || py < 0) return false;
+    var ww = rayW(G), f = Math.min(1, py / Math.max(1, G.ty)), hw = ww.w0 + (ww.w1 - ww.w0) * f;
+    return Math.abs(px - G.tx) < Math.max(22, hw * 0.9);
+  }
+  // Подпись к лучу: «Сегодня Красный Дракон» + «узнать свой кин»
+  function showRayTip(sticky) {
+    var k = dayKin(); if (!k || !G) return;
+    clearTimeout(rayHide);
+    rayTip.innerHTML = '<p class="yk-p yk-raytx">' + esc(tx('rayDay', { seal: k.seal })) + '</p><a class="yk-link yk-raykin" href="' + esc(BASE + 'kin/') + '">' + esc(tx('rayKin')) + '</a>';
+    rayTip.style.setProperty('--ray', rayColor());
+    rayTip.hidden = false;
+    var hb = head && head.offsetParent ? head.offsetTop + head.offsetHeight : 40, th = rayTip.offsetHeight, tw = rayTip.offsetWidth;
+    // сбоку от луча, на высоте макушки (не закрывает звезду); места нет (телефон) — над звездой по центру
+    var gap = rayW(G).w1 * 0.9 + 14, top = Math.max(hb + 6, G.ty - th - 4), left = G.tx + gap;
+    if (left + tw > W - 8) left = G.tx - gap - tw;
+    if (left < 8) { left = Math.max(8, Math.min(W - tw - 8, G.tx - tw / 2)); top = Math.max(hb + 6, G.ty - Math.max(14, treeH() * 0.06) * 1.6 - th - 6); }
+    if (top + th > G.ty + treeH() * 0.25) top = G.ty + treeH() * 0.08;
+    rayTip.style.left = left + 'px'; rayTip.style.top = top + 'px';
+    requestAnimationFrame(function () { rayTip.classList.add('is-on'); });
+    if (sticky) rayHide = setTimeout(hideRayTip, 6000);
+  }
+  function hideRayTip() { clearTimeout(rayHide); if (!rayTip) return; rayTip.classList.remove('is-on'); rayHide = setTimeout(function () { rayTip.hidden = true; }, 300); }
   function makeLights() {
     var R = rnd(23), i, n = 70;
     lights = [];
@@ -588,6 +671,7 @@
     x.clearRect(0, 0, W, H);
     if (bgc) x.drawImage(bgc, 0, 0, W, H);
     var t = now / 1000, night = nightOn(), r = toyR(), i;
+    if (rayOn) rayCv.style.opacity = night && !REDUCED ? (0.86 + 0.08 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 5.7 + 1.3)).toFixed(3) : '1';
     // огоньки гирлянды
     var glow = night ? 1 : 0.75;
     lights.forEach(function (L) {
@@ -650,9 +734,10 @@
     }
     // снег кодом
     snow.forEach(function (s) {
-      s.y += s.v * dt; s.x += Math.sin(t * 0.6 + s.ph) * s.z * 10 * dt;
-      if (s.y > H + 4) { s.y = -4; s.x = Math.random() * W; }
-      x.globalAlpha = s.a; x.fillStyle = '#eef3ff'; x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
+      s.y += s.v * dt; s.x += Math.cos(t * 0.55 + s.ph) * s.sw * dt;
+      if (s.y > H + 8) { s.y = -8; s.x = Math.random() * W; }
+      var d = s.r * 2.6;
+      x.globalAlpha = s.a; x.drawImage(FLAKE, s.x - d / 2, s.y - d / 2, d, d);
     });
     x.globalAlpha = 1;
     kick();
@@ -683,7 +768,8 @@
     document.title = (tx('brand') ? tx('brand') + ' · ' : '') + tx('title');
     root.innerHTML = '';
     root.className = 'yk m13-standalone';
-    stage = el('div', 'yk-stage'); cv = el('canvas', 'yk-cv'); cx = cv.getContext('2d'); stage.appendChild(cv); root.appendChild(stage);
+    stage = el('div', 'yk-stage'); rayCv = el('canvas', 'yk-ray'); rayCv.setAttribute('aria-hidden', 'true'); cv = el('canvas', 'yk-cv'); cx = cv.getContext('2d');
+    stage.appendChild(rayCv); stage.appendChild(cv); root.appendChild(stage);
     head = el('div', 'yk-head', '<div class="yk-brand">' + esc(tx('brand')) + '</div><h1 class="yk-title">' + esc(tx('title')) + '</h1><div class="yk-sub"></div>');
     sub = head.querySelector('.yk-sub'); root.appendChild(head);
     var backHref = BASE;
@@ -700,9 +786,18 @@
     placeBar = el('div', 'yk-placebar'); placeBar.hidden = true; root.appendChild(placeBar);
     toast = el('div', 'yk-toast'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); root.appendChild(toast);
     modal = el('div', 'yk-modal'); modal.onclick = function (e) { if (e.target === modal) hideModal(); }; root.appendChild(modal);
+    rayTip = el('div', 'yk-raytip'); rayTip.hidden = true; root.appendChild(rayTip);
+    rayTip.addEventListener('mouseenter', function () { clearTimeout(rayHide); });
+    rayTip.addEventListener('mouseleave', function () { rayHide = setTimeout(hideRayTip, 900); });
     if (PANEL) root.appendChild(el('div', 'yk-panelnote', esc(tx('preview'))));
     cv.addEventListener('click', onTap);
-    cv.addEventListener('mousemove', function (e) { var h = hit(e); cv.style.cursor = h || ST.mode === 'place' || (nearStar(e) && ST.tab === 'star') ? 'pointer' : ''; });
+    cv.addEventListener('mousemove', function (e) {
+      var h = hit(e), p = pt(e), ry = !h && !ST.mode && !nearStar(e) && onRay(p[0], p[1]);
+      cv.style.cursor = h || ry || ST.mode === 'place' || (nearStar(e) && ST.tab === 'star') ? 'pointer' : '';
+      if (ry) { if (rayTip.hidden || !rayTip.classList.contains('is-on')) showRayTip(false); else clearTimeout(rayHide); }
+      else if (!rayTip.hidden && !ST.rayTap) { clearTimeout(rayHide); rayHide = setTimeout(hideRayTip, 900); }
+    });
+    cv.addEventListener('mouseleave', function () { if (!ST.rayTap) { clearTimeout(rayHide); rayHide = setTimeout(hideRayTip, 900); } });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (modal.classList.contains('is-on')) hideModal(); else if (ST.mode) cancelPlace(); } });
     window.addEventListener('resize', function () { clearTimeout(build._r); build._r = setTimeout(function () { SPR = {}; layout(); kick(); }, 120); });
     document.addEventListener('visibilitychange', function () { tLast = 0; kick(); if (media && media.play && !document.hidden) { var p = media.play(); if (p && p.catch) p.catch(function () {}); } });
@@ -898,7 +993,10 @@
       ST.ghost = freeSpot(uv[0], uv[1]); ST.mode = 'confirm'; drawPlace(); kick(); return;
     }
     if (nearStar(e)) { starTap(); return; }
-    var it = hit(e); if (!it) return;
+    var it = hit(e), p0 = pt(e);
+    if (!it && onRay(p0[0], p0[1])) { ST.rayTap = true; showRayTip(true); setTimeout(function () { ST.rayTap = false; }, 6000); return; }
+    if (!rayTip.hidden) hideRayTip();
+    if (!it) return;
     if (it.k === 'ball') openBall(it.i);
     else if (it.k === 'mand') openMandarin(it);
     else openToy(it);
@@ -1029,6 +1127,7 @@
         var g2 = { tx: CW / 2, ty: 430, lx: CW / 2 - 440, ly: 1560, rx: CW / 2 + 440, ry: 1560 };
         drawTree(x, CW, CH, g2); return g2;
       })();
+      if (rayPower() > 0.001) { var RI = rayImage(CW, CH, G, rayColor(), rayPower()); x.save(); x.globalCompositeOperation = 'screen'; x.drawImage(RI.c, 0, 0, RI.w, RI.h); x.restore(); }
       place();
       var r = toyR();
       lights.forEach(function (L) { var p = toXY(L.u, L.v); x.save(); x.shadowColor = '#ffe2a0'; x.shadowBlur = 10; x.fillStyle = '#fff1c8'; x.beginPath(); x.arc(p[0], p[1], 3, 0, 7); x.fill(); x.restore(); });
