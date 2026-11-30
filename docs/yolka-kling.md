@@ -27,3 +27,9 @@ Static camera, no camera movement, no zoom. The golden veins of the stone tree s
 twinkle in the indigo sky. The tree and the composition stay exactly the same. Calm, slow, seamless loop.
 
 **Negative prompt:** camera movement, zoom, pan, fog, mist, grey, star on top of the tree, ornaments, new objects, flicker, text, watermark
+
+## Сделано вместо Kling (30.11, её выбор — «доработай тот ролик»)
+Claude доработал её первый ролик сам (туман и снег — оставлены, она просила): петля 10 с (отрезок 4–14 с, хвост плавно перетекает в 1,5–4 с), ёлка
+уменьшена до 0,72 и отодвинута (место над макушкой для звезды), под ней — отражение во льду, фон перекрашен в индиго (кривые), края уходят в `#020516`;
+9:16 — та же ёлка 0,9 на градиенте, без звука. Итог: `elka-16x9.mp4` (4,7 МБ), `elka-9x16.mp4` (2,7 МБ) + первые кадры JPG — отданы ей файлами
+(в репозиторий не кладём, она загружает в панели → «Ёлка»). Как собрано — `docs/yolka/video-recept/` (маски — `masks.py`, `fgmask.py`; фильтры ffmpeg — `g16.txt`, `g916.txt`).
