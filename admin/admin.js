@@ -11806,7 +11806,7 @@
     var bb = el('div', { class: 'a-pp-row' });
     function btns() { bb.replaceChildren(); NAMES.forEach(function (n) { add(bb, el('button', { type: 'button', class: 'a-btn a-btn--small' + (YK.pt === n[0] ? ' a-btn--dark' : ''), text: n[1], onclick: function () { YK.pt = n[0]; draw(); btns(); } })); }); }
     btns(); draw();
-    return add(wrap, [el('p', { class: 'a-hint', text: 'Нажмите на картинку там, где у ёлки макушка, потом левый и правый нижние края (или перетащите точки). Игрушки висят внутри треугольника: верхняя треть — крона, средняя — ствол, нижняя — корни.' }), bb, stage]);
+    return add(wrap, [el('p', { class: 'a-hint', text: 'Нажмите на картинку там, где у ёлки макушка, потом левый и правый нижние края (или перетащите точки). Игрушки висят внутри треугольника: верхняя треть — крона, средняя — ствол, нижняя — корни. Звезда-одуванчик садится на макушку. Если ёлка на видео наклонена, сайт сам выпрямит её по этим точкам — поставьте их точно: кончик верхушки и самые нижние края веток слева и справа.' }), bb, stage]);
   }
   function viewYolka() {
     var y = ykRoot(), TX0 = (window.M13YK && window.M13YK.TX) || {}, TOYS0 = (window.M13YK && window.M13YK.TOYS) || [];

@@ -449,52 +449,155 @@
     x.save(); x.translate(X, Y); x.globalAlpha = a; x.shadowColor = col || '#fff3cf'; x.shadowBlur = r * 1.3; x.fillStyle = '#fff8e4';
     x.beginPath(); for (var i = 0; i < 8; i++) { var rr = i % 2 ? r * 0.18 : r, an = i * Math.PI / 4 - Math.PI / 2; x.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } x.fill(); x.restore();
   }
-  /* Звезда на макушке — головка одуванчика из логотипа (её решение 30.11 ночь): 12 лучей-пушинок с кисточками, как 'flower' в vitrina.js
-     (геометрия утверждена 30.09: луч 34, серединка 4,6, кисточка — три веточки с точками). Светится «белым золотом», медленно поворачивается.
-     Долетело желание — все пушинки разлетаются, а потом головка раскрывается вновь (её слова 30.11). R — длина луча в px. */
+  /* Звезда на макушке — живой одуванчик (её слова 30.11: «деревянный — давай живее»; было: 12 одинаковых лучей логотипа, крутились колесом).
+     Теперь: пушистый шар — 56 тонких пушинок с зонтиками (белое серебро, медленно поворачивается в объёме, каждая покачивается сама);
+     вкраплены 12 золотых лучей логотипа 13 MIRRORS (тоньше, чем в логотипе, каждый качается сам; геометрия кисточки — как 'flower' в vitrina.js).
+     Пока наряжают — время от времени 1–3 пушинки отрываются и улетают, потом отрастают (o.idle). Долетело желание (o.burst) —
+     разлетаются золотые лучи, шар вздрагивает от порыва; через 2,5 с лучи отрастают. Сидит на тонкой ножке на кончике ёлки (o.stem — длина ножки).
+     R — длина золотого луча в px; o.t — время в секундах (для покачивания). */
   var DAND_A = []; (function () { for (var i = 0; i < 12; i++) DAND_A.push((15 + 30 * i) * Math.PI / 180); })();
-  var SEED_W = 1.35;   // лучи чуть толще, чем в логотипе: на ёлке звезда маленькая
-  function seedPath(x, L) {
-    var u = 34, k = L / u, w0 = 1.25 * SEED_W, w1 = 0.8 * SEED_W;
+  var SEED_W = 0.5;   // золотые лучи — тоньше, чем в логотипе (её слова: «тоньше и живее», 30.11 — «ещё чуть тоньше»)
+  /* На кончиках золотых стебельков вместо кисточек — тонкие золотые филигранные снежинки, всегда (её слова 30.11: «пусть всё время,
+     золотые, разные, чтобы выделялись среди пушинок»). 3 рисунка, рисуются один раз в маленький холст (96 px), на луче — кружатся каждая сама. */
+  var TIPF = [];
+  function tipFlake(v) {
+    if (TIPF[v]) return TIPF[v];
+    var S = 96, c = document.createElement('canvas'); c.width = c.height = S;
+    var x = c.getContext('2d'), k, L = 40;
+    x.translate(S / 2, S / 2); x.strokeStyle = '#f4cf6e'; x.fillStyle = '#ffe7a6'; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.shadowColor = 'rgba(255,190,90,.9)'; x.shadowBlur = 2.5; x.lineWidth = 3.2;
+    function br(y, l, ang) { var cs = Math.cos(ang || 0.62), sn = Math.sin(ang || 0.62); x.moveTo(0, -y); x.lineTo(-l * sn, -y - l * cs); x.moveTo(0, -y); x.lineTo(l * sn, -y - l * cs); }
+    for (k = 0; k < 6; k++) {
+      x.save(); x.rotate(k * Math.PI / 3); x.beginPath(); x.moveTo(0, -5); x.lineTo(0, -L);
+      if (v === 0) { br(L * 0.35, 13); br(L * 0.58, 10); br(L * 0.8, 6); }
+      else if (v === 1) { br(L * 0.45, 15, 0.8); br(L * 0.75, 8, 0.5); x.moveTo(-4, -L + 6); x.lineTo(0, -L - 2); x.lineTo(4, -L + 6); }
+      else { br(L * 0.28, 9, 1); br(L * 0.5, 12); br(L * 0.72, 9); br(L * 0.9, 4.5); }
+      x.stroke();
+      x.beginPath(); x.arc(0, -L - 1.5, 2.4, 0, 7); x.fill();
+      x.restore();
+    }
+    x.beginPath(); for (k = 0; k <= 6; k++) x.lineTo(Math.sin(k * Math.PI / 3 + Math.PI / 6) * 7, -Math.cos(k * Math.PI / 3 + Math.PI / 6) * 7); x.stroke();
+    x.beginPath(); x.arc(0, 0, 2.2, 0, 7); x.fill();
+    return (TIPF[v] = c);
+  }
+  // Луч: стебелёк и на конце кисточка (или снежинка — sn: { v: рисунок, a: поворот })
+  function seedPath(x, L, sn) {
+    var u = 34, k = L / u, w0 = 1.25 * SEED_W, w1 = 0.42 * SEED_W;
     x.beginPath(); x.moveTo(-w0 * k, 0); x.lineTo(-w1 * k, -L); x.lineTo(w1 * k, -L); x.lineTo(w0 * k, 0); x.closePath(); x.fill();
     if (L < 4) return;
-    x.lineWidth = Math.max(0.6, 0.8 * SEED_W * k); x.beginPath();
+    if (sn) {
+      var fr = L * 0.23; x.save(); x.translate(0, -L - fr * 0.75); x.rotate(sn.a); x.drawImage(tipFlake(sn.v), -fr, -fr, fr * 2, fr * 2); x.restore();
+      return;
+    }
+    x.lineWidth = Math.max(0.5, 0.75 * SEED_W * k); x.beginPath();
     [[0, 3.4], [-0.95, 3.1], [0.95, 3.1]].forEach(function (q) { x.moveTo(0, -L); x.lineTo(Math.sin(q[0]) * q[1] * k * 1.25, -L - Math.cos(q[0]) * q[1] * k * 1.25); });
     x.stroke();
-    [[0, 3.4], [-0.95, 3.1], [0.95, 3.1]].forEach(function (q) { x.beginPath(); x.arc(Math.sin(q[0]) * q[1] * k * 1.25, -L - Math.cos(q[0]) * q[1] * k * 1.25, Math.max(0.9, 1.3 * k * 1.3), 0, 7); x.fill(); });
+    [[0, 3.4], [-0.95, 3.1], [0.95, 3.1]].forEach(function (q) { x.beginPath(); x.arc(Math.sin(q[0]) * q[1] * k * 1.25, -L - Math.cos(q[0]) * q[1] * k * 1.25, Math.max(0.7, 1.05 * k), 0, 7); x.fill(); });
   }
-  // o: rot — поворот; alpha; glow 0…1; burst — секунды с начала разлёта (или -1)
+  // Пушистые пушинки — равномерно по шару (спираль Фибоначчи), у каждой своя длина, свой ритм покачивания
+  var FLUFF = (function () {
+    var a = [], n = 56, R = rnd(1313), i, y, r, f;
+    for (i = 0; i < n; i++) {
+      y = 1 - (i + 0.5) / n * 2; r = Math.sqrt(1 - y * y); f = i * 2.39996;
+      a.push({ x: Math.cos(f) * r, y: y, z: Math.sin(f) * r, len: 0.8 + R() * 0.16, ph: R() * 7, sp: 0.8 + R() * 0.9, hair: 6 + Math.floor(R() * 3) });
+    }
+    return a;
+  })();
+  // Пушинка: тонкая ножка от серединки и зонтик волосков на конце. (ex, ey) — конец, a — куда смотрит, s — масштаб, fl — трепет волосков
+  function fluffSeed(x, ex, ey, a, L, s, n, fl) {
+    var bx = ex - Math.sin(a) * L, by = ey + Math.cos(a) * L, j, h = 8.5 * s, spr = 1.05 + fl;
+    x.beginPath(); x.moveTo(bx, by); x.lineTo(ex, ey);
+    for (j = 0; j < n; j++) {
+      var b = a + (j / (n - 1) - 0.5) * 2 * spr, hl = h * (0.8 + 0.2 * Math.cos((j / (n - 1) - 0.5) * 3));
+      x.moveTo(ex, ey); x.quadraticCurveTo(ex + Math.sin(b) * hl * 0.6, ey - Math.cos(b) * hl * 0.6 - h * 0.12, ex + Math.sin(b) * hl, ey - Math.cos(b) * hl + h * 0.18);
+    }
+    x.stroke();
+  }
+  // Какие пушинки сейчас в полёте (без памяти — по времени): цикл 8 с, в нём 1–3 пушинки по очереди
+  var DRIFT_P = 8;
+  function driftList(t) {
+    var out = [], c0 = Math.floor(t / DRIFT_P), c, q, m, j;
+    for (c = c0 - 1; c <= c0; c++) {
+      q = rnd(c * 7919 + 17); m = 1 + Math.floor(q() * 3);
+      for (j = 0; j < m; j++) out.push({ i: Math.floor(q() * FLUFF.length), t0: c * DRIFT_P + 0.6 + j * (0.9 + q() * 1.4), wind: q() < 0.5 ? -1 : 1, q: q() });
+    }
+    return out;
+  }
   var BURST_T = 5.2;
   function drawDandelion(x, X, Y, R, o) {
     o = o || {};
-    var rot = o.rot || 0, A = o.alpha == null ? 1 : o.alpha, b = o.burst == null ? -1 : o.burst, i, k = R / 34;
+    var t = o.t || 0, A = o.alpha == null ? 1 : o.alpha, b = o.burst == null ? -1 : o.burst, live = !!o.live, i, k = R / 34;
+    var gust = b >= 0 && b < 2.6 ? Math.sin(b * 9) * Math.exp(-b * 1.4) * 0.22 : 0;
+    var sway = live ? Math.sin(t * 0.7) * 0.035 + Math.sin(t * 1.9 + 1) * 0.012 + gust * 0.3 : 0;
     x.save(); x.translate(X, Y);
+    // ножка: от кончика ёлки к серединке, чуть изогнута, качается вместе с головкой
+    var stem = o.stem || 0, hx = Math.sin(sway) * stem, hy = -Math.cos(sway) * stem + stem;
+    if (stem > 0) {
+      x.save(); x.globalAlpha = A * 0.85; x.strokeStyle = '#f4e3b4'; x.lineWidth = Math.max(0.9, 1.5 * k); x.lineCap = 'round';
+      x.shadowColor = 'rgba(255,222,150,.8)'; x.shadowBlur = 4;
+      x.beginPath(); x.moveTo(0, stem); x.quadraticCurveTo(hx * 0.2 + R * 0.05, stem * 0.45, hx, hy); x.stroke(); x.restore();
+    }
+    x.translate(hx, hy); x.rotate(sway * 0.6);
     // ореол
-    var hr = R * (1.9 + (o.glow || 0) * 0.8), hg = x.createRadialGradient(0, 0, 0, 0, 0, hr);
-    hg.addColorStop(0, 'rgba(255,240,200,' + (0.42 * A * (0.6 + (o.glow || 0) * 0.6)).toFixed(3) + ')'); hg.addColorStop(0.45, 'rgba(255,226,160,' + (0.12 * A).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(255,226,160,0)');
+    var hr = R * (2 + (o.glow || 0) * 0.8), hg = x.createRadialGradient(0, 0, 0, 0, 0, hr);
+    hg.addColorStop(0, 'rgba(255,240,205,' + (0.34 * A * (0.6 + (o.glow || 0) * 0.6)).toFixed(3) + ')'); hg.addColorStop(0.4, 'rgba(255,230,170,' + (0.1 * A).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(255,226,160,0)');
     x.fillStyle = hg; x.fillRect(-hr, -hr, 2 * hr, 2 * hr);
-    x.fillStyle = '#fff6dd'; x.strokeStyle = '#fff6dd'; x.lineCap = 'round';
-    x.shadowColor = 'rgba(255,222,150,.95)'; x.shadowBlur = Math.max(4, R * 0.3);
+    // пушистый шар: поворот вокруг вертикали, наклон к зрителю; сначала дальние (тусклее), потом ближние
+    var rot = live ? t * 0.16 : 0.4, cr = Math.cos(rot), sr = Math.sin(rot), tl = -0.38, ct = Math.cos(tl), st = Math.sin(tl);
+    var FR = R * 1.04, fs = k * 1.05, drift = live && !o.still ? driftList(t) : [], away = {};
+    drift.forEach(function (d) { var e = t - d.t0; if (e >= 0 && e < DRIFT_P * 0.95) away[d.i] = e; });
+    var P = FLUFF.map(function (s, n) {
+      var x1 = s.x * cr + s.z * sr, z1 = -s.x * sr + s.z * cr, y1 = s.y * ct - z1 * st, z2 = s.y * st + z1 * ct;
+      var a = Math.atan2(x1, -y1), proj = Math.sqrt(x1 * x1 + y1 * y1);
+      if (live) a += Math.sin(t * s.sp + s.ph) * 0.07 + gust * Math.cos(s.ph);
+      return { n: n, a: a, L: FR * s.len * (0.25 + 0.75 * proj), z: z2, s: s };
+    }).sort(function (p, q) { return p.z - q.z; });
+    x.lineCap = 'round'; x.lineWidth = Math.max(0.45, 0.55 * k);
+    P.forEach(function (p) {
+      var g = 1, e = away[p.n];
+      if (e != null) { if (e < 4.6) return; g = Math.min(1, (e - 4.6) / 2.6); g = g * g; }   // улетела — потом отрастает
+      var al = A * (0.38 + 0.6 * (p.z + 1) / 2) * g, L = p.L * (0.4 + 0.6 * g);
+      x.globalAlpha = al; x.strokeStyle = p.z > 0.2 ? '#fffaf0' : '#e9edf8';
+      fluffSeed(x, Math.sin(p.a) * L, -Math.cos(p.a) * L, p.a, Math.max(0, L - R * 0.1), fs * (0.75 + 0.25 * (p.z + 1) / 2) * g, p.s.hair, live ? Math.sin(t * 2.6 + p.s.ph) * 0.08 : 0);
+    });
+    // улетающие пушинки: зонтиком вверх, по ветру, кружась и тая
+    drift.forEach(function (d) {
+      var e = t - d.t0, f = e / 4.6; if (e < 0 || f >= 1) return;
+      var s = FLUFF[d.i], r0 = d.t0 * 0.16, x1 = s.x * Math.cos(r0) + s.z * Math.sin(r0), z1 = -s.x * Math.sin(r0) + s.z * Math.cos(r0), y1 = s.y * ct - z1 * st;
+      var a0 = Math.atan2(x1, -y1), L0 = FR * s.len, ee = 1 - (1 - f) * (1 - f);
+      var px = Math.sin(a0) * L0 + d.wind * R * (0.6 + d.q * 1.6) * ee + Math.sin(e * 2.2 + d.q * 6) * R * 0.18 * f;
+      var py = -Math.cos(a0) * L0 - R * (0.5 + d.q * 0.9) * ee - R * 0.4 * f * f;
+      var aa = a0 * (1 - Math.min(1, f * 2.2)) + Math.sin(e * 3 + d.q * 5) * 0.35;
+      x.globalAlpha = A * 0.9 * (f < 0.6 ? 1 : 1 - (f - 0.6) / 0.4); x.strokeStyle = '#fffaf0';
+      fluffSeed(x, px, py, aa, R * 0.32, fs * 1.05, s.hair, Math.sin(e * 4) * 0.1);
+    });
+    // золотые лучи 13 MIRRORS — каждый качается сам; долетело желание — разлетаются и отрастают
+    x.fillStyle = '#f3d892'; x.strokeStyle = '#f3d892'; x.lineCap = 'round';
+    x.shadowColor = 'rgba(255,214,130,.85)'; x.shadowBlur = Math.max(2, R * 0.14);
     for (i = 0; i < 12; i++) {
-      var a = DAND_A[i] + rot, R2 = rnd(41 + i * 13), g = 1, fa = 1;
+      var a = DAND_A[i] + (live ? Math.sin(t * (0.9 + i * 0.07) + i * 1.7) * 0.06 + gust * 0.5 * Math.cos(i) : 0), R2 = rnd(41 + i * 13), g = 1, fa = 1;
+      var Li = R * (0.94 + (live ? Math.sin(t * 1.3 + i * 2.1) * 0.025 : 0));
       if (b >= 0) {
-        // отрастает заново: с 2,5 с, по очереди
         g = Math.max(0, Math.min(1, (b - 2.5 - i * 0.07) / 1.7)); g = 1 - (1 - g) * (1 - g) * (1 - g);
-        // улетает: каждая пушинка — от своего места, вверх и вбок по ветру, кружась и тая
         var d0 = i * 0.035 + R2() * 0.18, f = Math.max(0, Math.min(1, (b - d0) / 2.9));
         if (f > 0 && f < 1) {
           var e = 1 - (1 - f) * (1 - f), dist = R * (0.25 + 2.3 * e), wind = R * (0.9 + R2() * 1.2) * f * (o.windDir || 1), rise = -R * (0.6 + R2() * 1.1) * f * f;
-          var px = Math.sin(a) * dist + wind + Math.sin(f * 9 + i) * R * 0.12, py = -Math.cos(a) * dist + rise;
-          x.save(); x.globalAlpha = A * (f < 0.45 ? 1 : 1 - (f - 0.45) / 0.55); x.translate(px, py); var up = Math.atan2(Math.sin(-a), Math.cos(-a)); x.rotate(a + up * e * 0.85 + Math.sin(f * 7 + i) * 0.25 * f);   // поворачивается кисточкой вверх, как парашютик
-          seedPath(x, R * (1 - 0.25 * f)); x.restore();
+          var px = Math.sin(a) * dist + wind + Math.sin(f * 9 + i) * R * 0.14, py = -Math.cos(a) * dist + rise;
+          x.save(); x.globalAlpha = A * (f < 0.45 ? 1 : 1 - (f - 0.45) / 0.55); x.translate(px, py); var up = Math.atan2(Math.sin(-a), Math.cos(-a)); x.rotate(a + up * e * 0.85 + Math.sin(f * 7 + i) * 0.3 * f);
+          seedPath(x, Li * (1 - 0.25 * f), { v: i % 3, a: t * 0.5 + i + f * 4 }); x.restore();
         }
         if (g <= 0) continue;
         fa = g;
       }
-      x.save(); x.globalAlpha = A * fa; x.rotate(a); seedPath(x, R * g); x.restore();
+      x.save(); x.globalAlpha = A * fa; x.rotate(a); seedPath(x, Li * g, { v: i % 3, a: (live ? t * (i % 2 ? 0.25 : -0.25) : 0) + i * 0.7 }); x.restore();
     }
-    // серединка
-    x.globalAlpha = A; x.beginPath(); x.arc(0, 0, 4.6 * k * (1 + (o.glow || 0) * 0.35), 0, 7); x.fill();
+    // серединка — тёплая, с крапинками семечек
+    x.shadowBlur = Math.max(2, R * 0.12); x.globalAlpha = A;
+    var cr2 = 4.2 * k * (1 + (o.glow || 0) * 0.3), cg = x.createRadialGradient(-cr2 * 0.3, -cr2 * 0.3, 0, 0, 0, cr2);
+    cg.addColorStop(0, '#fff6dc'); cg.addColorStop(0.6, '#f0d38c'); cg.addColorStop(1, '#c9a052');
+    x.fillStyle = cg; x.beginPath(); x.arc(0, 0, cr2, 0, 7); x.fill();
+    x.shadowBlur = 0; x.fillStyle = 'rgba(120,85,30,.45)';
+    for (i = 0; i < 7; i++) { x.beginPath(); x.arc(Math.cos(i * 2.4) * cr2 * 0.55 * Math.sqrt(i / 7), Math.sin(i * 2.4) * cr2 * 0.55 * Math.sqrt(i / 7), Math.max(0.4, cr2 * 0.1), 0, 7); x.fill(); }
     x.restore();
   }
   // Огонёк — старая игрушка (её цвет): светлая серединка и ореол цвета игрушки
@@ -684,11 +787,26 @@
     if (media && mediaW && mediaH) {
       var k = Math.max(W / mediaW, H / mediaH), ox = (W - mediaW * k) / 2, oy = (H - mediaH * k) / 2, m = Y.marks[fmt] || DEF.marks[fmt];
       function X(f) { return ox + f * mediaW * k; } function Yy(f) { return oy + f * mediaH * k; }
-      return { tx: X(m.tx), ty: Yy(m.ty), lx: X(m.lx), ly: Yy(m.ly), rx: X(m.rx), ry: Yy(m.ry), drawn: false };
+      var u = upright({ tx: X(m.tx), ty: Yy(m.ty), lx: X(m.lx), ly: Yy(m.ly), rx: X(m.rx), ry: Yy(m.ry), drawn: false }, W, H);
+      media.style.transform = u.a ? 'rotate(' + u.a.toFixed(5) + 'rad) scale(' + u.s.toFixed(4) + ')' : '';
+      return u.g;
     }
+    if (media) media.style.transform = '';
     var hb = head && head.offsetParent ? head.offsetTop + head.offsetHeight : 46, head0 = Math.min(Math.max(46, hb), H * 0.3), avail = H - head0 - Math.max(30, H * 0.06), h = Math.min(avail, W * 1.35), hw = h * 0.4;
     var top = head0 + 22 + (avail - h) * 0.4;
     return { tx: W / 2, ty: top, lx: W / 2 - hw, ly: top + h, rx: W / 2 + hw, ry: top + h, drawn: true };
+  }
+  /* Ёлка стоит ровно (её слова 30.11: «наклонена — выпрями сам, без ползунков»): наклон берётся из разметки — от середины
+     между нижними краями к макушке. Видео поворачивается на этот угол (не больше ~6°) вокруг середины экрана и чуть увеличивается,
+     чтобы по углам не было пустоты; точки разметки поворачиваются вместе с ним. */
+  function upright(g, w, h) {
+    var mx = (g.lx + g.rx) / 2, my = (g.ly + g.ry) / 2, th = Math.atan2(g.tx - mx, my - g.ty);
+    if (!(Math.abs(th) > 0.0035)) return { g: g, a: 0, s: 1 };
+    th = Math.max(-0.105, Math.min(0.105, th));
+    var a = -th, c = Math.cos(a), sn = Math.sin(a), as = Math.abs(sn), sc = Math.max(c + h / w * as, c + w / h * as), cx = w / 2, cy = h / 2;
+    function T(px, py) { var dx = px - cx, dy = py - cy; return [cx + sc * (dx * c - dy * sn), cy + sc * (dx * sn + dy * c)]; }
+    var t = T(g.tx, g.ty), l = T(g.lx, g.ly), r = T(g.rx, g.ry);
+    return { g: { tx: t[0], ty: t[1], lx: l[0], ly: l[1], rx: r[0], ry: r[1], drawn: g.drawn }, a: a, s: sc };
   }
   function treeH() { return ((G.ly + G.ry) / 2 - G.ty); }
   function toXY(u, v) {
@@ -703,6 +821,8 @@
   function toyR() { return Math.max(9, treeH() * 0.032); }
   // Длина луча одуванчика на макушке (в новогоднюю ночь — крупнее)
   function starR() { return Math.max(14, treeH() * 0.052) * (nightOn() ? 1.15 : 1); }
+  // Одуванчик сидит на кончике ёлки на тонкой ножке: серединка выше макушки на длину ножки
+  function starXY() { return [G.tx, G.ty - starR() * 0.8]; }
 
   function layout() {
     var r = stage.getBoundingClientRect();
@@ -718,15 +838,16 @@
     makeLights(); makeSnow(); drawRay(); place();
   }
   /* Снег кодом — снежинки (её слова 30.11 ночь: «на ёлке хочется, чтобы это были снежинки, а не белые точки»; на витрине — как есть).
-     Шестилучевые, 4 рисунка, разной величины: крупные — ближе, быстрее и чётче; кружатся. «Мало / средне / много» — в панели. */
-  var FLAKES = null;
+     Шестилучевые, 4 рисунка, разной величины: крупные — ближе, быстрее и чётче; кружатся. «Мало / средне / много» — в панели.
+     30.11: её слова «крупные, как медали с неба» — мельче (дальние — мягкие крупинки 2–5 px, ближние — до ~12 px), линии тоньше, без закрашенной серединки. */
+  var FLAKES = null, DOT = null;
   function flakeArt(v, S) {
     var c = document.createElement('canvas'); c.width = c.height = S;
     var x = c.getContext('2d'), u = S / 64, k, L = 25;
     x.translate(S / 2, S / 2); x.scale(u, u);
     x.strokeStyle = '#f6f9ff'; x.fillStyle = '#f6f9ff'; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.shadowColor = 'rgba(190,215,255,.9)'; x.shadowBlur = 3 * u;
-    var lw = S < 32 ? 4.2 : 3;   // маленькой снежинке — линии толще, чтобы рисунок читался
+    x.shadowColor = 'rgba(190,215,255,.8)'; x.shadowBlur = 2 * u;
+    var lw = S < 32 ? 3.4 : 1.9;   // маленькой снежинке — линии толще, чтобы рисунок читался
     function br(y, l) { x.moveTo(0, -y); x.lineTo(-l * 0.87, -y - l * 0.5); x.moveTo(0, -y); x.lineTo(l * 0.87, -y - l * 0.5); }
     for (k = 0; k < 6; k++) {
       x.save(); x.rotate(k * Math.PI / 3); x.lineWidth = lw; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -L);
@@ -736,25 +857,27 @@
       else { br(L * 0.35, 6); br(L * 0.55, 7.5); br(L * 0.75, 5.5); }                       // папоротник
       x.stroke(); x.restore();
     }
-    if (v === 1) { x.beginPath(); for (k = 0; k < 6; k++) x.lineTo(Math.sin(k * Math.PI / 3) * 7.5, -Math.cos(k * Math.PI / 3) * 7.5); x.closePath(); x.fill(); }
-    else { x.beginPath(); x.arc(0, 0, lw * 0.9, 0, 7); x.fill(); }
+    if (v === 1) { x.lineWidth = lw * 0.8; x.beginPath(); for (k = 0; k < 6; k++) x.lineTo(Math.sin(k * Math.PI / 3) * 6, -Math.cos(k * Math.PI / 3) * 6); x.closePath(); x.stroke(); }
+    x.beginPath(); x.arc(0, 0, lw * 0.6, 0, 7); x.fill();
     return c;
   }
   function makeSnow() {
-    var R = rnd(5), per = { few: 12000, mid: 5200, many: 2600 }[Y.snow] || 5200, i;
-    var n = REDUCED ? 0 : Math.round(Math.min(600, Math.max({ few: 36, mid: 80, many: 150 }[Y.snow] || 80, W * H / per))), sc = Math.max(0.85, Math.min(1.35, Math.min(W, H) / 700));
+    var R = rnd(5), per = { few: 9000, mid: 4000, many: 2000 }[Y.snow] || 4000, i;
+    var n = REDUCED ? 0 : Math.round(Math.min(700, Math.max({ few: 45, mid: 100, many: 180 }[Y.snow] || 100, W * H / per))), sc = Math.max(0.85, Math.min(1.25, Math.min(W, H) / 700));
     snow = [];
     for (i = 0; i < n; i++) {
       var z = Math.pow(R(), 1.7);   // больше мелких (далеко), немного крупных (близко)
-      snow.push({ x: R() * W, y: R() * H, z: z, d: (7 + z * 19) * sc, v: (14 + z * 52) * sc, ph: R() * 7, sw: 5 + z * 20, a: 0.5 + z * 0.45,
+      snow.push({ x: R() * W, y: R() * H, z: z, d: (2.4 + z * 11) * sc, v: (10 + z * 46) * sc, ph: R() * 7, sw: 4 + z * 18, a: 0.35 + z * 0.5,
         f: Math.floor(R() * 4), rot: R() * 7, spin: (R() - 0.5) * (0.4 + z * 1.2) });
     }
     if (!FLAKES) { FLAKES = []; for (i = 0; i < 4; i++) FLAKES.push({ s: flakeArt(i, 24), b: flakeArt(i, 64) }); }
+    if (!DOT) { DOT = document.createElement('canvas'); DOT.width = DOT.height = 16; var dx = DOT.getContext('2d'), dg = dx.createRadialGradient(8, 8, 0, 8, 8, 8); dg.addColorStop(0, 'rgba(250,252,255,1)'); dg.addColorStop(0.45, 'rgba(235,242,255,.7)'); dg.addColorStop(1, 'rgba(220,232,255,0)'); dx.fillStyle = dg; dx.fillRect(0, 0, 16, 16); }
   }
   function drawSnow(x, dt, t) {
     snow.forEach(function (s) {
       s.y += s.v * dt; s.x += Math.cos(t * 0.55 + s.ph) * s.sw * dt; s.rot += s.spin * dt;
       if (s.y > H + 16) { s.y = -16; s.x = Math.random() * W; }
+      if (s.d < 5.5) { var dd = s.d * 1.5; x.globalAlpha = s.a; x.drawImage(DOT, s.x - dd / 2, s.y - dd / 2, dd, dd); return; }   // дальние — мягкие крупинки
       var F = FLAKES[s.f], im = s.d * DPR < 30 ? F.s : F.b, h = s.d / 2;
       x.save(); x.globalAlpha = s.a; x.translate(s.x, s.y); x.rotate(s.rot); x.drawImage(im, -h, -h, s.d, s.d); x.restore();
     });
@@ -946,10 +1069,10 @@
     if (starFlash > now) { var fk = (starFlash - now) / 1600; gl = fk; pulse = Math.min(1, pulse + fk); }
     var bs = starBurst ? (now - starBurst) / 1000 : -1; if (bs > BURST_T) { starBurst = 0; bs = -1; }
     if (bs >= 0) gl = Math.max(gl, bs < 2.5 ? 1 - bs / 2.5 * 0.6 : 0.4 * (1 - (bs - 2.5) / 2.7));
-    drawDandelion(x, G.tx, G.ty, sR * (ST.tab === 'star' && sOn && !REDUCED && bs < 0 ? 1 + 0.06 * Math.sin(t * 4) : 1), { rot: REDUCED ? 0 : t * 0.07, alpha: Math.min(1, pulse), glow: sOn ? 0.35 + gl : 0, burst: bs });
+    drawDandelion(x, G.tx, G.ty - sR * 0.8, sR * (ST.tab === 'star' && sOn && !REDUCED && bs < 0 ? 1 + 0.05 * Math.sin(t * 3) : 1), { t: t, live: !REDUCED, still: bs >= 0, stem: sR * 0.8, alpha: Math.min(1, pulse), glow: sOn ? 0.35 + gl : 0, burst: bs });
     // шарик желания летит к звезде
     if (flight) {
-      var e2 = Math.min(1, (now - flight.t0) / 2200), u2 = 1 - e2, ex = u2 * u2 * flight.x0 + 2 * u2 * e2 * flight.cx + e2 * e2 * G.tx, ey = u2 * u2 * flight.y0 + 2 * u2 * e2 * flight.cy + e2 * e2 * G.ty;
+      var e2 = Math.min(1, (now - flight.t0) / 2200), u2 = 1 - e2, ex = u2 * u2 * flight.x0 + 2 * u2 * e2 * flight.cx + e2 * e2 * G.tx, ey = u2 * u2 * flight.y0 + 2 * u2 * e2 * flight.cy + e2 * e2 * starXY()[1];
       flight.tr.push([ex, ey]); if (flight.tr.length > 18) flight.tr.shift();
       flight.tr.forEach(function (q, j) { x.save(); x.globalAlpha = j / flight.tr.length * 0.5; x.fillStyle = '#ffe7a8'; x.beginPath(); x.arc(q[0], q[1], 2 + j * 0.25, 0, 7); x.fill(); x.restore(); });
       x.save(); x.translate(ex, ey); x.rotate(now / 180); var fr2 = 9 * (1 - e2 * 0.4);
@@ -1217,7 +1340,7 @@
     items.forEach(function (it) { var d = Math.hypot(it.x - p[0], it.y - p[1]); if (d < it.r * 1.3 && d < bd) { bd = d; best = it; } });
     return best;
   }
-  function nearStar(e) { if (!G) return false; var p = pt(e); return Math.hypot(p[0] - G.tx, p[1] - G.ty) < Math.max(26, treeH() * 0.09); }
+  function nearStar(e) { if (!G) return false; var p = pt(e); var s = starXY(); return Math.hypot(p[0] - s[0], p[1] - s[1]) < Math.max(26, treeH() * 0.09); }
   function onTap(e) {
     if (ST.mode === 'place' || ST.mode === 'confirm') {
       var p = pt(e), uv = toUV(p[0], p[1]);
@@ -1311,7 +1434,7 @@
     var x0 = Math.max(10, Math.min(W - 10, rect.left - sr.left + rect.width / 2)), y0 = Math.min(H - 10, rect.top - sr.top + 40);
     if (root.classList.contains('is-wide')) { x0 = W - 20; y0 = H * 0.55; }
     if (REDUCED) { starFlash = performance.now() + 1600; afterStar(text); return; }
-    flight = { t0: performance.now(), x0: x0, y0: y0, cx: (x0 + G.tx) / 2 + (x0 > G.tx ? 60 : -60), cy: Math.min(y0, G.ty) - 80, tr: [], done: function () { ring(2); afterStar(text); } };
+    flight = { t0: performance.now(), x0: x0, y0: y0, cx: (x0 + G.tx) / 2 + (x0 > G.tx ? 60 : -60), cy: Math.min(y0, starXY()[1]) - 80, tr: [], done: function () { ring(2); afterStar(text); } };
     if (!ls('m13yolka-mute')) chime(Y.sound || 'glass', 0.05, 0.75);
     ST.wish = ''; drawBox(); kick();
   }
@@ -1353,8 +1476,10 @@
       G = (function () {
         if (pm && mw && mh) {
           var k = Math.max(CW / mw, CH / mh), ox = (CW - mw * k) / 2, oy = (CH - mh * k) / 2, m = Y.marks[fmt] || DEF.marks[fmt];
-          x.drawImage(pm, ox, oy, mw * k, mh * k);
-          return { tx: ox + m.tx * mw * k, ty: oy + m.ty * mh * k, lx: ox + m.lx * mw * k, ly: oy + m.ly * mh * k, rx: ox + m.rx * mw * k, ry: oy + m.ry * mh * k };
+          var u = upright({ tx: ox + m.tx * mw * k, ty: oy + m.ty * mh * k, lx: ox + m.lx * mw * k, ly: oy + m.ly * mh * k, rx: ox + m.rx * mw * k, ry: oy + m.ry * mh * k }, CW, CH);
+          x.save(); x.translate(CW / 2, CH / 2); x.rotate(u.a); x.scale(u.s, u.s); x.translate(-CW / 2, -CH / 2);
+          x.drawImage(pm, ox, oy, mw * k, mh * k); x.restore();
+          return u.g;
         }
         var g2 = { tx: CW / 2, ty: 430, lx: CW / 2 - 440, ly: 1560, rx: CW / 2 + 440, ry: 1560 };
         drawTree(x, CW, CH, g2); return g2;
@@ -1372,7 +1497,7 @@
           drawToy(x, it.t.t, it.x, it.y, it.r, it.t.p, it.t.c1, it.t.c2, { mine: it.mine, ini: it.t.ini, seal: it.t.seal, sealImg: SEALIMG[it.t.seal] });
         }
       });
-      drawDandelion(x, G.tx, G.ty, Math.max(34, treeH() * 0.075), { rot: 0, alpha: 1, glow: 0.5 });
+      var sR2 = Math.max(34, treeH() * 0.075); drawDandelion(x, G.tx, G.ty - sR2 * 0.8, sR2, { t: 0, alpha: 1, glow: 0.5, stem: sR2 * 0.8 });
       var sh = x.createLinearGradient(0, 0, 0, 380); sh.addColorStop(0, 'rgba(2,5,22,.85)'); sh.addColorStop(1, 'rgba(2,5,22,0)'); x.fillStyle = sh; x.fillRect(0, 0, CW, 380);
       x.textAlign = 'center'; x.fillStyle = '#e8d6a8'; x.shadowColor = 'rgba(232,214,168,.4)'; x.shadowBlur = 18;
       x.font = '500 40px "Cormorant Garamond",Georgia,serif'; x.fillText('13 MIRRORS', CW / 2, 140);
