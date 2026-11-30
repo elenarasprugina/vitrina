@@ -5,7 +5,7 @@
    бублик крутится во все стороны; шестерёнки и окна — из материала сейфа.
    window.M13KINM.mount(элемент, o) → { show(кины, тихо), go(кин, 'ГГГГ-ММ-ДД'), hide() }.
    o: { T(ключ) — тексты (vitrina.js, KIN_T: m…), today — 'ГГГГ-ММ-ДД', cfg — reflection.kin.mech, mat — материал шестерёнок (как у сейфа),
-        waveTitle(первый день волны, имя) }.
+        waveTitle(первый день волны, имя), atMine — открываться на ближайшем дне своего кина, slim — на нём под шестерёнками только «Показать в таблице» }.
    Ничего не отправляет и не хранит, кроме «звук вкл/выкл» на самом устройстве (localStorage m13kinSnd, общий с колесом; по умолчанию звук выключен). */
 (function () {
   'use strict';
@@ -179,11 +179,13 @@
       }
       return Math.round((t - T0) / DAY) - (t > T0 ? c : -c);
     }
+    // дальний путь (больше 3 волн) — колёса перескакивают и докручивают последние две волны, а не крутят полгода подряд (её замечание 30.11)
+    function near() { var d = st.k - st.shown; if (Math.abs(d) > 39) { st.shown = st.k - (d > 0 ? 26 : -26); st.v = 0; } }
     function setDate(t) {
       st.t = t;
       st.hunab = !K.kinOf(t);
       st.k = KT - 1 + dayN(t); if (reduce) st.shown = st.k;
-      fireAim(); changed();
+      fireAim(); near(); changed();
     }
     function goKin(k) {
       var diff = mod(k - kinNow(), 260); if (diff > 130) diff -= 260;
@@ -194,7 +196,7 @@
       if (!mine.length) return;
       if (Math.round((st.t - T0) / DAY)) setDate(T0);
       var n = Math.min.apply(null, mine.map(function (m) { return mod(m - kinNow(), 260); }));
-      if (n) step(n); else changed();
+      if (n) { step(n); near(); } else changed();
     }
 
     /* ================= шестерёнки: материал сейфа (kinwheel.js, MATS), тоны точками и чертами ================= */
@@ -584,7 +586,12 @@
       var k = kinNow(), I = K.info(k), d = new Date(st.t), cs = castle(k), se = season(k);
       q('.m13-km-date').textContent = d.getUTCDate() + ' ' + MONF[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' · ' + WD[d.getUTCDay()];
       var wn = K.sealName(K.sealOf(k - I.toneN + 1)), w = o.waveTitle ? o.waveTitle(tIso(waveFrom(st.t, I.toneN)), wn) : wn;
-      q('.m13-km-card').innerHTML =
+      var tb = show.flat && FLATS.indexOf('classic') >= 0 && opt.flat !== 'classic' && T('mToTable') ? '<button type="button" class="m13-km-ok" data-km-table>' + esc(T('mToTable')) + '</button>' : '';
+      // o.slim (страница кина, её решение 30.11): на дне своего кина ответ уже наверху — под шестерёнками только «Показать в таблице»
+      var cEl = q('.m13-km-card');
+      if (o.slim && mine.indexOf(k) >= 0 && !st.hunab) { cEl.innerHTML = tb; cEl.classList.add('is-slim'); cEl.hidden = !tb; return; }
+      cEl.classList.remove('is-slim'); cEl.hidden = false;
+      cEl.innerHTML =
         '<div class="m13-km-cd">' + (st.hunab ? '29 февраля — 0.0 Хунаб Ку, день без кина · колёса на кине накануне' : fmt(st.t) + ' · ' + rel(st.t)) +
           (mine.indexOf(k) >= 0 ? ' · день вашего кина' : '') + '</div>' +
         '<div class="m13-km-ck">Kin ' + k + ' · ' + esc(I.kinName) + '</div>' +
@@ -592,7 +599,7 @@
         // замок и сезон — только когда цвет точек показывает их (лишние сведения убрали — её решение 21.10)
         (opt.lay === 'castle' ? '<div class="m13-km-lay"><span>' + dot(cs) + 'замок <b>' + CN[cs] + '</b> (' + CASTLE_SIDE[cs] + '), день ' + ((k - 1) % 52 + 1) + ' из 52</span></div>' : '') +
         (opt.lay === 'season' ? '<div class="m13-km-lay"><span>' + dot(se) + 'сезон <b>' + CN[se] + '</b> (' + SEASON_EL[se] + ')' + (POLAR[k] ? ' — первый день сезона' : '') + '</span></div>' : '') +
-        (show.flat && FLATS.indexOf('classic') >= 0 && opt.flat !== 'classic' && T('mToTable') ? '<button type="button" class="m13-km-ok" data-km-table>' + esc(T('mToTable')) + '</button>' : '');
+        tb;
     }
     q('.m13-km-card').addEventListener('click', function (e) {
       if (!e.target.closest('[data-km-table]')) return;
@@ -693,10 +700,13 @@
 
     setForm(opt.form); legend();
     return {
-      // кины человека → механизм стоит на сегодня; к своему кину человек едет сам кнопкой «Мой кин» (её решение 21.10)
+      // кины человека → механизм стоит на сегодня; к своему кину человек едет сам кнопкой «Мой кин» (её решение 21.10);
+      // o.atMine (страница кина, её решение 30.11) — сразу стоит на ближайшем дне своего кина, без прокрутки
       show: function (kins, quiet) {
         mine = (kins || []).slice(); open = true; box.hidden = false;
-        gLayout(); tSize(); setDate(T0); st.shown = st.k; st.v = 0; lastInt = Math.round(st.shown);
+        gLayout(); tSize(); setDate(T0);
+        if (o.atMine && mine.length) { var n = Math.min.apply(null, mine.map(function (m) { return mod(m - kinNow(), 260); })); if (n) step(n); }
+        st.shown = st.k; st.v = 0; lastInt = Math.round(st.shown);
         fire.s = st.k; fire.hold = false; fire.f = 0;
         changed(); start(); fitH();
       },

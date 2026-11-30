@@ -2578,26 +2578,26 @@ body.m13-locked{overflow:hidden}
 /* — Заголовки: «Ноябрь 2026», «Как устроены маршруты», названия карточек и маршрутов — */
 :is(.m13,.m13-standalone).ty-tt-ff :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .m13-kin-sec h3,.m13-kin-mh,.m13-kin-arch-h,.m13-kinp-t,
   .yk-title,.yk-h:not(.yk-h--small)){font-family:var(--ty-tt-ff)}
 :is(.m13,.m13-standalone).ty-tt-fw :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .m13-kin-sec h3,.m13-kin-mh,.m13-kin-arch-h,.m13-kinp-t,
   .yk-title,.yk-h:not(.yk-h--small)){font-weight:var(--ty-tt-fw)}
 :is(.m13,.m13-standalone).ty-tt-co :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){color:var(--ty-tt-co)}
+  .m13-kin-sec h3,.m13-kin-mh,.m13-kin-arch-h,.m13-kinp-t){color:var(--ty-tt-co)}
 :is(.m13,.m13-standalone).ty-tt-fs :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .m13-kin-sec h3,.m13-kin-mh,.m13-kin-arch-h,.m13-kinp-t,
   .yk-title,.yk-h:not(.yk-h--small)){zoom:calc(var(--ty-tt-fs) * var(--m13-zk,1))}
 :is(.m13,.m13-standalone).ty-tt-lw :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .m13-kin-sec h3,.m13-kin-mh,.m13-kin-arch-h,.m13-kinp-t,
   .yk-title,.yk-h:not(.yk-h--small)){letter-spacing:.05em}
 :is(.m13,.m13-standalone).ty-tt-ln :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .m13-kin-sec h3,.m13-kin-mh,.m13-kin-arch-h,.m13-kinp-t,
   .yk-title,.yk-h:not(.yk-h--small)){letter-spacing:normal}
 
 /* — Основной текст: описания, тексты дней, отзывы, вступления — */
@@ -2700,3 +2700,60 @@ body.m13-locked{overflow:hidden}
 /* Снег на карточке маршрута, который идёт сейчас (её «делаем» 28.11; рисует snowMount в vitrina.js) */
 .m13-snow,.m13-deco>.m13-snow,.m13-thumb>.m13-snow{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
 .m13-snow canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* ================= Страница кина: ответ наверху (её решение 30.11) =================
+   Дата рождения → «Ваш кин — Kin N» → название, печать и тон → ближайший галактический день рождения; справа — пояснение ровными строками.
+   Ответ и «Ближайший маршрут с вашей печатью» — той же подложкой и рамкой, что панели шестерёнок (классы .m13-km--mat-… / --bg-… ставит kinBind). */
+.m13-kin-page .m13-kin.is-ans{max-width:960px}
+.m13-kin-page .m13-kin.is-ans>:is(.m13-kw,.m13-kin-links,.m13-kin-l,.m13-kin-note,.m13-kin-out){width:100%;max-width:640px;margin-inline:auto;box-sizing:border-box}
+.m13-kin-top{scroll-margin-top:64px}
+.m13-kin-top>.m13-kin-links{margin-top:4px}
+.m13-kin-ans{display:grid;gap:16px;padding:20px 20px 18px}
+.m13-kin-ans-l{display:flex;align-items:center;gap:18px;min-width:0}
+.m13-kin-ans-g{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--km-gold)}
+.m13-kin-ans .m13-kin-seal{width:84px;height:84px;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.3)}
+.m13-kin-ans .m13-kin-seal b{font-size:26px}
+.m13-kin-ans .m13-kin-tone{width:34px;opacity:.9}
+.m13-kin-ans-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.m13-kin-born{font-size:calc(12px * var(--m13-tk,1));letter-spacing:.08em;text-transform:uppercase;color:var(--km-mut)}
+.m13-kin-yk{font-size:calc(17px * var(--m13-tk,1));color:var(--km-ink);margin-top:2px}
+.m13-kin-nm{font-family:var(--lk-font,"Cormorant Garamond"),Georgia,serif;font-weight:600;font-size:calc(29px * var(--m13-tk,1));line-height:1.1;color:var(--km-gold);text-wrap:balance}
+.m13-kin-pt{font-size:calc(14.5px * var(--m13-tk,1));color:var(--km-mut);line-height:1.4;text-wrap:balance}
+.m13-kin-bd{margin-top:10px;font-size:calc(15.5px * var(--m13-tk,1));line-height:1.45;color:var(--km-ink);text-wrap:balance}
+.m13-kin-ans-r{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding-top:16px;border-top:1px solid var(--km-line)}
+.m13-kin-ans-r p{margin:0;max-width:34em;font-size:calc(15.5px * var(--m13-tk,1));line-height:1.55;color:var(--km-ink);text-wrap:balance}
+.m13-kin-ans-r .m13-kin-arch-h{font-weight:600;color:var(--km-gold)}
+.m13-kin-ans-r .m13-kin-arch-e{font-style:italic}
+.m13 .m13-kin-ans-r .m13-kin-link{margin-top:10px;color:var(--km-mut)}
+@media (min-width:760px){
+  .m13-kin-ans{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0;padding:28px 0}
+  .m13-kin-ans-l{padding:0 30px}
+  .m13-kin-ans-r{padding:4px 30px;border-top:0;border-left:1px solid var(--km-line)}
+}
+@media (max-width:759px){
+  .m13-kin-ans-l{gap:14px}
+  .m13-kin-ans .m13-kin-seal{width:60px;height:60px}
+  .m13-kin-ans .m13-kin-seal b{font-size:20px}
+  .m13-kin-ans .m13-kin-tone{width:28px}
+  .m13-kin-nm{font-size:calc(24px * var(--m13-tk,1))}
+}
+.m13-kin-mh{margin:26px 0 10px;text-align:center;font-size:calc(12px * var(--m13-tk,1));font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lk-ac,#ecd3a3)}
+.m13-kin-mh[hidden]{display:none}
+/* ближайший маршрут — стеклянной панелью, по центру */
+.m13-kin-rsec{padding:18px 20px;text-align:center;align-items:center}
+.m13-kin-rsec .m13-kin-mh{margin:0 0 4px;color:var(--km-gold)}
+.m13-kin-rsec p{margin:0;text-wrap:balance}
+.m13-kin-rsec .m13-kin-rt{font-size:calc(17px * var(--m13-tk,1));color:var(--km-ink)}
+.m13-kin-rsec .m13-kin-rd{font-size:calc(15px * var(--m13-tk,1));color:var(--km-ink);opacity:.9}
+.m13-kin-rsec .m13-kin-soon{margin-top:4px;font-size:calc(14px * var(--m13-tk,1));color:var(--km-mut)}
+.m13-kin-rsec .m13-kin-racts{justify-content:center}
+.m13 .m13-kin-rsec .m13-kin-link{color:var(--km-mut)}
+.m13 .m13-kin-rsec .m13-action:not(.m13-action--primary){background:transparent;border-color:var(--km-line);color:var(--km-ink)}
+/* карточка дня под шестерёнками: на своём кине — только кнопка «Показать в таблице» */
+.m13-km-card[hidden]{display:none}
+.m13-km .m13-km-card.is-slim{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;align-items:center}
+.m13-km .m13-km-card.is-slim .m13-km-ok{align-self:center}
+/* «Заказать Карту-Отражение» на странице кина — в конце, не поверх текста */
+.m13-standalone .m13-kin-page .m13-examples-cta,.m13-kin-page .m13-examples-cta{position:static;margin:22px auto 0}
+.m13-kin-pt>span{white-space:nowrap}
+@media (max-width:420px){.m13-kin-born{letter-spacing:.04em}.m13-kin-pt>span{white-space:normal}}
