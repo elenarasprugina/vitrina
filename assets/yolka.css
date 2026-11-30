@@ -67,6 +67,11 @@ body.yk-body { color: #e8d6a8; font-family: 'Cormorant Garamond', Georgia, serif
 .yk-sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); background: var(--c); padding: 0; cursor: pointer; }
 .yk-sw.is-on { border-color: #fff; box-shadow: 0 0 0 2px var(--yk-gold); }
 .yk-turn { align-self: flex-start; font-size: 15px; }
+/* Стиль узора — кружки-образцы без подписей (её решение 30.11) */
+.yk-stys { display: flex; flex-wrap: wrap; gap: 8px; }
+.yk-sty { width: 30px; height: 30px; border-radius: 50%; padding: 0; border: 2px solid rgba(232,214,168,.35); background: none; cursor: pointer; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
+.yk-sty canvas { display: block; border-radius: 50%; }
+.yk-sty.is-on { border-color: #fff; box-shadow: 0 0 0 2px var(--yk-gold); }
 .yk-ini { width: 46px; height: 34px; box-sizing: border-box; text-align: center; font: 26px/1 'Marck Script', cursive; color: #fff6dc; background: rgba(255,255,255,.05);
   border: 1px solid rgba(209,185,136,.5); border-radius: 8px; padding: 0; }
 .yk-ini::placeholder { font: italic 13px 'Cormorant Garamond', Georgia, serif; color: rgba(232,214,168,.55); }
