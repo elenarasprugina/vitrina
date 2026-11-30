@@ -99,6 +99,8 @@
     palette: ['#1636b8', '#e8d6a8', '#ff8a1e', '#c33a2b', '#f3f6ff', '#2f7a5a', '#7a3cc8', '#2a9fd6', '#d4af37', '#8fd3ff'],
     perDay: 3,
     ballsN: 13,
+    // Размер шаров-зеркал и мандаринов, % (её решение 30.11: шары рядами и меньше, мандарины меньше)
+    ballSize: 80, mandSize: 60,
     oracles: [],
     her: [{ text: 'Пусть в новом году каждое твоё зеркало отвечает тебе светом.', sign: '' }],
     herSign: 'Елена · 13 MIRRORS',
@@ -696,7 +698,7 @@
     });
   }
 
-  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
+  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, ballSpots: ballSpots, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
   window.M13_YOLKA_DEFAULT = DEF;
 
   /* ================= Страница ================= */
@@ -954,16 +956,26 @@
   }
 
   /* ---------- Что висит на ёлке: шары-зеркала, мандарины, игрушки ---------- */
-  function ballSpots() {
-    var n = Math.max(0, Math.min(40, +Y.ballsN || 0)), R = rnd(97), out = [], i, tries;
-    for (i = 0; i < n; i++) {
-      var best = null, bd = -1;
-      for (tries = 0; tries < 30; tries++) {
-        var v = 0.16 + R() * 0.76, u = (R() * 2 - 1) * 0.78, dmin = 9;
-        out.forEach(function (o) { var d = Math.hypot((o.u - u) * 0.5, o.v - v); if (d < dmin) dmin = d; });
-        if (dmin > bd) { bd = dmin; best = { u: u, v: v }; }
-      }
-      out.push(best);
+  /* Шары-зеркала рядами в шахматном порядке (её решение 30.11, вариант А): ряды от кроны вниз, в ряду шаров тем больше, чем шире ёлка;
+     ряды с равным числом шаров сдвинуты на четверть шага в разные стороны. Каждый шар чуть-чуть смещён, чтобы не было «по линейке».
+     Зависит только от числа шаров (не от экрана): так же раскладывает и панель (ykSpot обходит шары). */
+  function ballSpots(nIn) {
+    var n = Math.max(0, Math.min(40, +(nIn != null ? nIn : Y.ballsN) || 0)), R = rnd(97), out = [], rows = [], i, j, k, U = 0.7, v0 = 0.2, v1 = 0.88;
+    if (!n) return out;
+    var nr = Math.max(1, Math.min(8, Math.round(Math.sqrt(n * 1.9))));
+    var vs = [], sum = 0;
+    for (k = 0; k < nr; k++) { vs.push(nr === 1 ? 0.55 : v0 + (v1 - v0) * k / (nr - 1)); sum += vs[k]; }
+    // сколько шаров в ряду — по ширине ёлки (наибольшие остатки), не меньше одного
+    var cnt = vs.map(function (v) { return Math.max(1, Math.floor(n * v / sum)); }), have = cnt.reduce(function (a, b) { return a + b; }, 0);
+    var rest = vs.map(function (v, q) { return { q: q, f: n * v / sum - cnt[q] }; }).sort(function (a, b) { return b.f - a.f || b.q - a.q; });
+    for (i = 0; have < n; i = (i + 1) % nr) { cnt[rest[i].q]++; have++; }
+    for (k = nr - 1; have > n && k >= 0; k--) if (cnt[k] > 1) { cnt[k]--; have--; k = nr; }
+    var sh = [];
+    for (k = 0; k < nr; k++) sh.push(k && cnt[k] === cnt[k - 1] && !sh[k - 1] ? 1 : 0);
+    for (k = 0; k < nr; k++) {
+      var c = cnt[k], cell = 2 * U / c, off = sh[k] ? 0.25 * cell : (sh[k + 1] ? -0.25 * cell : 0);
+      if (c === 1) { cell = 0; off = sh[k] ? 0.2 : sh[k + 1] ? -0.2 : 0; }
+      for (j = 0; j < c; j++) out.push({ u: c === 1 ? off + (R() - 0.5) * 0.12 : -U + (j + 0.5) * cell + off + (R() - 0.5) * cell * 0.14, v: vs[k] + (R() - 0.5) * 0.025 });
     }
     return out;
   }
@@ -981,10 +993,12 @@
     if (!G) return;
     var r = toyR();
     items = [];
-    BALLS.forEach(function (b, i) { var p = toXY(b.u, b.v); items.push({ k: 'ball', i: i, x: p[0], y: p[1], r: r * 1.05 }); });
-    var her = (Y.her || []).filter(function (w) { return w && String(w.text || '').trim(); });
-    her.forEach(function (w, i) { var uv = w.u != null ? [w.u, w.v] : herSpot(i); var p = toXY(uv[0], uv[1]); items.push({ k: 'mand', her: true, w: w, x: p[0], y: p[1], r: r * 0.95 }); });
-    (Y.wishes || []).forEach(function (w) { if (!w || !String(w.text || '').trim()) return; var p = toXY(+w.u || 0, w.v != null ? +w.v : 0.5); items.push({ k: 'mand', w: w, x: p[0], y: p[1], r: r * 0.82 }); });
+    // размер шаров и мандаринов — в панели (%, её решение 30.11: шары и мандарины меньше); шары внизу чуть крупнее — ёлка объёмнее
+    var bk = Math.max(0.4, Math.min(1.6, (Y.ballSize != null ? +Y.ballSize : 80) / 100)), mk = Math.max(0.3, Math.min(1.4, (Y.mandSize != null ? +Y.mandSize : 60) / 100));
+    BALLS.forEach(function (b, i) { var p = toXY(b.u, b.v); items.push({ k: 'ball', i: i, x: p[0], y: p[1], r: r * 1.05 * bk * (0.8 + 0.4 * b.v) }); });
+    var her = (Y.her || []).filter(function (w) { return w && String(w.text || '').trim(); }), hs = herSpots(her.length);
+    her.forEach(function (w, i) { var uv = w.u != null ? [w.u, w.v] : [hs[i].u, hs[i].v]; var p = toXY(uv[0], uv[1]); items.push({ k: 'mand', her: true, w: w, x: p[0], y: p[1], r: r * 0.95 * mk }); });
+    (Y.wishes || []).forEach(function (w) { if (!w || !String(w.text || '').trim()) return; var p = toXY(+w.u || 0, w.v != null ? +w.v : 0.5); items.push({ k: 'mand', w: w, x: p[0], y: p[1], r: r * 0.82 * mk }); });
     var mine = ls('m13yolka-mine') || [], all = byTime(toys), bigN = Math.max(10, Math.min(300, +Y.bigN || 50)), cut = all.length - bigN, big = [], glow = [];
     all.forEach(function (t, i) { (i >= cut || mine.indexOf(String(t.id)) >= 0 ? big : glow).push(t); });
     toyK = big.length <= 20 ? 1 : Math.max(0.74, 1 - (big.length - 20) / 30 * 0.26);
@@ -995,7 +1009,22 @@
       items.push({ k: 'toy', t: t, x: p[0], y: p[1], r: tr * (me ? 1.15 : 1), mine: me });
     });
   }
-  function herSpot(i) { var R = rnd(300 + i * 31); return [(R() * 2 - 1) * 0.55, 0.14 + R() * 0.22]; }
+  /* Её мандарины — в кроне и выше середины ствола, в просветах между шарами и друг другом (было: кучкой под макушкой).
+     Место выбирается из сетки — самое дальнее от шаров и уже повешенных; от экрана не зависит. */
+  function herSpots(n) {
+    var used = BALLS.slice(), out = [], i, a, b;
+    for (i = 0; i < n; i++) {
+      var best = null, bd = -1;
+      for (a = 0; a <= 12; a++) for (b = 0; b <= 14; b++) {
+        var v = 0.16 + 0.46 * a / 12, u = -0.72 + 1.44 * b / 14, d = 9;
+        used.forEach(function (o) { var dd = Math.hypot((o.u - u) * (0.25 + 0.6 * v), o.v - v); if (dd < d) d = dd; });
+        d -= Math.abs(u) * 0.02 + v * 0.01;
+        if (d > bd) { bd = d; best = { u: u, v: v }; }
+      }
+      used.push(best); out.push(best);
+    }
+    return out;
+  }
   // Спрайты: игрушка рисуется один раз в свой маленький холст
   var SPR = {};
   function sprite(key, size, draw) {
@@ -1292,7 +1321,7 @@
     function ok(uu2, vv2) {
       if (vv2 < B[0] + 0.02 || vv2 > B[1] - 0.01 || Math.abs(uu2) > 0.9) return false;
       var q = toXY(uu2, vv2);
-      return !items.some(function (it) { return Math.hypot(it.x - q[0], it.y - q[1]) < r * (it.k === 'glow' ? 0.8 : it.k === 'toy' ? 1.9 * toyK : 1.9); });
+      return !items.some(function (it) { return Math.hypot(it.x - q[0], it.y - q[1]) < (it.k === 'glow' ? r * 0.8 : it.k === 'toy' ? r * 1.9 * toyK : r * 0.95 + it.r); });
     }
     if (ok(u, v)) return { u: u, v: v };
     for (k = 1; k < 40 && !best; k++) for (a = 0; a < 12 && !best; a++) {
@@ -1337,7 +1366,7 @@
   function pt(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function hit(e) {
     var p = pt(e), best = null, bd = 1e9;
-    items.forEach(function (it) { var d = Math.hypot(it.x - p[0], it.y - p[1]); if (d < it.r * 1.3 && d < bd) { bd = d; best = it; } });
+    items.forEach(function (it) { var d = Math.hypot(it.x - p[0], it.y - p[1]); if (d < Math.max(it.r * 1.3, 15) && d < bd) { bd = d; best = it; } });
     return best;
   }
   function nearStar(e) { if (!G) return false; var p = pt(e); var s = starXY(); return Math.hypot(p[0] - s[0], p[1] - s[1]) < Math.max(26, treeH() * 0.09); }
