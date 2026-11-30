@@ -922,3 +922,25 @@ body.a-noscroll{overflow:hidden}
 .a-typo-head b{font-size:16px}
 .a-typo-head small{color:var(--a-muted,#777);font-size:12.5px;line-height:1.35}
 .a-typo .a-btn--ghost{margin-top:8px}
+
+/* ---------- Ёлка (viewYolka, docs/yolka.md) ---------- */
+.a-yk-marks { display: flex; flex-direction: column; gap: 8px; }
+.a-yk-mstage { position: relative; max-width: 560px; border-radius: 10px; overflow: hidden; cursor: crosshair; user-select: none; touch-action: none; background: #020516; }
+.a-yk-mstage img { display: block; width: 100%; height: auto; pointer-events: none; }
+.a-yk-tri { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.a-yk-tri polygon { fill: rgba(243,220,156,.14); stroke: #f3dc9c; stroke-width: .4; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; }
+.a-yk-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #0a1440; color: #f3dc9c; border: 2px solid #f3dc9c;
+  display: flex; align-items: center; justify-content: center; font: 700 12px system-ui, sans-serif; cursor: grab; touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.a-yk-dot.is-on { background: #f3dc9c; color: #0a1440; }
+.a-yk-toys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 4px 0 10px; }
+.a-yk-toy { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 6px; border-radius: 8px; background: #0a1440; color: #f3e5c0; cursor: pointer; }
+.a-yk-toy canvas { flex: none; }
+.a-yk-pal { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.a-yk-sw { display: inline-flex; align-items: center; gap: 2px; }
+.a-yk-sw input[type=color] { width: 34px; height: 30px; padding: 0; border: 1px solid #ccc; border-radius: 6px; background: none; }
+.a-yk-wish { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; padding: 9px 12px; font-size: 14px; }
+@media (max-width: 700px) { .a-yk-wish { grid-template-columns: 1fr auto; } .a-yk-wish .a-yk-wtext { grid-column: 1 / -1; } }
+.a-yk-wtext { white-space: pre-wrap; }
+.a-yk-wtext small { opacity: .7; }
+.a-yk-her { margin-bottom: 8px; }
+.a-yk-h { font-weight: 600; font-size: 14px; margin: 12px 0 4px; }

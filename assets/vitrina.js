@@ -79,7 +79,7 @@
       return Promise.resolve({
         settings: P.settings, routes: P.routes, formats: P.formats, index: P.index,
         sandbox: P.sandbox, reflection: P.reflection, events: P.events || null, journeys: P.journeys || null, showcase: (P.showcases || {})[id] || null,
-        kinCards: P.kinCards || null, kinMonth: P.kinMonth || null
+        kinCards: P.kinCards || null, kinMonth: P.kinMonth || null, yolka: P.yolka || null
       });
     }
     var d = base + 'data/';
@@ -2397,7 +2397,8 @@
       lk = lk.filter(isTreeLook)[0] || lk[0] || '';
       var mark = o.meets.length && plain ? ' m13-cal-both' : o.meets.length ? ' m13-cal-meet' : plain ? ' m13-cal-spec' : '';
       if (lk) mark += ' m13-cal-lk-' + (isTreeLook(lk) ? 'tree' : lk);
-      var cls = 'm13-cal-day' + mark + (dt < t0 ? ' is-past' : '') + (+dt === +t0 ? ' is-today' : '') + (o.cards.length ? '' : ' is-empty');
+      var yk = !mini && isTreeLook(lk) && ykOn();   // ёлочка — вход на страницу ёлки-флешмоба (docs/yolka.md)
+      var cls = 'm13-cal-day' + mark + (dt < t0 ? ' is-past' : '') + (+dt === +t0 ? ' is-today' : '') + (o.cards.length || yk ? '' : ' is-empty') + (yk ? ' m13-cal-yolka' : '');
       var bars = o.routes.slice(0, 2).map(function (r) {
         return '<i style="--c:' + esc(r.color) + '" class="' + ((r.start || col === 0 || d === 1) ? 'm13-s' : '') + ((r.end || col === 6 || d === M.n) ? ' m13-e' : '') + '"></i>';
       }).join('');
@@ -2405,7 +2406,8 @@
       if (mini) { h += '<span class="' + cls + '">' + inner + '</span>'; continue; }
       var say = [d + ' ' + MONTHS_GEN[ym.m - 1]].concat(o.routes.map(function (r) { return r.title; }), o.meets.map(function (x) { return x.title; }),
         o.special.map(function (x) { return x.title; })).filter(Boolean).join(' · ');
-      h += '<button type="button" class="' + cls + '" data-day="' + d + '" title="' + esc(say) + '" aria-label="' + esc(say) + '"' + (o.cards.length ? '' : ' disabled') + '>' + inner + '</button>';
+      if (yk) say += ' · ' + ykLabel();
+      h += '<button type="button" class="' + cls + '" data-day="' + d + '" title="' + esc(say) + '" aria-label="' + esc(say) + '"' + (o.cards.length || yk ? '' : ' disabled') + (yk ? ' data-yolka="1"' : '') + '>' + inner + '</button>';
     }
     return '<div class="m13-cal-grid">' + h + '</div>';
   }
@@ -2423,7 +2425,9 @@
     Object.keys(M.days).forEach(function (k) {
       M.days[k].special.forEach(function (x) {
         if (!x.look) return;
-        lgL += '<span class="m13-cal-lk-' + (isTreeLook(x.look) ? 'tree' : x.look) + '"><b class="m13-cal-n">' + (isTreeLook(x.look) ? calTreeSVG(x.look) : k) + '</b><span>' + txt(x.title || (k + ' ' + MONTHS_GEN[ym.m - 1])) + '</span></span>';
+        var yl = isTreeLook(x.look) && ykOn();
+        lgL += (yl ? '<a class="m13-cal-lk-tree m13-cal-yklink" href="' + esc(S.base + 'yolka/') + '">' : '<span class="m13-cal-lk-' + (isTreeLook(x.look) ? 'tree' : x.look) + '">') +
+          '<b class="m13-cal-n">' + (isTreeLook(x.look) ? calTreeSVG(x.look) : k) + '</b><span>' + txt(x.title || (k + ' ' + MONTHS_GEN[ym.m - 1])) + (yl ? ' · ' + txt(ykLabel()) + ' →' : '') + '</span>' + (yl ? '</a>' : '</span>');
       });
     });
     // Пояснения под сеткой: маршруты — столбиком (на телефоне в два столбца), под ними — встречи и особые дни одной строкой
@@ -2439,10 +2443,16 @@
       '<h3>' + txt(cal.title || M13.calMonthName(ym)) + '</h3>' + (cal.noHint ? '' : '<div class="m13-cal-hint">' + txt(hint) + '</div>') + '</div>' +
       calGridHTML(M, false) + (legend ? '<div class="m13-cal-legend">' + legend + '</div>' : '') + free + zpBridgeHTML() + '</div>';
   }
+  // Ёлка-флешмоб (docs/yolka.md): включена в панели («Ёлка» → «Показывать на сайте») — ёлочка в календаре ведёт на её страницу
+  function ykOn() { var y = S.D && S.D.yolka; return !!(y && y.on); }
+  function ykLabel() { var y = (S.D && S.D.yolka) || {}, d = M13_TODAY_STR(); return y.to && d > y.to ? 'Ёлка в архиве' : 'Наряжаем ёлку'; }
+  function M13_TODAY_STR() { return window.M13_TODAY || new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); }
   function calBind(scope, c) {
     var M = calModel(c.monthCal || {});
     scope.querySelectorAll('.m13-cal-day[data-day]').forEach(function (b) {
-      b.addEventListener('click', function () { var o = M.days[+b.getAttribute('data-day')]; if (o && o.cards.length) calFly(c, o.cards); });
+      b.addEventListener('click', function () {
+        if (b.hasAttribute('data-yolka')) { location.href = S.base + 'yolka/'; return; }
+        var o = M.days[+b.getAttribute('data-day')]; if (o && o.cards.length) calFly(c, o.cards); });
     });
     scope.querySelectorAll('.m13-cal-chip[data-to]').forEach(function (b) {
       b.addEventListener('click', function () { calFly(c, [b.getAttribute('data-to')]); });
@@ -2509,7 +2519,8 @@
     ov.classList.add('m13-folding');
     a.onfinish = function () { ov.style.visibility = 'hidden'; closeTop(); launch(); };
   }
-  // Звезда (или снежинка, snow) летит по дуге из карточки a в карточку b, за ней — 7 искр
+  // Звезда (или снежинка, snow) летит по дуге из карточки a в карточку b, за ней — 7 искр. Снежинка — класс m13-flake, не m13-snow:
+  // m13-snow — снег на карточке (position:absolute, z-index 0), с ним снежинка застревала под карточками (30.11)
   function flyStar(a, b, col, done, snow) {
     var A = a.getBoundingClientRect(), B = b.getBoundingClientRect();
     var x0 = A.left + A.width / 2, y0 = A.top + A.height / 2, x1 = B.left + B.width / 2, y1 = B.top + B.height / 2;
@@ -2529,7 +2540,7 @@
       return an;
     }
     for (var s2 = 1; s2 <= 7; s2++) dot('m13-spark', s2 * 26, (1 - s2 / 9).toFixed(2));
-    dot(snow ? 'm13-star m13-snow' : 'm13-star', 0, 0).addEventListener('finish', done);
+    dot(snow ? 'm13-star m13-flake' : 'm13-star', 0, 0).addEventListener('finish', done);
   }
 
   /* ---------- Оборот: общее ---------- */

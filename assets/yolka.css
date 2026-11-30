@@ -1,0 +1,152 @@
+/* 13 MIRRORS · «Наряжаем ёлку» (assets/yolka.js, docs/yolka.md). Надписи — через «Шрифты и надписи» (vitrina.css, раздел ролей). */
+html, body.yk-body { margin: 0; height: 100%; background: #020516; overflow: hidden; }
+body.yk-body { color: #e8d6a8; font-family: 'Cormorant Garamond', Georgia, serif; -webkit-tap-highlight-color: transparent; }
+.yk [hidden] { display: none !important; }
+.yk { position: fixed; inset: 0; overflow: hidden; --yk-gold: #e8d6a8; --yk-ink: #0a1440; }
+.yk-stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition: right .45s ease, bottom .45s ease; }
+.yk-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.yk-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.yk.is-wide.is-open .yk-head { right: 444px; }
+.yk-head { position: absolute; left: 0; right: 0; top: max(14px, 2.4vh); text-align: center; pointer-events: none; padding: 0 64px; transition: right .45s; }
+.yk-brand { font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: #d9bf7e; }
+.yk-title { margin: 2px 0 0; font-size: clamp(28px, 4.2vh, 44px); font-weight: 500; letter-spacing: .03em; line-height: 1.05; text-shadow: 0 0 18px rgba(232,214,168,.35); }
+.yk-sub { margin-top: 4px; font-size: clamp(15px, 2vh, 19px); font-style: italic; opacity: .88; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+
+/* кнопки */
+.yk-btn { -webkit-appearance: none; appearance: none; font: inherit; font-size: 16px; color: var(--yk-gold); background: rgba(5,12,40,.55); border: 1px solid rgba(232,214,168,.75);
+  border-radius: 999px; padding: .42em 1.05em; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .35em; line-height: 1.2;
+  white-space: nowrap; transition: background .2s, box-shadow .2s, opacity .2s; }
+.yk-btn:hover { background: rgba(232,214,168,.14); }
+.yk-btn:disabled { opacity: .5; cursor: default; }
+.yk-btn--gold { background: var(--yk-gold); color: var(--yk-ink); border-color: var(--yk-gold); font-weight: 700; font-size: 18px; padding: .55em 1.2em; box-shadow: 0 0 18px rgba(232,214,168,.25); }
+.yk-btn--gold:hover { background: #f3e5c0; }
+.yk-btn--ghost { background: rgba(5,12,40,.45); }
+.yk-btn:focus-visible, .yk-tab:focus-visible, .yk-cell:focus-visible, .yk-sw:focus-visible { outline: 2px solid #fff3cf; outline-offset: 2px; }
+.yk-link { font: inherit; font-size: 16px; color: var(--yk-gold); background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.yk-tools { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.yk-tools > * { pointer-events: auto; }
+.yk-tools .yk-btn { font-size: 15px; padding: .32em .85em; }
+.yk-sp { flex: 1; }
+.yk-where { position: absolute; left: 16px; bottom: 16px; }
+.yk.is-wide .yk-where { left: 22px; bottom: 22px; }
+
+/* коробка с игрушками */
+.yk-box { position: absolute; box-sizing: border-box; background: linear-gradient(180deg, rgba(14,28,84,.95), rgba(6,12,40,.97)); border: 1px solid rgba(209,185,136,.55);
+  border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,240,200,.15); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.yk.is-wide .yk-box { right: 22px; top: 64px; width: 410px; max-height: calc(100% - 86px); }
+.yk:not(.is-wide) .yk-box { left: 8px; right: 8px; bottom: 8px; max-height: 60%; padding: 12px 12px 10px; }
+.yk-tabs { display: flex; gap: 6px; padding-right: 0; }
+.yk:not(.is-wide) .yk-tabs { padding-right: 34px; }
+.yk-tab { flex: 1; font: inherit; font-size: 16px; color: var(--yk-gold); background: none; border: 1px solid rgba(209,185,136,.35); border-radius: 999px; padding: 5px 0; opacity: .7; cursor: pointer; white-space: nowrap; }
+.yk-tab.is-on { opacity: 1; background: rgba(209,185,136,.16); border-color: var(--yk-gold); font-weight: 700; }
+.yk-fold { position: absolute; right: 12px; top: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(209,185,136,.45); background: none; color: var(--yk-gold); font-size: 18px; line-height: 1; cursor: pointer; }
+.yk-q { margin: 2px 0 0; font-style: italic; font-size: 19px; text-align: center; line-height: 1.25; }
+.yk-q--small { font-size: 17px; margin-top: 6px; }
+.yk-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.yk-cell { min-width: 0; aspect-ratio: 1; position: relative; border-radius: 12px; border: 1px solid rgba(209,185,136,.22); background: rgba(255,255,255,.03); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.yk-cell.is-on { border-color: var(--yk-gold); background: rgba(232,214,168,.12); box-shadow: 0 0 14px rgba(232,214,168,.3); }
+.yk-cell canvas { position: absolute; left: 7%; top: 7%; width: 86% !important; height: 86% !important; display: block; pointer-events: none; }
+.yk-mid { display: flex; gap: 12px; align-items: center; }
+.yk-big { flex: none; }
+.yk-opts { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.yk-name { font-size: 17px; font-weight: 600; }
+.yk-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 15px; }
+.yk-lbl { font-weight: 600; min-width: 52px; font-size: 15px; }
+.yk-lbl2 { min-width: 0; margin-left: 4px; }
+.yk-sws { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; }
+.yk-sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); background: var(--c); padding: 0; cursor: pointer; }
+.yk-sw.is-on { border-color: #fff; box-shadow: 0 0 0 2px var(--yk-gold); }
+.yk-turn { align-self: flex-start; font-size: 15px; }
+.yk-ini { width: 46px; height: 34px; box-sizing: border-box; text-align: center; font: 26px/1 'Marck Script', cursive; color: #fff6dc; background: rgba(255,255,255,.05);
+  border: 1px solid rgba(209,185,136,.5); border-radius: 8px; padding: 0; }
+.yk-ini::placeholder { font: italic 13px 'Cormorant Garamond', Georgia, serif; color: rgba(232,214,168,.55); }
+.yk-sealbtn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; color: var(--yk-gold); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.yk-seal { width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--c); border: 1.5px solid var(--yk-gold); display: inline-flex; align-items: center; justify-content: center;
+  font: 600 12px Georgia, serif; color: #fff; overflow: hidden; }
+.yk-seal img { width: 100%; height: 100%; object-fit: cover; }
+.yk-seal--none { background: rgba(255,255,255,.08); }
+.yk-sealname { opacity: .8; text-decoration: underline; text-underline-offset: 3px; }
+.yk-seals { border: 1px solid rgba(209,185,136,.3); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.yk-sealgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.yk-sealopt { display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: var(--yk-gold); background: none; border: 1px solid transparent; border-radius: 10px; padding: 4px 2px; cursor: pointer; }
+.yk-sealopt small { font-size: 11px; line-height: 1.1; opacity: .8; text-align: center; }
+.yk-sealopt.is-on { border-color: var(--yk-gold); background: rgba(232,214,168,.1); }
+.yk-bd { font: inherit; font-size: 15px; color: var(--yk-gold); background: rgba(255,255,255,.05); border: 1px solid rgba(209,185,136,.45); border-radius: 8px; padding: 3px 6px; color-scheme: dark; }
+.yk-note { margin: 0; font-size: 14px; text-align: center; opacity: .78; line-height: 1.3; }
+.yk-note--done { font-size: 16px; opacity: .95; font-style: italic; }
+.yk-hang { width: 100%; }
+.yk-wishin, .yk-allin, .yk-signin { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; color: #fff6dc; background: rgba(255,255,255,.05); border: 1px solid rgba(209,185,136,.45);
+  border-radius: 12px; padding: 8px 10px; resize: vertical; }
+.yk-wishin::placeholder, .yk-allin::placeholder, .yk-signin::placeholder { color: rgba(232,214,168,.5); font-style: italic; }
+.yk-count { margin-top: -6px; font-size: 13px; text-align: right; opacity: .65; }
+.yk-all { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.yk-done { margin: 0; font-size: 20px; text-align: center; font-weight: 600; }
+
+/* телефон: коробка закрыта — кнопка снизу */
+.yk-bar { position: absolute; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+.yk-bar > * { pointer-events: auto; }
+.yk:not(.is-wide) .yk-where { bottom: max(16px, env(safe-area-inset-bottom)); }
+.yk:not(.is-wide).is-live .yk-where { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); }
+.yk:not(.is-wide).is-open .yk-where { display: none; }
+
+/* «нажми на ветку» */
+.yk-placebar { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: rgba(5,12,40,.82); border: 1px solid rgba(209,185,136,.55); border-radius: 18px; padding: 10px 14px; max-width: calc(100% - 32px); box-sizing: border-box; text-align: center; }
+.yk-placebar[hidden] { display: none; }
+.yk-placeq { font-size: 18px; font-style: italic; }
+.yk-placebtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* окно поверх: игрушка, мандарин, шар-зеркало, сообщения */
+.yk-modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(1,3,14,.6); z-index: 20; padding: 16px; box-sizing: border-box; }
+.yk-modal.is-on { display: flex; animation: yk-in .35s ease; }
+@keyframes yk-in { from { opacity: 0; } }
+.yk-card { position: relative; width: min(420px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 26px 22px 20px; text-align: center;
+  background: linear-gradient(180deg, rgba(14,28,84,.97), rgba(6,12,40,.98)); border: 1px solid rgba(209,185,136,.6); border-radius: 22px; box-shadow: 0 20px 70px rgba(0,0,0,.65); }
+.yk-x { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(209,185,136,.45); background: none; color: var(--yk-gold); font-size: 15px; cursor: pointer; }
+.yk-h { margin: 6px 0 4px; font-size: 26px; font-weight: 500; }
+.yk-h--small { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; opacity: .85; }
+.yk-p { margin: 6px 0; font-size: 18px; line-height: 1.35; }
+.yk-p small { opacity: .7; font-size: 15px; }
+.yk-url { word-break: break-all; font-size: 15px; opacity: .85; }
+.yk-cardbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+.yk-toybig { display: block; margin: 0 auto; }
+.yk-mand { width: 64px; height: 64px; margin: 2px auto 8px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #ffc372, #ff8a1e 50%, #b84a06); box-shadow: 0 0 26px rgba(255,140,40,.6); }
+.yk-wish { margin: 8px 0; font-size: 22px; line-height: 1.35; font-style: italic; }
+.yk-sign { margin: 6px 0 0; font-size: 17px; opacity: .85; }
+.yk-sign::before { content: '— '; }
+/* шар-зеркало: иней тает, проступает пожелание */
+.yk-card--orb { background: none; border: 0; box-shadow: none; padding: 8px; overflow: visible; }
+.yk-card--orb .yk-x { right: 4px; top: 4px; background: rgba(5,12,40,.6); }
+.yk-orb { position: relative; width: min(84vw, 380px, 62vh); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(circle at 34% 30%, #fffdf6, #f1e6c6 42%, #cbb582 78%, #7c6a43); box-shadow: 0 0 60px rgba(232,214,168,.45), inset -14px -18px 40px rgba(60,45,20,.35); }
+.yk-orb-frost { position: absolute; inset: 0; border-radius: 50%; transition: opacity 2.2s ease .2s, transform 2.4s ease .2s;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 30%, rgba(240,246,255,.9) 55%, rgba(255,255,255,.75) 75%, rgba(255,255,255,.55));
+  -webkit-mask: radial-gradient(circle, #000 0 100%); }
+.yk-card--orb.is-melt .yk-orb-frost { opacity: 0; transform: scale(1.25); }
+.yk-oracle { position: relative; margin: 0; padding: 0 15%; color: #2a2414; font-size: clamp(18px, 2.6vh, 24px); line-height: 1.3; font-weight: 600; opacity: 0; transition: opacity 1.6s ease 1.2s; }
+.yk-card--orb.is-melt .yk-oracle { opacity: 1; }
+.yk-card--orb .yk-h { color: var(--yk-gold); margin-top: 14px; }
+
+.yk-toast { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.96); max-width: min(380px, calc(100% - 40px)); box-sizing: border-box; padding: 14px 18px; text-align: center;
+  font-size: 18px; line-height: 1.3; background: rgba(5,12,40,.9); border: 1px solid rgba(209,185,136,.55); border-radius: 18px; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; z-index: 30; }
+.yk-toast.is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.yk-panelnote { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font: 12px system-ui, sans-serif; color: #0a1440; background: #f3dc9c; border-radius: 8px; padding: 2px 8px; z-index: 40; opacity: .9; }
+.yk-off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-size: 26px; text-align: center; padding: 20px; }
+
+.yk:not(.is-wide) .yk-head { top: 50px; padding: 0 16px; }
+.yk:not(.is-wide).is-open .yk-head, .yk:not(.is-wide).is-placing .yk-head { display: none; }
+@media (max-width: 420px) {
+  .yk-tab { font-size: 15px; }
+  .yk-grid { gap: 4px; }
+  .yk-q { font-size: 17px; }
+  .yk-btn--gold { font-size: 17px; }
+  .yk-head { padding: 0 52px; }
+  .yk-tools .yk-btn { font-size: 14px; padding: .28em .7em; }
+  .yk-sealgrid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yk-stage, .yk-head { transition: none; }
+  .yk-orb-frost, .yk-oracle { transition: opacity .4s; }
+}
+.yk.m13-standalone { background: #020516; min-height: 0; }
