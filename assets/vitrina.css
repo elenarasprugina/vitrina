@@ -1317,6 +1317,8 @@ body.m13-locked{overflow:hidden}
 .m13-cal-lk-tree .m13-cal-n::before{background:radial-gradient(circle,rgba(255,150,50,.35),transparent 66%);opacity:.9}
 .m13-cal-tree{display:block;width:114%;max-width:none;height:auto;margin:-15% -7% -12%;filter:drop-shadow(0 0 3px rgba(255,140,40,.45))}
 .m13-cal-lk-tree.is-past .m13-cal-tree,.m13-cal-lk-sun.is-past .m13-cal-n{filter:none}
+.m13-cal-yklink{color:inherit;text-decoration:none;cursor:pointer}.m13-cal-yklink>span:last-child{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.m13-cal-day.m13-cal-yolka{cursor:pointer}
 .m13-cal-legend .m13-cal-tree{width:20px;margin:-3px 0}
 .m13-cal-legend .m13-cal-lk-sun .m13-cal-n{box-shadow:none}
 /* Линия маршрута под числами: сплошная через дни, концы тают. Виды: нить, мягкая полоса, волна, облачко */
@@ -1357,7 +1359,7 @@ body.m13-locked{overflow:hidden}
   border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:12.5px;line-height:1.3;opacity:.92}
 .m13-lg-routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 18px}
 .m13-lg-marks{display:flex;flex-wrap:wrap;gap:8px 22px}
-.m13-cal-legend :is(.m13-lg-r,.m13-lg-marks > span){display:flex;align-items:center;gap:9px;min-width:0}
+.m13-cal-legend :is(.m13-lg-r,.m13-lg-marks > span,.m13-lg-marks > a){display:flex;align-items:center;gap:9px;min-width:0}
 .m13-lg-r > span:last-child{min-width:0;overflow-wrap:anywhere}
 .m13-lg-marks .m13-cal-n{min-width:14px;text-align:center}
 .m13-cal-legend .m13-cal-bars,.m13-cal--cloud .m13-cal-legend .m13-cal-bars{position:relative;left:auto;right:auto;top:auto;width:24px;min-height:12px;height:12px;flex:none}
@@ -1395,10 +1397,10 @@ body.m13-locked{overflow:hidden}
 .m13-star::before,.m13-star::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:1.5px;margin:-.75px 0 0 -17px;
   background:linear-gradient(90deg,transparent,#fff 50%,transparent);border-radius:1px}
 .m13-star::after{transform:rotate(90deg)}
-.m13-star.m13-snow{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:0;box-shadow:none;
+.m13-star.m13-flake{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:0;box-shadow:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg id='a'%3E%3Cpath d='M12 12V1.8M9.2 4.4 12 7.2l2.8-2.8'/%3E%3C/g%3E%3Cuse href='%23a' transform='rotate(60 12 12)'/%3E%3Cuse href='%23a' transform='rotate(120 12 12)'/%3E%3Cuse href='%23a' transform='rotate(180 12 12)'/%3E%3Cuse href='%23a' transform='rotate(240 12 12)'/%3E%3Cuse href='%23a' transform='rotate(300 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='white' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat;
   filter:drop-shadow(0 0 2px var(--m13-star)) drop-shadow(0 0 7px var(--m13-star))}
-.m13-star.m13-snow::before,.m13-star.m13-snow::after{display:none}
+.m13-star.m13-flake::before,.m13-star.m13-flake::after{display:none}
 .m13-spark{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:#fff;box-shadow:0 0 6px 2px var(--m13-star)}
 /* Карточки дня: вспышка и мягкая подсветка до следующего нажатия */
 .m13-grid .m13-thumb.m13-lit{z-index:3;animation:none;
@@ -2505,13 +2507,15 @@ body.m13-locked{overflow:hidden}
   .m13-rv-who,.m13-rv-meta,.m13-example-meta,.m13-tilem-meta,.m13-cal-legend,.m13-cal-hint,.m13-legal-links,.m13-sb-item-top,.m13-sb-item-day,.m13-day,
   .m13-zp-sub,.m13-zp-when,.m13-zp-wd,.m13-zp-legend,.m13-zpw .m13-msg-label,.m13-zpw .m13-hint,.m13-zp-agree,
   .m13-soon-month,
-  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s){font-family:var(--ty-lb-ff)}
+  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s,
+  .yk-brand,.yk-sub,.yk-lbl,.yk-note,.yk-h--small,.yk-count,.yk-name,.yk-sealname){font-family:var(--ty-lb-ff)}
 :is(.m13,.m13-standalone).ty-lb-fw :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-mini-date,.m13-mini-status,.m13-mini-foot,.m13-hero-type,.m13-hero-date,.m13-hero-status,
   .m13-cal-wd,.m13-eyebrow,.m13-meta,.m13-dates-label,.m13-dates-note,.m13-format-note,.m13-item-meta,.m13-item-date,.m13-panel-meta,
   .m13-rv-who,.m13-rv-meta,.m13-example-meta,.m13-tilem-meta,.m13-cal-legend,.m13-cal-hint,.m13-legal-links,.m13-sb-item-top,.m13-sb-item-day,.m13-day,
   .m13-zp-sub,.m13-zp-when,.m13-zp-wd,.m13-zp-legend,.m13-zpw .m13-msg-label,.m13-zpw .m13-hint,.m13-zp-agree,
   .m13-soon-month,
-  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s){font-weight:var(--ty-lb-fw)}
+  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s,
+  .yk-brand,.yk-sub,.yk-lbl,.yk-note,.yk-h--small,.yk-count,.yk-name,.yk-sealname){font-weight:var(--ty-lb-fw)}
 :is(.m13,.m13-standalone).ty-lb-co :is(.m13-kicker,.m13-mini-type,.m13-mini-date,.m13-mini-status,.m13-mini-foot,.m13-hero-type,.m13-hero-date,.m13-hero-status,
   .m13-cal-wd,.m13-eyebrow,.m13-meta,.m13-dates-label,.m13-dates-note,.m13-format-note,.m13-item-meta,.m13-item-date,.m13-panel-meta,
   .m13-rv-who,.m13-rv-meta,.m13-example-meta,.m13-tilem-meta,.m13-cal-legend,.m13-cal-hint,.m13-legal-links,.m13-sb-item-top,.m13-sb-item-day,
@@ -2523,17 +2527,22 @@ body.m13-locked{overflow:hidden}
   .m13-rv-who,.m13-rv-meta,.m13-example-meta,.m13-tilem-meta,.m13-cal-legend,.m13-cal-hint,.m13-legal-links,.m13-sb-item-top,.m13-sb-item-day,.m13-day,
   .m13-zp-sub,.m13-zp-when,.m13-zp-wd,.m13-zp-legend,.m13-zpw .m13-msg-label,.m13-zpw .m13-hint,.m13-zp-agree,
   .m13-soon-month,
-  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s){zoom:calc(var(--ty-lb-fs) * var(--m13-zk,1))}
+  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s,
+  .yk-brand,.yk-sub,.yk-lbl,.yk-note,.yk-h--small,.yk-count,.yk-name,.yk-sealname){zoom:calc(var(--ty-lb-fs) * var(--m13-zk,1))}
 :is(.m13,.m13-standalone).ty-lb-lw :is(.m13-mini-date,.m13-mini-status,.m13-mini-foot,.m13-hero-date,.m13-hero-status,.m13-meta,.m13-dates-note,.m13-format-note,.m13-item-meta,
   .m13-item-date,.m13-panel-meta,.m13-rv-who,.m13-rv-meta,.m13-example-meta,.m13-tilem-meta,.m13-cal-legend,.m13-cal-hint,.m13-sb-item-top,.m13-sb-item-day,
   .m13-zp-sub,.m13-zp-when,.m13-zp-wd,.m13-zp-legend,.m13-zpw .m13-msg-label,.m13-zpw .m13-hint,.m13-zp-agree,
-  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s){letter-spacing:.03em}
-:is(.m13,.m13-standalone).ty-lb-lw :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-hero-type,.m13-eyebrow,.m13-dates-label,.m13-legal-links){letter-spacing:.16em}
+  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s,
+  .yk-sub,.yk-lbl,.yk-note,.yk-count,.yk-name,.yk-sealname){letter-spacing:.03em}
+:is(.m13,.m13-standalone).ty-lb-lw :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-hero-type,.m13-eyebrow,.m13-dates-label,.m13-legal-links,
+  .yk-brand,.yk-h--small){letter-spacing:.16em}
 :is(.m13,.m13-standalone).ty-lb-ln :is(.m13-mini-date,.m13-mini-status,.m13-mini-foot,.m13-hero-date,.m13-hero-status,.m13-meta,.m13-dates-note,.m13-format-note,.m13-item-meta,
   .m13-item-date,.m13-panel-meta,.m13-rv-who,.m13-rv-meta,.m13-example-meta,.m13-tilem-meta,.m13-cal-legend,.m13-cal-hint,.m13-sb-item-top,.m13-sb-item-day,
   .m13-zp-sub,.m13-zp-when,.m13-zp-wd,.m13-zp-legend,.m13-zpw .m13-msg-label,.m13-zpw .m13-hint,.m13-zp-agree,
-  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s){letter-spacing:normal}
-:is(.m13,.m13-standalone).ty-lb-ln :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-hero-type,.m13-eyebrow,.m13-dates-label,.m13-legal-links){letter-spacing:.06em}
+  .m13-kin-l > span:first-child,.m13-kin-rd,.m13-kin-soon,.m13-kinp-s,
+  .yk-sub,.yk-lbl,.yk-note,.yk-count,.yk-name,.yk-sealname){letter-spacing:normal}
+:is(.m13,.m13-standalone).ty-lb-ln :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-hero-type,.m13-eyebrow,.m13-dates-label,.m13-legal-links,
+  .yk-brand,.yk-h--small){letter-spacing:.06em}
 /* Jost и другие простые шрифты на месте Cormorant крупнее на глаз — дни недели в маленьком календаре чуть мельче */
 :is(.m13,.m13-standalone).ty-lb-ff .m13-calmini :is(.m13-cal-wd,.m13-cal-n){letter-spacing:0}
 
@@ -2544,54 +2553,66 @@ body.m13-locked{overflow:hidden}
 /* — Кнопки: «открыть», вкладки, фильтры, «События и архив», стрелки месяцев, кнопки на обороте — */
 :is(.m13,.m13-standalone).ty-bt-ff :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
-  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){font-family:var(--ty-bt-ff)}
+  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
+  .yk-btn,.yk-tab,.yk-link){font-family:var(--ty-bt-ff)}
 :is(.m13,.m13-standalone).ty-bt-fw :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
-  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){font-weight:var(--ty-bt-fw)}
+  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
+  .yk-btn,.yk-tab,.yk-link){font-weight:var(--ty-bt-fw)}
 :is(.m13,.m13-standalone).ty-bt-co :is(.m13-mini-cta,.m13-flip-hint,.m13-chip:not(.is-active),.m13-tab:not(.is-active),.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){color:var(--ty-bt-co)}
 :is(.m13,.m13-standalone).ty-bt-fs :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
-  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){zoom:calc(var(--ty-bt-fs) * var(--m13-zk,1))}
+  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
+  .yk-btn,.yk-tab,.yk-link){zoom:calc(var(--ty-bt-fs) * var(--m13-zk,1))}
 :is(.m13,.m13-standalone).ty-bt-lw :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
-  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){letter-spacing:.06em}
+  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
+  .yk-btn,.yk-tab,.yk-link){letter-spacing:.06em}
 :is(.m13,.m13-standalone).ty-bt-ln :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
-  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){letter-spacing:normal}
+  .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
+  .yk-btn,.yk-tab,.yk-link){letter-spacing:normal}
 
 /* — Заголовки: «Ноябрь 2026», «Как устроены маршруты», названия карточек и маршрутов — */
 :is(.m13,.m13-standalone).ty-tt-ff :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){font-family:var(--ty-tt-ff)}
+  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .yk-title,.yk-h:not(.yk-h--small)){font-family:var(--ty-tt-ff)}
 :is(.m13,.m13-standalone).ty-tt-fw :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){font-weight:var(--ty-tt-fw)}
+  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .yk-title,.yk-h:not(.yk-h--small)){font-weight:var(--ty-tt-fw)}
 :is(.m13,.m13-standalone).ty-tt-co :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
   .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){color:var(--ty-tt-co)}
 :is(.m13,.m13-standalone).ty-tt-fs :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){zoom:calc(var(--ty-tt-fs) * var(--m13-zk,1))}
+  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .yk-title,.yk-h:not(.yk-h--small)){zoom:calc(var(--ty-tt-fs) * var(--m13-zk,1))}
 :is(.m13,.m13-standalone).ty-tt-lw :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){letter-spacing:.05em}
+  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .yk-title,.yk-h:not(.yk-h--small)){letter-spacing:.05em}
 :is(.m13,.m13-standalone).ty-tt-ln :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,
   .m13-zpw h3,.m13-zp-mon strong,
-  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t){letter-spacing:normal}
+  .m13-kin-sec h3,.m13-kin-arch-h,.m13-kinp-t,
+  .yk-title,.yk-h:not(.yk-h--small)){letter-spacing:normal}
 
 /* — Основной текст: описания, тексты дней, отзывы, вступления — */
 :is(.m13,.m13-standalone).ty-tx-ff :is(.m13-intro,.m13-ihead p,.m13-desc,.m13-rich,.m13-cover-sub,.m13-cover-line,.m13-more-text,.m13-rv-text,.m13-sb-intro,.m13-sb-item-sub,.m13-quote,.m13-info,.m13-fact,.m13-item-text,.m13-kask,.m13-tilem-text,
   .m13-zpw .m13-msg,.m13-zp-ask,.m13-zp-wait,
   .m13-soon-note,
   .m13-kw-hint,.m13-kin-note,.m13-kin-sec p:not([class]),.m13-kin-rt,
-  .m13-kin-arch-e){font-family:var(--ty-tx-ff)}
+  .m13-kin-arch-e,
+  .yk-q,.yk-p,.yk-wish,.yk-sign,.yk-placeq,.yk-done){font-family:var(--ty-tx-ff)}
 :is(.m13,.m13-standalone).ty-tx-fw :is(.m13-intro,.m13-ihead p,.m13-desc,.m13-rich,.m13-cover-sub,.m13-cover-line,.m13-more-text,.m13-rv-text,.m13-sb-intro,.m13-sb-item-sub,.m13-quote,.m13-info,.m13-fact,.m13-item-text,.m13-kask,.m13-tilem-text,
   .m13-zpw .m13-msg,.m13-zp-ask,.m13-zp-wait,
   .m13-soon-note,
   .m13-kw-hint,.m13-kin-note,.m13-kin-sec p:not([class]),.m13-kin-rt,
-  .m13-kin-arch-e){font-weight:var(--ty-tx-fw)}
+  .m13-kin-arch-e,
+  .yk-q,.yk-p,.yk-wish,.yk-sign,.yk-placeq,.yk-done){font-weight:var(--ty-tx-fw)}
 :is(.m13,.m13-standalone).ty-tx-co :is(.m13-intro,.m13-ihead p,.m13-desc,.m13-rich,.m13-cover-sub,.m13-cover-line,.m13-more-text,.m13-rv-text,.m13-sb-intro,.m13-sb-item-sub,.m13-quote,.m13-info,.m13-fact,.m13-item-text,.m13-kask,.m13-tilem-text,
   .m13-zpw .m13-msg,.m13-zp-ask,.m13-zp-wait,
   .m13-soon-note,
@@ -2601,17 +2622,20 @@ body.m13-locked{overflow:hidden}
   .m13-zpw .m13-msg,.m13-zp-ask,.m13-zp-wait,
   .m13-soon-note,
   .m13-kw-hint,.m13-kin-note,.m13-kin-sec p:not([class]),.m13-kin-rt,
-  .m13-kin-arch-e){zoom:calc(var(--ty-tx-fs) * var(--m13-zk,1))}
+  .m13-kin-arch-e,
+  .yk-q,.yk-p,.yk-wish,.yk-sign,.yk-placeq,.yk-done){zoom:calc(var(--ty-tx-fs) * var(--m13-zk,1))}
 :is(.m13,.m13-standalone).ty-tx-lw :is(.m13-intro,.m13-ihead p,.m13-desc,.m13-rich,.m13-cover-sub,.m13-cover-line,.m13-more-text,.m13-rv-text,.m13-sb-intro,.m13-sb-item-sub,.m13-quote,.m13-info,.m13-fact,.m13-item-text,.m13-kask,.m13-tilem-text,
   .m13-zpw .m13-msg,.m13-zp-ask,.m13-zp-wait,
   .m13-soon-note,
   .m13-kw-hint,.m13-kin-note,.m13-kin-sec p:not([class]),.m13-kin-rt,
-  .m13-kin-arch-e){letter-spacing:.03em}
+  .m13-kin-arch-e,
+  .yk-q,.yk-p,.yk-wish,.yk-sign,.yk-placeq,.yk-done){letter-spacing:.03em}
 :is(.m13,.m13-standalone).ty-tx-ln :is(.m13-intro,.m13-ihead p,.m13-desc,.m13-rich,.m13-cover-sub,.m13-cover-line,.m13-more-text,.m13-rv-text,.m13-sb-intro,.m13-sb-item-sub,.m13-quote,.m13-info,.m13-fact,.m13-item-text,.m13-kask,.m13-tilem-text,
   .m13-zpw .m13-msg,.m13-zp-ask,.m13-zp-wait,
   .m13-soon-note,
   .m13-kw-hint,.m13-kin-note,.m13-kin-sec p:not([class]),.m13-kin-rt,
-  .m13-kin-arch-e){letter-spacing:normal}
+  .m13-kin-arch-e,
+  .yk-q,.yk-p,.yk-wish,.yk-sign,.yk-placeq,.yk-done){letter-spacing:normal}
 
 /* — Надписи на стекле картинок: «Маршрут · даты», название, «День …» — */
 :is(.m13,.m13-standalone).ty-gs-ff .m13-gl :is(.m13-gl-top,.m13-gl-t,.m13-gl-d,.m13-gl-x,.m13-gl-r:not([style*="font-family"])){font-family:var(--ty-gs-ff)}
@@ -2623,8 +2647,10 @@ body.m13-locked{overflow:hidden}
 
 /* Телефон: карточки узкие — разрядка меньше, простые (широкие) шрифты чуть компактнее */
 @media (max-width:680px){
-  :is(.m13,.m13-standalone).ty-lb-lw :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-hero-type,.m13-eyebrow,.m13-dates-label,.m13-legal-links){letter-spacing:.08em}
-  :is(.m13,.m13-standalone).ty-lb-lw :is(.m13-mini-date,.m13-mini-status,.m13-mini-foot,.m13-hero-date,.m13-hero-status){letter-spacing:0}
+  :is(.m13,.m13-standalone).ty-lb-lw :is(.m13-kicker,.m13-kicker .m13-gt,.m13-mini-type,.m13-hero-type,.m13-eyebrow,.m13-dates-label,.m13-legal-links,
+  .yk-brand,.yk-h--small){letter-spacing:.08em}
+  :is(.m13,.m13-standalone).ty-lb-lw :is(.m13-mini-date,.m13-mini-status,.m13-mini-foot,.m13-hero-date,.m13-hero-status,
+  .yk-sub,.yk-lbl,.yk-note,.yk-count,.yk-name,.yk-sealname){letter-spacing:0}
   :is(.m13,.m13-standalone).ty-lb-wd .m13-grid :is(.m13-mini-type,.m13-mini-date,.m13-mini-status,.m13-mini-foot > :not(.m13-mini-cta)){zoom:calc(var(--ty-lb-fs,1) * .9)}
   :is(.m13,.m13-standalone).ty-bt-wd .m13-grid .m13-mini-cta{zoom:calc(var(--ty-bt-fs,1) * .9)}
 }

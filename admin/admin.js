@@ -167,9 +167,9 @@
     var d = '../data/';
     return Promise.all(['settings', 'routes', 'formats', 'sandbox', 'reflection'].map(function (n) { return getJSON(d + n + '.json'); })
       .concat([getJSON(d + 'events.json').catch(function () { return EVENTS_DEFAULT(); }), getJSON(d + 'journeys.json').catch(function () { return { items: [] }; }),
-        getJSON(d + 'uzory.json').catch(function () { return { title: 'Узоры', items: [] }; }), getJSON(d + 'storm.json').catch(function () { return { items: [] }; })]))
+        getJSON(d + 'uzory.json').catch(function () { return { title: 'Узоры', items: [] }; }), getJSON(d + 'storm.json').catch(function () { return { items: [] }; }), getJSON(d + 'yolka.json').catch(function () { return {}; })]))
       .then(function (r) {
-        var out = { settings: r[0], routes: r[1], formats: r[2], sandbox: r[3], reflection: r[4], events: r[5], journeys: r[6], uzory: r[7], storm: r[8], showcases: {} };
+        var out = { settings: r[0], routes: r[1], formats: r[2], sandbox: r[3], reflection: r[4], events: r[5], journeys: r[6], uzory: r[7], storm: r[8], yolka: r[9], showcases: {} };
         return getJSON(d + 'showcases/index.json').then(function (idx) {
           out.index = idx;
           return Promise.all(idx.showcases.map(function (s) {
@@ -1493,7 +1493,7 @@
   }
 
   /* ---------- Каркас ---------- */
-  var SECTIONS = [['showcases', 'Витрины'], ['home', 'Главная страница'], ['grimoire', 'Гримуар'], ['routes', 'Маршруты'], ['journeys', 'Страницы маршрутов'], ['library', 'Библиотека'], ['events', 'События'], ['sandbox', 'Песочница'], ['reflection', 'Карты-Отражения'], ['uzory', 'Узоры'], ['space', 'Пространство'], ['zapis', 'Запись'], ['psypoint', 'ПсиПоинт'], ['typo', 'Шрифты и надписи'], ['settings', 'Настройки']];
+  var SECTIONS = [['showcases', 'Витрины'], ['home', 'Главная страница'], ['grimoire', 'Гримуар'], ['routes', 'Маршруты'], ['journeys', 'Страницы маршрутов'], ['library', 'Библиотека'], ['events', 'События'], ['sandbox', 'Песочница'], ['reflection', 'Карты-Отражения'], ['uzory', 'Узоры'], ['space', 'Пространство'], ['yolka', 'Ёлка'], ['zapis', 'Запись'], ['psypoint', 'ПсиПоинт'], ['typo', 'Шрифты и надписи'], ['settings', 'Настройки']];
 
   function renderShell() {
     APP.replaceChildren();
@@ -1551,6 +1551,7 @@
     else if (s === 'events') add(m, viewEvents());
     else if (s === 'uzory') add(m, viewUzory());
     else if (s === 'space') add(m, viewSpace());
+    else if (s === 'yolka') add(m, viewYolka());
     else if (s === 'zapis') add(m, viewZapis());
     else if (s === 'psypoint') add(m, viewPsypoint());
     else if (s === 'typo') add(m, viewTypo());
@@ -2529,6 +2530,9 @@
   }
   function pageData(sc, D, kin) {
     var P = { settings: D.settings, routes: D.routes, formats: D.formats, index: D.index, sandbox: D.sandbox, reflection: D.reflection, events: D.events || null, showcases: {} };
+    // Ёлка: календарю месяца — только включена ли и даты (ёлочка у особого дня ведёт на yolka/)
+    var yk = D.yolka || {};
+    if (yk.on) P.yolka = { on: true, from: yk.from || '', to: yk.to || '' };
     if (sc) { P.showcases[sc.id] = sc; P.journeys = dayCards(D.journeys); }
     // Страница кина: «Открыть маршрут» — на какую карточку текущей витрины ведёт маршрут ({ routeId: cardId })
     if (kin) {
@@ -3722,6 +3726,26 @@
       '<style>html,body{margin:0;background:#050916;color:#cfe2ff;font:16px/1.5 system-ui,sans-serif}a{color:#cfe2ff}p{padding:40px 16px;text-align:center}</style>\n' +
       '<script>(function(){var u=' + JSON.stringify(to) + ',q=location.search.slice(1);location.replace(u+(q?(u.indexOf("?")<0?"?":"&")+q:""));})();</script>\n' +
       '</head>\n<body>\n<p><a href="' + escAttr(to) + '">' + escAttr(w.title || 'Глаз бури') + ' →</a></p>\n</body>\n</html>\n';
+  }
+  // Ёлка-флешмоб «Наряжаем ёлку» (docs/yolka.md): yolka/index.html — данные внутри (window.M13_YK), превью ссылки — «Картинка для ссылки» ёлки,
+  // иначе картинка ёлки (16:9), иначе — месяца. Выключена «Показывать на сайте» — страница говорит «скоро».
+  function yolkaPageHTML(P) {
+    var y = P.yolka || {}, st = P.settings || {}, sh = y.share || {}, base = '../';
+    var ms = P.showcases[st.currentShowcase] || P.showcases[Object.keys(P.showcases).sort().pop()] || {};
+    var own = sh.image || (y.poster || {}).wide || '', img = absImg(own || shareOf(ms, P).image, P);
+    var title = String(sh.title || '').trim() || 'Я наряжаю ёлку в 13 MIRRORS', desc = String(sh.text || '').trim() || 'Наряжаем ёлку вместе — повесь свою игрушку ✦';
+    var data = { yolka: y, settings: { typo: st.typo || {} }, sealImg: ((P.reflection || {}).kin || {}).sealImg || {} };
+    return '<!DOCTYPE html>\n<html lang="ru">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">\n' + ICON_LINKS +
+      '<title>' + escAttr((st.siteTitle || '13 MIRRORS') + ' · ' + (String(((y.texts || {}).title) || '').trim() || 'Наряжаем ёлку')) + '</title>\n' +
+      metaTags({ url: siteUrl(P) + 'yolka/', title: title, description: desc, image: img, sized: !!sh.image || !own }, P) + '\n' +
+      '<meta name="theme-color" content="#020516">\n<!-- Ёлка-флешмоб (docs/yolka.md). Страницу пишет публикация из панели (раздел «Ёлка»). -->\n' +
+      '<link rel="stylesheet" href="' + base + 'assets/fonts/cormorant-garamond.css">\n<link rel="stylesheet" href="' + base + 'assets/fonts/marck-script.css">\n' +
+      '<link rel="stylesheet" href="' + base + 'assets/vitrina.css?v=' + ASSET_V + '">\n<link rel="stylesheet" href="' + base + 'assets/yolka.css?v=' + ASSET_V + '">\n' +
+      ((y.poster || {}).wide && !/^data:/.test(y.poster.wide) ? '<link rel="preload" as="image" href="' + escAttr(base + ((y.poster.tall && !/^data:/.test(y.poster.tall)) ? y.poster.tall : y.poster.wide)) + '" media="(max-aspect-ratio:4/5)">\n' : '') +
+      '</head>\n<body class="yk-body">\n<div id="yk" data-base="' + base + '"></div>\n' +
+      '<script>window.M13_YK=' + JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ';</script>\n' +
+      '<script src="' + base + 'assets/vitrina.js?v=' + ASSET_V + '"></script>\n<script src="' + base + 'assets/kin.js?v=' + ASSET_V + '"></script>\n' +
+      '<script src="' + base + 'assets/yolka.js?v=' + ASSET_V + '"></script>\n</body>\n</html>\n';
   }
   // Буря в пространствах «Узоров»: [{ w (волна), uz (id узора), force (в пространстве сейчас не буря — переход с ?buria=1) }]
   function stormSpaces(P) {
@@ -11592,6 +11616,274 @@
   }
   function ppLoad() { PP.err = ''; ppResults(); ppStatus(); }
 
+  /* ================= ЁЛКА-ФЛЕШМОБ «Наряжаем ёлку» (её решения 29–30.11; docs/yolka.md) =================
+     DATA.yolka — как M13_YOLKA_DEFAULT (assets/yolka.js): on, даты (from, star, balls, night, to), video/poster {wide, tall}, marks {wide, tall: {tx, ty, lx, ly, rx, ry}},
+     tiers {roots|trunk|crown: {q}}, toysOff [id], palette, perDay, ballsN, oracles [108], her [{text, sign}], herSign, wishes [{id, text, sign, u, v}],
+     toys (копия с сервера — если сервер не ответит), sound, share {title, text, image}, texts {ключ: надпись}.
+     Страница — assets/yolka.js (yolka/index.html пишет публикация); игрушки и пожелания людей — сервер ёлки рядом с записью (тот же пароль). */
+  var YK = { srv: null, busy: false, err: '', fmt: 'wide', pt: 'tx', den: '' };
+  var YK_TEXTS = [
+    ['Шапка', [['brand', 'Строчка над названием'], ['title', 'Название'], ['subBefore', 'Под названием — до начала ({from} — дата)'], ['subLive', 'Под названием — пока наряжаем'],
+      ['subNight', 'Под названием — с ночи 31.12'], ['subArchive', 'Под названием — в архиве ({year} — год)'], ['back', 'Ссылка на витрину'], ['share', 'Кнопка «Поделиться»'], ['where', 'Кнопка «Где мои?»']]],
+    ['Коробка с игрушками', [['open', 'Кнопка на телефоне'], ['colors', '«Цвет»'], ['pattern', '«Узор»'], ['turn', '«Повернуть калейдоскоп»'], ['initial', '«Инициал»'],
+      ['seal', '«Знак»'], ['sealFind', '«узнать свой кин»'], ['sealNote', 'Под датой рождения', 1], ['hang', 'Кнопка «Повесить на ветку»'], ['left', 'Сколько ещё можно ({n})'],
+      ['leftNone', 'Если на сегодня всё', 1], ['place', '«Нажми на ветку…» ({tier} — ярус)'], ['placeHere', '«Повесить здесь»'], ['hung', 'Когда повесил(а)'], ['hungNote', 'Под этим', 1]]],
+    ['Звезда и пожелания', [['tabStar', 'Вкладка «Звезда»'], ['starQ', 'Подсказка у звезды', 1], ['starBefore', 'Пока звезда не загорелась ({star} — дата)', 1], ['starGo', 'Кнопка «Отправить к звезде»'],
+      ['starDone', 'Когда желание долетело'], ['starSecret', 'Строка «осталось между тобой и звездой»', 1], ['wishAll', 'Ссылка «Повесить для всех»'], ['wishAllQ', 'Над полем пожелания для всех'],
+      ['wishSend', 'Кнопка «Повесить для всех»'], ['wishDone', 'Когда отправлено'], ['wishDoneNote', 'Под этим (честно: когда она вешает)', 1]]],
+    ['Шары, мандарины, игрушки', [['ballBefore', 'Шар до даты ({balls} — дата)'], ['ballToday', 'Над пожеланием шара'], ['ballOther', 'Если сегодня шар уже открыт', 1],
+      ['herMark', 'Над её пожеланием'], ['mandarin', 'Над пожеланием человека'], ['toyBy', 'Над чужой игрушкой'], ['toyMine', 'Над своей игрушкой'], ['saveImg', '«Сохранить картинку моей ёлки»'],
+      ['many', 'Если больше трёх в день', 1], ['err', 'Если нет связи', 1], ['closed', 'Если ёлка уже не принимает', 1]]]
+  ];
+  function ykRoot() {
+    var y = DATA.yolka = DATA.yolka && typeof DATA.yolka === 'object' ? DATA.yolka : {}, D = window.M13_YOLKA_DEFAULT || {};
+    ['from', 'star', 'balls', 'night', 'to', 'herSign', 'sound'].forEach(function (k) { if (y[k] == null) y[k] = D[k] || ''; });
+    if (y.on == null) y.on = false;
+    if (y.perDay == null) y.perDay = D.perDay || 3;
+    if (y.ballsN == null) y.ballsN = D.ballsN || 13;
+    y.video = y.video || { wide: '', tall: '' }; y.poster = y.poster || { wide: '', tall: '' };
+    y.marks = y.marks || clone(D.marks || {}); y.marks.wide = y.marks.wide || clone((D.marks || {}).wide || {}); y.marks.tall = y.marks.tall || clone((D.marks || {}).tall || {});
+    y.tiers = y.tiers || clone(D.tiers || {}); ['roots', 'trunk', 'crown'].forEach(function (t) { y.tiers[t] = y.tiers[t] || clone((D.tiers || {})[t] || { q: '' }); });
+    if (!(y.palette || []).length) y.palette = clone(D.palette || []);
+    if (!(y.oracles || []).length) y.oracles = clone(D.oracles || []);
+    if (!y.her) y.her = clone(D.her || []);
+    y.toysOff = y.toysOff || []; y.wishes = y.wishes || []; y.toys = y.toys || [];
+    y.share = y.share || clone(D.share || {}); y.texts = y.texts || {};
+    return y;
+  }
+  window.M13_YK_DRAFT = function () { return { yolka: ykRoot(), settings: DATA.settings, sealImg: ((DATA.reflection || {}).kin || {}).sealImg || {} }; };
+  function ykPreview(phone) {
+    var pv = document.getElementById('a-preview'), q = '?draft=1' + (YK.den ? '&den=' + YK.den : '');
+    var fr = el('iframe', { class: phone ? 'a-phone-screen' : 'a-home-frame', title: 'Ёлка', src: '../yolka/' + q });
+    if (phone) fr.style.width = '390px';
+    var bar = el('div', { class: 'a-pbar' }, [
+      el('button', { type: 'button', class: 'a-pclose', text: '← В панель', onclick: closePreview }),
+      el('button', { type: 'button', class: 'a-preplay', text: '↻ Ещё раз', onclick: function () { ykPreview(phone); } }),
+      el('button', { type: 'button', class: 'a-pphone', text: phone ? '🖥 Как на компьютере' : '📱 Как на телефоне', onclick: function () { ykPreview(!phone); } })]);
+    pv.classList.toggle('is-phone', phone);
+    pv.replaceChildren(phone ? el('div', { class: 'a-phone' }, [el('div', { class: 'a-phone-body' }, fr)]) : fr, bar);
+    pv.classList.add('is-open'); document.body.style.overflow = 'hidden';
+  }
+  // Место для мандарина: ствол или крона, подальше от других мандаринов
+  function ykSpot(y) {
+    var used = (y.wishes || []).concat((y.her || []).filter(function (w) { return w.u != null; })), best = null, bd = -1, i;
+    for (i = 0; i < 40; i++) {
+      var v = 0.18 + Math.random() * 0.62, u = (Math.random() * 2 - 1) * 0.72, d = 9;
+      used.forEach(function (w) { var dd = Math.hypot(((+w.u || 0) - u) * 0.5, (+w.v || 0) - v); if (dd < d) d = dd; });
+      if (d > bd) { bd = d; best = { u: +u.toFixed(3), v: +v.toFixed(3) }; }
+    }
+    return best;
+  }
+  // Сервер ёлки — тот же, что у записи, и тот же пароль (ZP.pass)
+  function ykLoad() {
+    if (!ZP.pass) return;
+    YK.busy = true; YK.err = ''; ykDrawSrv();
+    zpCall('yolka_get').then(function (d) { YK.busy = false; ykTake(d); ykDrawSrv(); })
+      .catch(function (e) { YK.busy = false; YK.err = e.message; ykDrawSrv(); });
+  }
+  function ykTake(d, snap) {
+    YK.srv = d;
+    if (!snap) return;
+    // копия игрушек в черновик — если сервер когда-то не ответит, ёлка покажет их (после «Опубликовать»)
+    var y = ykRoot(), list = (d.toys || []).filter(function (t) { return !t.hidden; }).map(function (t) { return { id: t.id, t: t.t, tier: t.tier, u: t.u, v: t.v, p: t.p, c1: t.c1, c2: t.c2, ini: t.ini, seal: t.seal, at: t.at }; });
+    if (JSON.stringify(list) !== JSON.stringify(y.toys || [])) { y.toys = list; changed(); }
+  }
+  function ykMod(w, status) {
+    var y = ykRoot();
+    busy(status === 'ok' ? 'Вешаем мандарин…' : 'Сохраняем…');
+    zpCall('yolka_mod', { id: w.id, status: status }).then(function (d) {
+      busy(null);
+      var id = 'w' + w.id;
+      y.wishes = (y.wishes || []).filter(function (x) { return x.id !== id; });
+      if (status === 'ok') { var s = ykSpot(y); y.wishes.push({ id: id, text: w.text, sign: w.sign || '', u: s.u, v: s.v }); }
+      changed(); ykTake(d, true); ykDrawSrv(); ykDrawWishes();
+      toast(status === 'ok' ? 'Мандарин в черновике. На ёлке появится после «Опубликовать».' : status === 'no' ? 'Не вешаем.' : 'Вернули в ожидание.');
+    }).catch(function (e) { busy(null); toast(e.message, true); });
+  }
+  var ykSrvBox = null, ykWishBox = null;
+  function ykDrawSrv() {
+    var box = ykSrvBox; if (!box) return;
+    box.replaceChildren();
+    var y = ykRoot();
+    if (!ZP.pass) {
+      var inp = el('input', { class: 'a-input', type: 'password', autocomplete: 'current-password', placeholder: 'Пароль записи' });
+      function go() { var v = inp.value.trim(); if (v.length < 10) { toast('Пароль записи — не короче 10 знаков.', true); return; } ZP.pass = v; try { sessionStorage.setItem(ZP_KEY, v); } catch (e) {} ykLoad(); }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+      add(box, [el('p', { class: 'a-hint', text: 'Пожелания людей и игрушки хранит сервер ёлки — он рядом с записью (zapis.13mirrors.ru), пароль тот же, что у «Записи».' }),
+        el('div', { class: 'a-pp-row' }, [inp, el('button', { type: 'button', class: 'a-btn a-btn--dark', text: 'Войти', onclick: go })])]);
+      return;
+    }
+    if (YK.busy) { add(box, el('div', { class: 'a-pp-wait' }, [el('div', { class: 'a-spinner' }), el('span', { text: 'Загружаем с сервера ёлки…' })])); return; }
+    if (YK.err) add(box, el('div', { class: 'a-note' }, [YK.err + ' ', el('button', { type: 'button', class: 'a-btn a-btn--small', text: 'Ещё раз', onclick: ykLoad })]));
+    if (!YK.srv) { add(box, el('button', { type: 'button', class: 'a-btn a-btn--dark', text: 'Забрать пожелания с сервера', onclick: ykLoad })); return; }
+    var S = YK.srv, ws = S.wishes || [], fresh = ws.filter(function (w) { return w.status === 'new'; }), done = ws.filter(function (w) { return w.status !== 'new'; });
+    var set = S.settings || {};
+    add(box, [
+      el('div', { class: 'a-pp-row' }, [el('button', { type: 'button', class: 'a-btn', text: 'Обновить', onclick: ykLoad }),
+        el('span', { class: 'a-hint', text: 'Игрушек на ёлке: ' + (S.toys || []).filter(function (t) { return !t.hidden; }).length + ' (сегодня ' + (S.toysToday || 0) + ') · сервер: ' + (S.open ? 'принимает' : 'закрыт') }) ]),
+      el('div', { class: 'a-yk-h', text: 'Ждут вас: ' + fresh.length }),
+      fresh.length ? el('div', { class: 'a-pp-list' }, fresh.map(function (w) {
+        return el('div', { class: 'a-pp-item a-yk-wish' }, [
+          el('span', { class: 'a-yk-wtext' }, [w.text, w.sign ? el('small', { text: ' — ' + w.sign }) : null]),
+          el('span', { class: 'a-pp-date', text: String(w.at || '').slice(8, 10) + '.' + String(w.at || '').slice(5, 7) + ' ' + String(w.at || '').slice(11, 16) }),
+          el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--dark', text: '✓ Повесить', onclick: function () { ykMod(w, 'ok'); } }),
+          el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: '✕ Нет', onclick: function () { ykMod(w, 'no'); } })]);
+      })) : el('p', { class: 'a-empty', text: 'Новых пожеланий нет.' }),
+      done.length ? el('details', {}, [el('summary', { class: 'a-hint', style: 'cursor:pointer', text: 'Уже решено: ' + done.length }),
+        el('div', { class: 'a-pp-list' }, done.map(function (w) {
+          return el('div', { class: 'a-pp-item a-yk-wish' }, [el('span', { class: 'a-yk-wtext' }, [w.text, w.sign ? el('small', { text: ' — ' + w.sign }) : null]),
+            el('span', { class: 'a-tag' + (w.status === 'ok' ? ' a-tag--pub' : ''), text: w.status === 'ok' ? 'повешено' : 'не вешаем' }),
+            el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: w.status === 'ok' ? 'Снять' : 'Всё-таки повесить', onclick: function () { ykMod(w, w.status === 'ok' ? 'no' : 'ok'); } })]);
+        }))]) : null,
+      el('div', { class: 'a-yk-h', text: 'Сервер ёлки' }),
+      el('p', { class: 'a-hint', text: 'Сейчас на сервере: ' + (set.open ? 'принимает игрушки и пожелания' : 'закрыт') + (set.until ? ', до ' + set.until.split('-').reverse().join('.') + ' включительно' : '') + ', в день с телефона — ' + (set.perDay || 3) + '.' }),
+      el('button', { type: 'button', class: 'a-btn', text: 'Сохранить на сервере: ' + (y.on ? 'принимать до ' + (y.to || '—') + ', по ' + (y.perDay || 3) + ' в день' : 'закрыть ёлку'), onclick: function () {
+        busy('Сохраняем на сервере ёлки…');
+        zpCall('yolka_save', { settings: { open: !!y.on, until: y.to || '', perDay: +y.perDay || 3 } }).then(function (d) { busy(null); ykTake(d); ykDrawSrv(); toast('Сервер ёлки: сохранено.'); })
+          .catch(function (e) { busy(null); toast(e.message, true); });
+      } }),
+      el('p', { class: 'a-hint', text: 'Даты и «Показывать на сайте» сайт берёт из черновика после «Опубликовать», а сервер — только по этой кнопке (чтобы после 3 января ёлка перестала принимать игрушки, даже если сайт не обновлён).' })
+    ]);
+  }
+  function ykDrawWishes() {
+    var box = ykWishBox; if (!box) return;
+    var y = ykRoot();
+    box.replaceChildren();
+    add(box, y.wishes.length ? y.wishes.map(function (w, i) {
+      return el('div', { class: 'a-pp-item a-yk-wish' }, [el('span', { class: 'a-yk-wtext' }, [w.text, w.sign ? el('small', { text: ' — ' + w.sign }) : null]),
+        el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: 'Убрать с ёлки', onclick: function () {
+          y.wishes.splice(i, 1); changed(); ykDrawWishes();
+          if (ZP.pass && /^w\d+$/.test(w.id || '')) zpCall('yolka_mod', { id: +w.id.slice(1), status: 'no' }).then(function (d) { ykTake(d); ykDrawSrv(); }).catch(function () {});
+        } })]);
+    }) : el('p', { class: 'a-empty', text: 'Пока ни одного — они появятся, когда вы нажмёте «✓ Повесить» выше.' }));
+  }
+  // Разметка ёлки на картинке: макушка и два нижних края (как камни спирали)
+  function ykMarks(y, fmt) {
+    var src = y.poster[fmt], m = y.marks[fmt], wrap = el('div', { class: 'a-yk-marks' });
+    if (!src) return el('p', { class: 'a-hint', text: 'Загрузите «Первый кадр» — на нём отмечается, где ёлка (макушка и два нижних края). Без него ёлка нарисуется кодом.' });
+    var stage = el('div', { class: 'a-yk-mstage' }), im = el('img', { src: imgSrc(src), alt: '', draggable: 'false' }), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'a-yk-tri');
+    var poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); svg.appendChild(poly);
+    var NAMES = [['t', 'Макушка'], ['l', 'Левый нижний край'], ['r', 'Правый нижний край']], dots = {};
+    function draw() {
+      poly.setAttribute('points', [m.tx * 100 + ',' + m.ty * 100, m.lx * 100 + ',' + m.ly * 100, m.rx * 100 + ',' + m.ry * 100].join(' '));
+      NAMES.forEach(function (n) { var d = dots[n[0]]; d.style.left = m[n[0] + 'x'] * 100 + '%'; d.style.top = m[n[0] + 'y'] * 100 + '%'; d.classList.toggle('is-on', YK.pt === n[0]); });
+    }
+    function setAt(e, k) {
+      var r = stage.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), yy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+      m[k + 'x'] = +x.toFixed(4); m[k + 'y'] = +yy.toFixed(4); changed(); draw();
+    }
+    NAMES.forEach(function (n) {
+      var d = el('span', { class: 'a-yk-dot', title: n[1], text: n[0] === 't' ? '★' : n[0] === 'l' ? 'Л' : 'П' });
+      d.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation(); YK.pt = n[0]; draw(); d.setPointerCapture(e.pointerId);
+        function mv(ev) { setAt(ev, n[0]); }
+        function up() { d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up); }
+        d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+      });
+      dots[n[0]] = d;
+    });
+    stage.addEventListener('click', function (e) { setAt(e, YK.pt); var order = ['t', 'l', 'r']; YK.pt = order[(order.indexOf(YK.pt) + 1) % 3]; draw(); btns(); });
+    add(stage, [im, svg, dots.t, dots.l, dots.r]);
+    var bb = el('div', { class: 'a-pp-row' });
+    function btns() { bb.replaceChildren(); NAMES.forEach(function (n) { add(bb, el('button', { type: 'button', class: 'a-btn a-btn--small' + (YK.pt === n[0] ? ' a-btn--dark' : ''), text: n[1], onclick: function () { YK.pt = n[0]; draw(); btns(); } })); }); }
+    btns(); draw();
+    return add(wrap, [el('p', { class: 'a-hint', text: 'Нажмите на картинку там, где у ёлки макушка, потом левый и правый нижние края (или перетащите точки). Игрушки висят внутри треугольника: верхняя треть — крона, средняя — ствол, нижняя — корни.' }), bb, stage]);
+  }
+  function viewYolka() {
+    var y = ykRoot(), TX0 = (window.M13YK && window.M13YK.TX) || {}, TOYS0 = (window.M13YK && window.M13YK.TOYS) || [];
+    ykSrvBox = el('div', { class: 'a-yk-srv' }); ykWishBox = el('div', { class: 'a-pp-list' });
+    ykDrawSrv(); ykDrawWishes();
+    if (ZP.pass && !YK.srv && !YK.busy) setTimeout(ykLoad, 0);
+    var dates = [['from', 'Начинаем наряжать'], ['star', 'Загорается звезда (можно загадать)'], ['balls', 'Оттаивают шары-гадания'], ['night', 'Ёлка горит вся (новогодняя ночь)'], ['to', 'Последний день (потом — архив)']];
+    var denSel = { v: YK.den };
+    // Игрушки по ярусам: галочка — есть в коробке
+    function toyGrid(tier) {
+      return el('div', { class: 'a-yk-toys' }, TOYS0.filter(function (t) { return t.tier === tier; }).map(function (t, i) {
+        var c = el('canvas', { width: 88, height: 88, style: 'width:44px;height:44px' }), x = c.getContext('2d'); x.scale(2, 2);
+        try { window.M13YK.drawToy(x, t.id, 22, 22, 17, 1000 + i * 977, y.palette[(i * 3) % y.palette.length] || '#1636b8', y.palette[(i * 3 + 1) % y.palette.length] || '#e8d6a8'); } catch (e) {}
+        var cb = el('input', { type: 'checkbox', checked: y.toysOff.indexOf(t.id) < 0 });
+        cb.addEventListener('change', function () { var k = y.toysOff.indexOf(t.id); if (cb.checked && k >= 0) y.toysOff.splice(k, 1); if (!cb.checked && k < 0) y.toysOff.push(t.id); changed(); });
+        return el('label', { class: 'a-yk-toy' }, [cb, c, el('span', { text: t.name })]);
+      }));
+    }
+    var palBox = el('div', { class: 'a-yk-pal' });
+    function drawPal() {
+      palBox.replaceChildren();
+      y.palette.forEach(function (col, i) {
+        var c = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(col) ? col : '#1636b8' });
+        c.addEventListener('input', function () { y.palette[i] = c.value.toLowerCase(); changed(); });
+        add(palBox, el('span', { class: 'a-yk-sw' }, [c, el('button', { type: 'button', class: 'a-gh-btn', text: '✕', title: 'Убрать цвет', onclick: function () { if (y.palette.length <= 2) { toast('Нужно хотя бы два цвета.', true); return; } y.palette.splice(i, 1); changed(); drawPal(); } })]));
+      });
+      add(palBox, el('button', { type: 'button', class: 'a-btn a-btn--small', text: '+ цвет', onclick: function () { y.palette.push('#ffffff'); changed(); drawPal(); } }));
+    }
+    drawPal();
+    var orTxt = el('textarea', { class: 'a-input', rows: 12 }); orTxt.value = y.oracles.join('\n');
+    var orCnt = el('span', { class: 'a-hint' });
+    function orCount() { var n = y.oracles.filter(function (s) { return String(s).trim(); }).length; orCnt.textContent = 'Пожеланий: ' + n + (n < 108 ? ' (было 108)' : ''); }
+    orTxt.addEventListener('input', function () { y.oracles = orTxt.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); orCount(); changed(); });
+    orCount();
+    var herBox = el('div', {});
+    function drawHer() {
+      herBox.replaceChildren();
+      y.her.forEach(function (w, i) {
+        add(herBox, el('div', { class: 'a-card a-yk-her' }, [textIn(w, 'text', 'Пожелание ' + (i + 1), { multi: true, rows: 2 }), textIn(w, 'sign', 'Подпись', { ph: y.herSign || 'как ниже' }),
+          el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: 'Убрать', onclick: function () { y.her.splice(i, 1); changed(); drawHer(); } })]));
+      });
+      add(herBox, el('button', { type: 'button', class: 'a-btn a-btn--small', text: '+ ваше пожелание', onclick: function () { y.her.push({ text: '', sign: '' }); changed(); drawHer(); } }));
+    }
+    drawHer();
+    function snd(k) { return el('button', { type: 'button', class: 'a-btn a-btn--small', text: '▶ ' + ({ glass: 'стекло', crystal: 'хрусталь', bell: 'колокольчик' })[k], onclick: function () { if (window.M13YK) { window.M13YK.chime(k, 0); window.M13YK.chime(k, 0.22, 1.335); } } }); }
+    return [
+      el('div', {}, [el('h1', { class: 'a-h1', text: 'Ёлка' }),
+        el('p', { class: 'a-lead', text: '«13 MIRRORS · Наряжаем ёлку» — флешмоб: люди вешают игрушки (их видят все), загадывают желание звезде, оставляют пожелания мандаринами (после вашей проверки), открывают гадания в шарах-зеркалах. Страница — 13mirrors.ru/vitrina/yolka/.' })]),
+      block('На сайте', [
+        switchIn(y, 'on', 'Показывать на сайте', { hint: 'Включено — страница ёлки открыта, а ёлочка 31.12 в календаре месяца ведёт на неё. Изменения появятся после «Опубликовать».' }),
+        el('div', { class: 'a-row3' }, dates.map(function (d) { return textIn(y, d[0], d[1], { type: 'date' }); })),
+        el('p', { class: 'a-hint', text: 'До первого дня — «Ёлку начнём наряжать …», игрушек вешать нельзя. После последнего — архив: ёлка со всеми игрушками и мандаринами, читать и гадать можно, вешать нельзя.' }),
+        rangeIn(y, 'perDay', 'Игрушек в день с одного телефона', { min: 1, max: 10, def: 3 }),
+        el('div', { class: 'a-row3' }, [textIn(denSel, 'v', 'Посмотреть как будто сегодня', { type: 'date', onInput: function (v) { YK.den = v; }, hint: 'Пусто — сегодня. Можно посмотреть ёлку «до начала», «звезда загорелась», «архив».' })]),
+        el('div', { class: 'a-pp-row' }, [
+          el('button', { type: 'button', class: 'a-btn a-btn--dark', text: 'Посмотреть', onclick: function () { ykPreview(false); } }),
+          el('button', { type: 'button', class: 'a-btn', text: '📱 Как на телефоне', onclick: function () { ykPreview(true); } })]),
+        el('p', { class: 'a-hint', text: 'В просмотре игрушки и пожелания никуда не уходят — только проверка.' })
+      ]),
+      block('Ёлка: видео и первый кадр', [
+        el('p', { class: 'a-hint', text: 'Условия к видео: камера неподвижна; ёлка без игрушек (их кладёт сайт, чтобы нажимались); петля 6–10 секунд; до 8 МБ. Два варианта: 16:9 (компьютер) и 9:16 (телефон). «Первый кадр» — картинкой: он виден, пока видео грузится, и у тех, кто выключил движение. Ничего нет — ёлка рисуется кодом.' }),
+        el('p', { class: 'a-hint', text: 'Подсказка для генератора: «Blue lapis-lazuli fir tree with thin gold veins and frost on branches, no ornaments, centered, alone. Night, near-black surroundings, soft spotlight from above illuminating the tree, gentle falling snow, static camera, seamless loop.»' }),
+        el('div', { class: 'a-row' }, [mediaIn(y.video, 'wide', 'Видео 16:9 (компьютер)', { kind: 'video', maxMB: 8 }), mediaIn(y.video, 'tall', 'Видео 9:16 (телефон)', { kind: 'video', maxMB: 8 })]),
+        el('div', { class: 'a-row' }, [imageIn(y.poster, 'wide', 'Первый кадр 16:9', { max: 1920, size: { w: 1920, h: 1080 }, onChange: function () { renderMain(); } }),
+          imageIn(y.poster, 'tall', 'Первый кадр 9:16', { max: 1920, size: { w: 1080, h: 1920 }, onChange: function () { renderMain(); } })]),
+        el('div', { class: 'a-sub', text: 'Где ёлка на кадре 16:9' }), ykMarks(y, 'wide'),
+        el('div', { class: 'a-sub', text: 'Где ёлка на кадре 9:16' }), ykMarks(y, 'tall')
+      ], { open: false }),
+      block('Пожелания людей (мандарины)', [ykSrvBox, el('div', { class: 'a-yk-h', text: 'На ёлке (в черновике)' }), ykWishBox,
+        el('p', { class: 'a-hint', text: 'Каждый вечер в 21:00 по Москве: «Забрать / Обновить» → у каждого ✓ или ✕ → «Опубликовать». Так написано людям после отправки.' })]),
+      block('Ваши пожелания (первые мандарины)', [herBox, textIn(y, 'herSign', 'Подпись под вашими пожеланиями', { ph: 'Елена · 13 MIRRORS' }),
+        el('p', { class: 'a-hint', text: 'Ваши мандарины висят в кроне, светятся и отмечены золотым листиком со звёздочкой ✦.' })], { open: false }),
+      block('Шары-зеркала (гадания)', [rangeIn(y, 'ballsN', 'Сколько шаров на ёлке', { min: 0, max: 30, def: 13 }),
+        el('label', { class: 'a-field' }, [el('span', { class: 'a-label', text: 'Пожелания — каждое с новой строки' }), orTxt, orCnt]),
+        el('div', { class: 'a-pp-row' }, [el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: 'Вернуть 108 пожеланий по умолчанию', onclick: function () {
+          if (!window.confirm('Заменить список пожеланий на 108 исходных?')) return;
+          y.oracles = clone((window.M13YK || {}).ORACLES || []); orTxt.value = y.oracles.join('\n'); orCount(); changed(); } })]),
+        el('p', { class: 'a-hint', text: 'Человек нажимает шар — иней тает, проступает случайное пожелание. На сегодня оно запоминается (на телефоне), завтра — новое, виденные не повторяются. В архиве шары продолжают гадать.' })], { open: false }),
+      block('Игрушки и цвета', [
+        el('div', { class: 'a-sub', text: 'Корни — ' + ((y.tiers.roots || {}).q || '') }), textIn(y.tiers.roots, 'q', 'Подсказка яруса «Корни»'), toyGrid('roots'),
+        el('div', { class: 'a-sub', text: 'Ствол' }), textIn(y.tiers.trunk, 'q', 'Подсказка яруса «Ствол»'), toyGrid('trunk'),
+        el('div', { class: 'a-sub', text: 'Крона' }), textIn(y.tiers.crown, 'q', 'Подсказка яруса «Крона»'), toyGrid('crown'),
+        el('div', { class: 'a-sub', text: 'Цвета для игрушек' }), palBox,
+        el('p', { class: 'a-hint', text: 'Снятая галочка — игрушки нет в коробке (уже повешенные остаются). Узор у каждой — свой калейдоскоп; человек выбирает два цвета и поворачивает калейдоскоп.' })], { open: false }),
+      block('Звон', [selectIn(y, 'sound', 'Звон при нажатии', [['glass', 'Стекло'], ['crystal', 'Хрусталь'], ['bell', 'Колокольчик'], ['off', 'Без звука']]),
+        el('div', { class: 'a-pp-row' }, [snd('glass'), snd('crystal'), snd('bell')]),
+        el('p', { class: 'a-hint', text: 'Звон рисуется кодом (без файлов), только когда человек что-то нажал; на странице есть кнопка «без звука».' })], { open: false }),
+      block('Поделиться', [textIn(y.share, 'title', 'Заголовок ссылки', { ph: 'Я наряжаю ёлку в 13 MIRRORS' }), textIn(y.share, 'text', 'Текст ссылки', { ph: 'Наряжаем ёлку вместе — повесь свою игрушку ✦' }),
+        imageIn(y.share, 'image', 'Картинка для ссылки', { size: { w: 1200, h: 630 }, crop: true, hint: 'Пусто — «Первый кадр 16:9». На сайт уходит JPG.' })], { open: false }),
+      block('Надписи', YK_TEXTS.map(function (g) {
+        return [el('div', { class: 'a-sub', text: g[0] })].concat(g[1].map(function (f) { return textIn(y.texts, f[0], f[1], { ph: TX0[f[0]] || '', multi: !!f[2], rows: 2 }); }));
+      }).concat([el('p', { class: 'a-hint', text: 'Пусто — надпись по умолчанию (видна серым). Шрифты и размеры — в «Шрифты и надписи».' })]), { open: false })
+    ];
+  }
+
   function viewPsypoint() {
     PP.box = el('div', { class: 'a-pp' });
     ppDraw();
@@ -12477,7 +12769,7 @@
   function canPhone() { return window.innerWidth >= 600; }
   function previewData(showcaseId) {
     return { settings: DATA.settings, routes: DATA.routes, formats: DATA.formats, sandbox: DATA.sandbox, reflection: DATA.reflection, events: DATA.events,
-      journeys: DATA.journeys, index: DATA.index, showcase: DATA.showcases[showcaseId] };
+      journeys: DATA.journeys, index: DATA.index, showcase: DATA.showcases[showcaseId], yolka: DATA.yolka && DATA.yolka.on ? { on: true, from: DATA.yolka.from, to: DATA.yolka.to } : null };
   }
   // Окно-«телефон»: пишем в пустой iframe страницу с тем же рендерером и ждём, пока он загрузится.
   // Вызывать, когда iframe уже вставлен в страницу.
@@ -13119,7 +13411,7 @@
   }
 
   /* ---------- Данные ↔ файлы ---------- */
-  var DATA_FILES = ['settings', 'routes', 'formats', 'sandbox', 'reflection', 'events', 'journeys', 'uzory', 'storm'];
+  var DATA_FILES = ['settings', 'routes', 'formats', 'sandbox', 'reflection', 'events', 'journeys', 'uzory', 'storm', 'yolka'];
   function jsonText(o, ref) {
     return JSON.stringify(o, ref ? function (k, v) { return typeof v === 'string' && ref.has(v) ? ref.get(v) : v; } : null, 2) + '\n';
   }
@@ -13799,6 +14091,7 @@
     if (P.settings) fix(P.settings, 'share');
     Object.keys(P.showcases || {}).forEach(function (id) { fix(P.showcases[id], 'share'); });
     if (P.soonLook) fix(P.soonLook, 'share');
+    if (P.yolka) fix(P.yolka, 'share');
     return Promise.all(jobs);
   }
   function publishedIds(D) { return Object.keys(D.showcases).filter(function (id) { return D.showcases[id].status === 'published'; }).sort(); }
@@ -13904,6 +14197,8 @@
     });
     // «Глаз бури» — адрес маршрута ведёт в пространство «Узоров» (выключена «Показывать на сайте» — на его месте снова заглушка)
     stormSpaces(P).forEach(function (x) { files['routes/' + x.w.id + '/index.html'] = { text: stormPageHTML(x.w, P, x.uz, x.force) }; });
+    // Ёлка-флешмоб (docs/yolka.md): своя страница yolka/ с данными внутри — при каждой публикации
+    files['yolka/index.html'] = { text: yolkaPageHTML(P) };
     // Заглушки маршрутов без страницы по дням (её «делаем» 26.10)
     routeSoonIds(P).forEach(function (r) { var p = 'routes/' + r.id + '/index.html'; if (!files[p]) files[p] = { text: routeSoonPageHTML(r, P) }; });
     Object.keys(P.showcases).forEach(function (id) {
