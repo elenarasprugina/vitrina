@@ -4763,13 +4763,15 @@
     ifBefore: 'Если до полудня — кин 28 февраля', ifAfter: 'Если после полудня — кин 1 марта',
     archOn: 'Ваша печать — одна из граней архетипа 13 MIRRORS «{архетип}».',
     archOff: 'Ваша печать — одна из граней архетипа 13 MIRRORS, который ещё раскрывается.',
-    archNote: 'Кин — ваш день в календаре Цолькин. Архетип больше кина и больше печати: он вырастает из печати, а его личное звучание раскрывается в Карте-Отражении.',
+    archNote: 'Кин — ваш день в календаре Цолькин: печать и тон.\nОн — ключ к вашему архетипу 13 MIRRORS.\nЛичное звучание архетипа раскрывается в Карте-Отражении.',
     more: 'Подробнее о вашем кине →',
     eyebrow: 'Карта-Отражение', title: 'Узнать свой кин', intro: '',
+    // ответ наверху страницы (её решение 30.11): дата рождения → ваш кин → название, печать и тон → ближайший галактический день рождения
+    born: 'Дата рождения — {дата}', yourKin: 'Ваш кин — Kin {кин}',
     toneH: 'Ваш тон', toneT: 'Тон {номер тона} — {тон}. В каждой 13‑дневной волне ваш день — {номер тона}-й.',
-    birthH: 'Галактический день рождения', birthT: 'Ваш кин возвращается раз в 260 дней. Ближайший галактический день рождения — {дата}.',
+    birthH: 'Галактический день рождения', birthT: 'Ближайший галактический день рождения — {дата}, {через}.',
     birthToday: 'Сегодня ваш галактический день рождения!',
-    routeH: 'Ваша печать в маршрутах 13 MIRRORS', routeT: '«{маршрут}» · {даты}', routeD: 'Ваша печать — день {день}, {дата}',
+    routeH: 'Ближайший маршрут с вашей печатью', routeT: '«{маршрут}» · {даты}', routeD: 'Ваша печать — {дата}, {день}-й день',
     routeSoon: 'Информация о маршруте скоро появится.', routeOpen: 'Открыть маршрут', routeAsk: 'Узнать подробнее',
     routeMsg: 'Здравствуйте! Хочу узнать о маршруте «{маршрут}» ({даты}).',
     // колесо даты (assets/kinwheel.js)
@@ -4788,6 +4790,7 @@
     wSealHere: 'Ваша печать придёт в этой же волне {дата}: Kin {кин}, {имя} — {день}-й день.',
     wSealToday: 'Сегодня — день вашей печати: Kin {кин}, {имя}.',
     // механизм после «Открыть» на странице (assets/kinmech.js, 21.10): шестерёнки и Цолькин в объёме
+    mHead: 'Ваш кин в круге 260 дней',
     mHint: 'Крутите любую шестерёнку пальцем: каждый зубец — один день. По бублику идёт огонёк — это день на шестерёнках.',
     mToday: 'Сегодня', mMine: 'Мой кин',
     mFormH: 'Форма', mKnot: 'Бублик', mCoil: 'Волна — виток', mTower: 'Башня',
@@ -4843,7 +4846,11 @@
     return c.join(';');
   }
   function kinCfg() { return (S.D.reflection || {}).kin || {}; }
-  function kinT(k) { var v = kinCfg()[k]; return v != null && String(v).trim() !== '' ? String(v) : KIN_T[k]; }
+  // Пусто — текст по умолчанию; одна точка или тире («•», «.», «-», «—») — строку не показывать (её «•» в полях 30.11)
+  function kinT(k) { var v = kinCfg()[k]; if (v == null || String(v).trim() === '') return KIN_T[k]; v = String(v); return /^[\s•·.\-–—]+$/.test(v) ? '' : v; }
+  // Материал колеса-сейфа и шестерёнок: у месяца свой (showcase.kinLook.mat, её решение 30.11), иначе общий — reflection.kin.wheel.mat
+  var KIN_MATS = { bronze: 1, gold: 1, silver: 1, glass: 1 };
+  function kinMat() { var sc = S.D.showcase || S.D.kinMonth, m = sc && sc.kinLook && sc.kinLook.mat; return KIN_MATS[m] ? m : (kinCfg().wheel || {}).mat; }
   function kinFill(t, ctx) { return String(t || '').replace(/\{([^{}]{1,30})\}/g, function (all, n) { n = n.trim().toLowerCase(); return ctx[n] != null ? ctx[n] : all; }); }
   // kin.js (расчёт) и kinwheel.js (колесо) — по требованию, только где есть блок кина
   function needKin(done) {
@@ -4907,7 +4914,7 @@
     var a = (kinCfg().arch || {})[I.sealN], name = a && String(a.name || '').trim();
     return '<div class="m13-kin-arch">' + (name
       ? '<p class="m13-kin-arch-h">' + txt(kinFill(kinT('archOn'), { 'архетип': name })) + '</p>' + (a.essence ? '<p class="m13-kin-arch-e">' + txt(a.essence) + '</p>' : '')
-      : '<p class="m13-kin-arch-h">' + txt(kinT('archOff')) + '</p>') +
+      : kinT('archOff') ? '<p class="m13-kin-arch-h">' + txt(kinT('archOff')) + '</p>' : '') +
       (kinT('archNote') ? '<p class="m13-kin-arch-n">' + txt(kinT('archNote')) + '</p>' : '') + '</div>';
   }
   // Маршруты-волны, где встретится печать: ближайшие n раз с сегодняшнего дня. Волна — 13 кинов от тона 1 (29 февраля пропускается);
@@ -4932,25 +4939,45 @@
     if (cs) { var c = cs.filter(function (x) { return x && x.visible !== false && x.back && x.back.routeId === r.id; })[0]; return c ? c.id : ''; }
     return (S.D.kinCards || {})[r.id] || '';
   }
-  function kinPageHTML(I, date) {
+  // дата не рвётся между строками: «26 июля 1987», «9–21 декабря 2026» — пробелы неразрывные
+  function kinNb(x) { return String(x).replace(/ /g, '\u00a0'); }
+  function kinIn(n) {
+    var w = n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'дня' : 'дней';
+    return 'через ' + n + ' ' + w;
+  }
+  // Ответ наверху страницы (её решение 30.11): слева — дата рождения, «Ваш кин — Kin N», название, печать и тон, ближайший галактический день рождения;
+  // справа — архетип печати (если отмечен) и пояснение ровными строками (каждая строка поля — своей строкой), «← Изменить дату»
+  function kinAnsHTML(I, date) {
     var K = window.M13KIN, t = kinIso(today()), next = '', i, d;
     for (i = 0; i < 261; i++) { d = kinAdd(t, i); if (K.kinOf(d) === I.kin) { next = d; break; } }
-    var ctx = { 'тон': I.tone, 'номер тона': String(I.toneN) };
-    var h = '<section class="m13-kin-sec"><h3>' + txt(kinT('toneH')) + '</h3><p>' + txt(kinFill(kinT('toneT'), ctx)) + '</p></section>';
-    if (next) h += '<section class="m13-kin-sec"><h3>' + txt(kinT('birthH')) + '</h3><p>' + txt(next === t ? kinT('birthToday') : kinFill(kinT('birthT'), { 'дата': kinDay(next) })) + '</p></section>';
-    var ws = kinWaves(I.sealN, 2);
-    if (ws.length) h += '<section class="m13-kin-sec"><h3>' + txt(kinT('routeH')) + '</h3>' + ws.map(function (w) {
-      var c = { 'маршрут': w.title, 'даты': kinRange(w.from, w.to), 'день': String(w.day), 'дата': kinDay(w.date) }, cid = kinCardOf(w.route);
-      // название и даты — первой строкой, день печати — второй; «Показать на Цолькине» и кнопка — в одну строку (её правка 19.10)
+    var a = (kinCfg().arch || {})[I.sealN], name = a && String(a.name || '').trim(), r = '';
+    if (name) r += '<p class="m13-kin-arch-h">' + txt(kinFill(kinT('archOn'), { 'архетип': name })) + '</p>' + (a.essence ? '<p class="m13-kin-arch-e">' + txt(a.essence) + '</p>' : '');
+    else if (kinT('archOff')) r += '<p class="m13-kin-arch-h">' + txt(kinT('archOff')) + '</p>';
+    String(kinT('archNote') || '').split('\n').forEach(function (x) { if (x.trim()) r += '<p class="m13-kin-arch-n">' + esc(x.trim()) + '</p>'; });
+    r += '<button type="button" class="m13-kin-link" data-m13-kin-again>' + txt(kinT('wAgain')) + '</button>';
+    var bd = next ? (next === t ? kinT('birthToday') : kinFill(kinT('birthT'), { 'дата': kinNb(kinDay(next)), 'через': kinNb(kinIn(Math.round((parseDate(next) - parseDate(t)) / 864e5))) })) : '';
+    return '<div class="m13-km-panel m13-kin-ans"><div class="m13-kin-ans-l"><div class="m13-kin-ans-g">' + sealHTML(I) + toneSVG(I.toneN) + '</div><div class="m13-kin-ans-t">' +
+      (date && kinT('born') ? '<span class="m13-kin-born">' + txt(kinFill(kinT('born'), { 'дата': kinNb(kinDay(date)) })) + '</span>' : '') +
+      (kinT('yourKin') ? '<span class="m13-kin-yk">' + txt(kinFill(kinT('yourKin'), { 'кин': String(I.kin) })) + '</span>' : '') +
+      '<strong class="m13-kin-nm">' + txt(I.kinName) + '</strong>' +
+      '<span class="m13-kin-pt"><span>Печать — ' + txt(I.seal) + '&nbsp;·</span> <span>Тон ' + I.toneN + ' — ' + txt(I.tone) + '</span></span>' +
+      (bd ? '<span class="m13-kin-bd">' + txt(bd) + '</span>' : '') + '</div></div>' +
+      '<div class="m13-kin-ans-r">' + r + '</div></div>';
+  }
+  // Ближайший маршрут с вашей печатью (её решение 30.11: один, не два): название и даты, день печати, «Открыть маршрут» или «Узнать подробнее»
+  function kinRouteHTML(I) {
+    var ws = kinWaves(I.sealN, 1);
+    if (!ws.length || !kinT('routeH')) return '';
+    return '<section class="m13-km-panel m13-kin-rsec"><h3 class="m13-kin-mh">' + txt(kinT('routeH')) + '</h3>' + ws.map(function (w) {
+      var c = { 'маршрут': w.title, 'даты': kinNb(kinRange(w.from, w.to)), 'день': String(w.day), 'дата': kinNb(kinDay(w.date)) }, cid = kinCardOf(w.route);
       return '<div class="m13-kin-route"><p class="m13-kin-rt">' + txt(kinFill(kinT('routeT'), c)) + '</p>' +
         (kinT('routeD') ? '<p class="m13-kin-rd">' + txt(kinFill(kinT('routeD'), c)) + '</p>' : '') +
-        (cid ? '' : '<p class="m13-kin-soon">' + txt(kinT('routeSoon')) + '</p>') + '<div class="m13-kin-racts">' +
+        (cid || !kinT('routeSoon') ? '' : '<p class="m13-kin-soon">' + txt(kinT('routeSoon')) + '</p>') + '<div class="m13-kin-racts">' +
         '<button type="button" class="m13-kin-link" data-m13-kin-show="' + w.kin + '" data-m13-kin-date="' + w.date + '">' + txt(kinT('wShow')) + '</button>' + (cid
         ? '<button type="button" class="m13-action" data-m13-kin-card="' + esc(cid) + '">' + txt(kinT('routeOpen')) + '</button>'
         : '<button type="button" class="m13-action"' +
           act({ kind: 'contact', label: kinT('routeAsk'), message: kinFill(kinT('routeMsg'), c) }, { card: w.title, action: kinT('routeAsk') }) + '>' + txt(kinT('routeAsk')) + '</button>') + '</div></div>';
     }).join('') + '</section>';
-    return h;
   }
   // Колесо даты (её решение 19.10 — «делаем»): кольца год / месяц / день → «Открыть» → Цолькин; ниже — «Ввести дату цифрами» (прежнее поле).
   // На обороте карточки (её решение 19.10, вечер: без прокрутки в карточке) — маленькое «тихо живое» колесо, нажатие — страница кина на весь экран.
@@ -4984,7 +5011,8 @@
     if (mode === 'page' && pf === 'lora') ensureFont('Lora');
     if (mode === 'page' && { lora: 1, sans: 1 }[pf]) pb += ' m13-kin--f-' + pf;
     return '<div class="m13-kin m13-kin--' + mode + pb + (lk && lk.pan ? ' m13-kin--own' : '') + '" data-m13-kin="' + mode + '"' + (css ? ' style="' + esc(css) + '"' : '') + '>' +
-      '<div class="m13-kw"></div>' + (mode === 'page' && kinMechOn() ? '<div class="m13-km" hidden></div>' : '') +
+      '<div class="m13-kw"></div>' + (mode === 'page' ? '<div class="m13-kin-top m13-km" aria-live="polite" hidden></div>' : '') +
+      (mode === 'page' && kinMechOn() ? (kinT('mHead') ? '<h3 class="m13-kin-mh" hidden>' + txt(kinT('mHead')) + '</h3>' : '') + '<div class="m13-km" hidden></div>' : '') +
       '<div class="m13-kin-links"><button type="button" class="m13-kin-link m13-kin-again" hidden>' + txt(kinT('wAgain')) + '</button>' +
       '<button type="button" class="m13-kin-link m13-kin-typed">' + txt(kinT('wTyped')) + '</button></div>' +
       '<label class="m13-kin-l" hidden><span>' + txt(kinT('label')) + '</span><span class="m13-kin-row">' +
@@ -5002,35 +5030,44 @@
     scope.querySelectorAll('[data-m13-kin-wheel]').forEach(function (b) {
       needKin(function () {
         var w = kinCfg().wheel || {};
-        window.M13KINW.mount(b, { mini: true, mat: w.mat, T: kinT, look: kinLook(), mv: kinMini().mv, noText: !b.hasAttribute('data-text'),
+        window.M13KINW.mount(b, { mini: true, mat: kinMat(), T: kinT, look: kinLook(), mv: kinMini().mv, noText: !b.hasAttribute('data-text'),
           idle: function () { return !!S.root.querySelector('.m13-internal.is-open,#m13-tile.is-open'); } });
       });
     });
     scope.querySelectorAll('[data-m13-kin]').forEach(function (box) {
       var mode = box.getAttribute('data-m13-kin'), inp = box.querySelector('.m13-kin-in'), out = box.querySelector('.m13-kin-out'),
         lab = box.querySelector('.m13-kin-l'), tBtn = box.querySelector('.m13-kin-typed'), again = box.querySelector('.m13-kin-again'),
-        st = { date: '', noon: '', shown: '' }, wheel = null, mech = null, kwEl = box.querySelector('.m13-kw'), kmEl = box.querySelector('.m13-km'), mechT = 0;
+        st = { date: '', noon: '', shown: '' }, wheel = null, mech = null, kwEl = box.querySelector('.m13-kw'), kmEl = box.querySelector('.m13-km:not(.m13-kin-top):not(.m13-kin-out)'), mechT = 0,
+        top = box.querySelector('.m13-kin-top'), mhEl = box.querySelector('.m13-kin-mh'), links = box.querySelector('.m13-kin-links'), noteEl = box.querySelector('.m13-kin-note');
+      // материал и подложка шестерёнок — как у колеса-сейфа (материал месяца — kinMat), если она не выбрала для механизма своё (reflection.kin.mech.mat / .bg);
+      // ответ наверху — той же подложкой и рамкой, что панели шестерёнок (её просьба 30.11: «полупрозрачной, как карта с шестерёнками»)
+      function mechLook() {
+        var mc = kinCfg().mech || {}, wm = kinMat() || 'bronze', pg = (kinCfg().page || {}).bg || 'deep';
+        return { mm: { bronze: 1, gold: 1, silver: 1, glass: 1 }[mc.mat] ? mc.mat : wm, mb: { night: 1, deep: 1, glass: 1, none: 1 }[mc.bg] ? mc.bg : pg };
+      }
+      if (top) { var ml0 = mechLook(), kmc = ' m13-km m13-km--mat-' + ml0.mm + ' m13-km--bg-' + ml0.mb; top.className = 'm13-kin-top' + kmc; out.className = 'm13-kin-out' + kmc; }
       // Механизм (21.10, docs/tzolkin-gears.md): после «Открыть» сейф уходит, на его месте шестерёнки и Цолькин в объёме
       function mechShow(kins, quiet) {
         clearTimeout(mechT);
         needMech(function () {
-          // материал и подложка — как у колеса-сейфа, если она не выбрала для механизма своё (reflection.kin.mech.mat / .bg)
-          var mc = kinCfg().mech || {}, wm = (kinCfg().wheel || {}).mat || 'bronze', pg = (kinCfg().page || {}).bg || 'deep',
-            mm = { bronze: 1, gold: 1, silver: 1, glass: 1 }[mc.mat] ? mc.mat : wm, mb = { night: 1, deep: 1, glass: 1, none: 1 }[mc.bg] ? mc.bg : pg;
-          if (!mech) kmEl.className = 'm13-km m13-km--mat-' + mm + ' m13-km--bg-' + mb;
-          if (!mech) mech = window.M13KINM.mount(kmEl, { T: kinT, today: kinIso(today()), cfg: mc, mat: mm,
+          var mc = kinCfg().mech || {}, ml = mechLook(), mm = ml.mm;
+          if (!mech) kmEl.className = 'm13-km m13-km--mat-' + mm + ' m13-km--bg-' + ml.mb;
+          // на странице шестерёнки сразу стоят на ближайшем дне вашего кина, а карточка под ними не повторяет ответ (её решение 30.11)
+          if (!mech) mech = window.M13KINM.mount(kmEl, { T: kinT, today: kinIso(today()), cfg: mc, mat: mm, atMine: !!top, slim: !!top,
             waveTitle: function (from, t) { var r = ((S.D.routes || {}).routes || []).filter(function (x) { return x && (x.dates || {}).from === from; })[0]; return r ? r.title : t; } });
           kwEl.classList.add('is-going');
           mechT = setTimeout(function () {
             kwEl.hidden = true; kwEl.classList.remove('is-going'); box.classList.add('is-mech');
+            if (mhEl) mhEl.hidden = false;
             mech.show(kins, quiet);
-            if (!quiet) kmEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (!quiet) (top && !top.hidden ? top : kmEl).scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, quiet ? 0 : 1300);
         });
       }
       function mechHide() {
         clearTimeout(mechT);
         if (mech) mech.hide();
+        if (mhEl) mhEl.hidden = true;
         if (kwEl) { kwEl.hidden = false; kwEl.classList.remove('is-going'); }
         box.classList.remove('is-mech');
       }
@@ -5048,6 +5085,7 @@
       });
       again.addEventListener('click', function () {
         st.date = ''; st.noon = ''; st.shown = ''; out.innerHTML = ''; again.hidden = true;
+        if (top) { top.innerHTML = ''; top.hidden = true; box.classList.remove('is-ans'); links.hidden = false; lab.hidden = true; tBtn.textContent = kinT('wTyped'); if (noteEl) noteEl.hidden = false; }
         mechHide();
         if (wheel) wheel.reset();
         box.querySelector('.m13-kw').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -5060,7 +5098,7 @@
       function draw() {
         needKin(function () {
           var K = window.M13KIN;
-          if (!st.date) { out.innerHTML = '<p class="m13-kin-bad">' + txt(kinT('bad')) + '</p>'; return; }
+          if (!st.date) { out.innerHTML = '<p class="m13-kin-bad">' + txt(kinT('bad')) + '</p>'; if (top) { top.innerHTML = ''; top.hidden = true; } return; }
           var h = '', I = null, two = null;
           if (/-02-29$/.test(st.date)) {
             h += '<div class="m13-kin-hunab"><p>' + txt(kinT('hunab')) + '</p><div class="m13-kin-noon">' + [['b', 'noonBefore'], ['a', 'noonAfter'], ['?', 'noonBoth']].map(function (x) {
@@ -5069,13 +5107,20 @@
             if (st.noon === 'b') I = ib; else if (st.noon === 'a') I = ia; else if (st.noon === '?') two = [ib, ia];
           } else I = K.info(K.kinOf(st.date));
           if (two) h += kinSigHTML(two[0], kinT('ifBefore')) + kinSigHTML(two[1], kinT('ifAfter'));
+          else if (I && top) h += kinAnsHTML(I, st.date);
           else if (I) h += kinSigHTML(I);
-          if (I && mode === 'page') h += kinPageHTML(I, st.date);
+          // страница: ответ — наверху, над шестерёнками; ниже них — ближайший маршрут и «Заказать»; поле даты и ссылки прячутся до «← Изменить дату»
+          if (top) {
+            if (h && !I) h += '<div class="m13-kin-links"><button type="button" class="m13-kin-link" data-m13-kin-again>' + txt(kinT('wAgain')) + '</button></div>';
+            top.innerHTML = h; top.hidden = !h; box.classList.toggle('is-ans', !!h); h = I ? kinRouteHTML(I) : '';
+            links.hidden = true; lab.hidden = true; if (noteEl) noteEl.hidden = true;
+          }
           if ((I || two) && mode === 'card') h += '<button type="button" class="m13-action m13-kin-more">' + txt(kinT('more')) + '</button>';
           var oa = (S.D.reflection || {}).orderAction;
           if ((I || two) && mode === 'page' && oa && oa.show !== false && oa.label) h += '<div class="m13-examples-cta"><button type="button" class="m13-action m13-action--primary"' +
             act(oa, { card: (S.D.reflection || {}).eyebrow || 'Карта-Отражение', action: oa.label, tplKey: 'offer' }) + '>' + txt(oa.label) + '</button></div>';
           out.innerHTML = h;
+          var zones = top ? [top, out] : [out];
           // колесо: кин известен — точки перелетают в Цолькин (звон — один раз на дату); 29 февраля без ответа — ждём «до/после полудня»
           var kins = two ? [two[0].kin, two[1].kin] : I ? [I.kin] : [];
           if (wheel) {
@@ -5083,7 +5128,10 @@
             else if (!kins.length) { if (kmEl) mechHide(); wheel.wait(kinT('wHunab')); }
           }
           st.shown = kins.join(); st.quiet = false;
-          out.querySelectorAll('[data-noon]').forEach(function (b) { b.addEventListener('click', function () { st.noon = b.getAttribute('data-noon'); draw(); }); });
+          zones.forEach(function (z) {
+            z.querySelectorAll('[data-noon]').forEach(function (b) { b.addEventListener('click', function () { st.noon = b.getAttribute('data-noon'); draw(); }); });
+            z.querySelectorAll('[data-m13-kin-again]').forEach(function (b) { b.addEventListener('click', function () { again.click(); }); });
+          });
           var mb = out.querySelector('.m13-kin-more');
           if (mb) mb.addEventListener('click', function () { S.kinPre = { date: st.date, noon: st.noon }; openInternal('kin'); });
           out.querySelectorAll('[data-m13-kin-card]').forEach(function (b) { b.addEventListener('click', function () { kinGoCard(b.getAttribute('data-m13-kin-card')); }); });
@@ -5102,7 +5150,7 @@
       needKin(function () {
         var w = kinCfg().wheel || {};
         wheel = window.M13KINW.mount(box.querySelector('.m13-kw'), {
-          mat: w.mat, clk: w.clk, opn: w.opn, lay: w.lay, portals: w.portals !== false, laySwitch: w.laySwitch !== false,
+          mat: kinMat(), clk: w.clk, opn: w.opn, lay: w.lay, portals: w.portals !== false, laySwitch: w.laySwitch !== false,
           T: kinT, look: kinLook(),
           onOpen: function (iso) { st.date = iso; st.noon = ''; st.shown = ''; draw(); },
           waveTitle: function (from, t) { var r = ((S.D.routes || {}).routes || []).filter(function (x) { return x && (x.dates || {}).from === from; })[0]; return r ? r.title : t; }
