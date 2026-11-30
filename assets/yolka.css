@@ -3,7 +3,7 @@ html, body.yk-body { margin: 0; height: 100%; background: #020516; overflow: hid
 body.yk-body { color: #e8d6a8; font-family: 'Cormorant Garamond', Georgia, serif; -webkit-tap-highlight-color: transparent; }
 .yk [hidden] { display: none !important; }
 .yk { position: fixed; inset: 0; overflow: hidden; --yk-gold: #e8d6a8; --yk-ink: #0a1440; }
-.yk-stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition: right .45s ease, bottom .45s ease; }
+.yk-stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; transition: right .45s ease, bottom .45s ease; }
 .yk-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .yk-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 /* луч сверху — кодом, цвет по печати дня; ложится на видео светом (screen) */
