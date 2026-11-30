@@ -11619,7 +11619,8 @@
   /* ================= ЁЛКА-ФЛЕШМОБ «Наряжаем ёлку» (её решения 29–30.11; docs/yolka.md) =================
      DATA.yolka — как M13_YOLKA_DEFAULT (assets/yolka.js): on, даты (from, star, balls, night, to), video/poster {wide, tall}, marks {wide, tall: {tx, ty, lx, ly, rx, ry}},
      tiers {roots|trunk|crown: {q}}, toysOff [id], palette, perDay, ballsN, oracles [108], her [{text, sign}], herSign, wishes [{id, text, sign, u, v}],
-     toys (копия с сервера — если сервер не ответит), sound, share {title, text, image}, texts {ключ: надпись}.
+     toys (копия с сервера — если сервер не ответит), sound, snow (few|mid|many), ray {colors [красный, белый, синий, жёлтый], power, weak, width},
+     share {title, text, image}, texts {ключ: надпись}.
      Страница — assets/yolka.js (yolka/index.html пишет публикация); игрушки и пожелания людей — сервер ёлки рядом с записью (тот же пароль). */
   var YK = { srv: null, busy: false, err: '', fmt: 'wide', pt: 'tx', den: '' };
   var YK_TEXTS = [
@@ -11633,7 +11634,8 @@
       ['wishSend', 'Кнопка «Повесить для всех»'], ['wishDone', 'Когда отправлено'], ['wishDoneNote', 'Под этим (честно: когда она вешает)', 1]]],
     ['Шары, мандарины, игрушки', [['ballBefore', 'Шар до даты ({balls} — дата)'], ['ballToday', 'Над пожеланием шара'], ['ballOther', 'Если сегодня шар уже открыт', 1],
       ['herMark', 'Над её пожеланием'], ['mandarin', 'Над пожеланием человека'], ['toyBy', 'Над чужой игрушкой'], ['toyMine', 'Над своей игрушкой'], ['saveImg', '«Сохранить картинку моей ёлки»'],
-      ['many', 'Если больше трёх в день', 1], ['err', 'Если нет связи', 1], ['closed', 'Если ёлка уже не принимает', 1]]]
+      ['many', 'Если больше трёх в день', 1], ['err', 'Если нет связи', 1], ['closed', 'Если ёлка уже не принимает', 1]]],
+    ['Луч сверху', [['rayDay', 'Подпись к лучу ({seal} — печать дня)'], ['rayKin', 'Ссылка «узнать свой кин»']]]
   ];
   function ykRoot() {
     var y = DATA.yolka = DATA.yolka && typeof DATA.yolka === 'object' ? DATA.yolka : {}, D = window.M13_YOLKA_DEFAULT || {};
@@ -11645,6 +11647,8 @@
     y.marks = y.marks || clone(D.marks || {}); y.marks.wide = y.marks.wide || clone((D.marks || {}).wide || {}); y.marks.tall = y.marks.tall || clone((D.marks || {}).tall || {});
     y.tiers = y.tiers || clone(D.tiers || {}); ['roots', 'trunk', 'crown'].forEach(function (t) { y.tiers[t] = y.tiers[t] || clone((D.tiers || {})[t] || { q: '' }); });
     if (!(y.palette || []).length) y.palette = clone(D.palette || []);
+    if (!y.snow) y.snow = D.snow || 'mid';
+    y.ray = y.ray || clone(D.ray || {}); if (!(y.ray.colors || []).length) y.ray.colors = clone((D.ray || {}).colors || []);
     if (!(y.oracles || []).length) y.oracles = clone(D.oracles || []);
     if (!y.her) y.her = clone(D.her || []);
     y.toysOff = y.toysOff || []; y.wishes = y.wishes || []; y.toys = y.toys || [];
@@ -11833,6 +11837,10 @@
       add(herBox, el('button', { type: 'button', class: 'a-btn a-btn--small', text: '+ ваше пожелание', onclick: function () { y.her.push({ text: '', sign: '' }); changed(); drawHer(); } }));
     }
     drawHer();
+    // Луч: какая печать сегодня (по Москве) и какие печати у каждого цвета
+    var KN = window.M13KIN, kd = null, colNames = ['Красные', 'Белые', 'Синие', 'Жёлтые'];
+    try { var tdy = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), kk = KN && KN.kinOf(tdy); kd = kk ? KN.info(kk) : null; } catch (e) {}
+    function sealsOf(c) { return KN ? KN.SEALS.filter(function (s, i) { return i % 4 === c; }).map(function (s) { return s[0]; }).join(', ') : ''; }
     function snd(k) { return el('button', { type: 'button', class: 'a-btn a-btn--small', text: '▶ ' + ({ glass: 'стекло', crystal: 'хрусталь', bell: 'колокольчик' })[k], onclick: function () { if (window.M13YK) { window.M13YK.chime(k, 0); window.M13YK.chime(k, 0.22, 1.335); } } }); }
     return [
       el('div', {}, [el('h1', { class: 'a-h1', text: 'Ёлка' }),
@@ -11856,6 +11864,18 @@
           imageIn(y.poster, 'tall', 'Первый кадр 9:16', { max: 1920, size: { w: 1080, h: 1920 }, onChange: function () { renderMain(); } })]),
         el('div', { class: 'a-sub', text: 'Где ёлка на кадре 16:9' }), ykMarks(y, 'wide'),
         el('div', { class: 'a-sub', text: 'Где ёлка на кадре 9:16' }), ykMarks(y, 'tall')
+      ], { open: false }),
+      block('Снег и луч сверху', [
+        selectIn(y, 'snow', 'Снег поверх видео', [['few', 'Мало'], ['mid', 'Средне'], ['many', 'Много']], { def: 'mid', hint: 'Снег рисует сайт: хлопья разной величины, крупные — ближе. В самом видео снег оставляем как есть.' }),
+        el('div', { class: 'a-sub', text: 'Луч сверху — цвет по печати дня' }),
+        el('p', { class: 'a-hint', text: (kd ? 'Сегодня (по Москве) — ' + kd.seal + ': луч ' + ['красного', 'белого', 'синего', 'жёлтого'][kd.color] + ' дня. ' : '') +
+          'Каждый день луч берёт цвет печати дня. Коснуться или навести на луч — подпись «Сегодня …» и ссылка «узнать свой кин». Кин дня считается на телефоне человека — ничего не уходит.' }),
+        el('div', { class: 'a-row' }, [0, 1].map(function (c) { return colorIn(y.ray.colors, c, colNames[c] + ' дни (' + sealsOf(c) + ')'); })),
+        el('div', { class: 'a-row' }, [2, 3].map(function (c) { return colorIn(y.ray.colors, c, colNames[c] + ' дни (' + sealsOf(c) + ')'); })),
+        rangeIn(y.ray, 'power', 'Яркость луча', { min: 0, max: 200, step: 5, def: 100, unit: '%', hint: 'Полная — с дня звезды; в новогоднюю ночь луч сам чуть ярче и мерцает. 0 — луча нет.' }),
+        rangeIn(y.ray, 'weak', 'До звезды луч еле заметен — сколько от полной яркости', { min: 0, max: 100, step: 5, def: 25, unit: '%' }),
+        rangeIn(y.ray, 'width', 'Ширина луча', { min: 50, max: 200, step: 5, def: 100, unit: '%' }),
+        el('p', { class: 'a-hint', text: 'Проверить другой день: «На сайте» → «Посмотреть как будто сегодня».' })
       ], { open: false }),
       block('Пожелания людей (мандарины)', [ykSrvBox, el('div', { class: 'a-yk-h', text: 'На ёлке (в черновике)' }), ykWishBox,
         el('p', { class: 'a-hint', text: 'Каждый вечер в 21:00 по Москве: «Забрать / Обновить» → у каждого ✓ или ✕ → «Опубликовать». Так написано людям после отправки.' })]),
