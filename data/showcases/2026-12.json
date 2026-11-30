@@ -1,0 +1,1045 @@
+{
+  "id": "2026-12",
+  "title": "Декабрь 2026",
+  "period": {
+    "from": "2026-12-01",
+    "to": "2026-12-31"
+  },
+  "status": "published",
+  "basedOn": "2026-11",
+  "background": {
+    "color": "#0d0a07",
+    "contrast": 115,
+    "sat": 100,
+    "bright": 90,
+    "image": "media/e884eacb46f97f7d45a7.webp",
+    "imageTall": "media/3c6ec323c8f1c7eac793.webp",
+    "dim": 0,
+    "blur": 0
+  },
+  "share": {
+    "title": "Декабрь • 2026",
+    "description": "Маршруты «Жёлтый Человек», «Красный Змей» и «Белое Зеркало», встречи и продукты декабря. Нажмите на карточку, чтобы узнать подробности.",
+    "image": "media/4ec338af318f8167fa2d.jpg"
+  },
+  "cards": [
+    {
+      "id": "bridge",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "Маршрут",
+        "title": "Жёлтый Человек",
+        "subtitle": {
+          "value": "26.11–08.12",
+          "show": true
+        },
+        "status": {
+          "value": "Вход открыт",
+          "show": true
+        },
+        "foot": {
+          "value": "3 формата",
+          "show": true
+        },
+        "phase": {
+          "on": true,
+          "from": "2026-11-26",
+          "to": "2026-12-08",
+          "before": {
+            "value": "скоро",
+            "show": true
+          },
+          "during": {
+            "value": "идёт сейчас",
+            "show": true
+          },
+          "after": {
+            "value": "завершён",
+            "show": true
+          },
+          "glow": true,
+          "statusAuto": true,
+          "statusBefore": {
+            "value": "Вход открыт",
+            "show": true
+          },
+          "statusDuring": {
+            "value": "Маршрут идёт · можно наблюдать",
+            "show": true
+          },
+          "statusAfter": {
+            "value": "Маршрут завершён",
+            "show": true
+          },
+          "snow": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {
+            "mode": "",
+            "open": "book",
+            "from": "left",
+            "speed": "slow",
+            "pause": 0.5,
+            "shadow": "deep",
+            "mat": "color",
+            "glass": 35,
+            "blur": 8,
+            "rim": "gold",
+            "feel": "soft"
+          },
+          "rim": "inherit"
+        },
+        "dayShow": false,
+        "dayBg": ""
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "yellow-human",
+        "blocks": [
+          {
+            "id": "b-45o0w",
+            "kind": "desc",
+            "visible": true,
+            "text": "13 дней о свободе выбора — о том, где решения действительно ваши, а где за вас говорят привычка, страх или чужие ожидания.\n\nКаждый день открывает новый Kin, новый вопрос и новую точку наблюдения за собой. \n\nЗа дорогой постепенно собирается ваш собственный Калейдоскоп отражений — из состояний, встреч и прожитых дней. На 13-й день весь маршрут складывается в один узор.\n\nЗдесь не нужно становиться мудрее, чем вы есть. \nЗадача — услышать собственный голос и опереться на него."
+          },
+          {
+            "id": "b-3t8x5",
+            "kind": "day",
+            "visible": true
+          },
+          {
+            "id": "b-n9g1a",
+            "kind": "formats",
+            "visible": true,
+            "formats": [
+              {
+                "formatId": "observe",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "",
+                  "show": true
+                },
+                "action": {
+                  "kind": "link",
+                  "label": "Подробнее",
+                  "url": "https://13mirrors.ru/vitrina/routes/yellow-human/"
+                }
+              },
+              {
+                "formatId": "journey",
+                "visible": true,
+                "availability": "closed",
+                "price": {
+                  "value": "7 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Написать",
+                  "message": "Привет! Хочу на маршрут \"Жёлтый Человек\", формат \"Путешествие\"."
+                }
+              },
+              {
+                "formatId": "immersion",
+                "visible": true,
+                "availability": "closed",
+                "price": {
+                  "value": "18 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Написать",
+                  "message": "Привет! Хочу на маршрут \"Жёлтый Человек\", формат \"Погружение\"."
+                }
+              }
+            ],
+            "closed": "dim"
+          },
+          {
+            "id": "b-hgjo1",
+            "kind": "sandbox",
+            "visible": true,
+            "label": "Как устроены маршруты 13 MIRRORS"
+          }
+        ]
+      }
+    },
+    {
+      "id": "storm",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "Маршрут",
+        "title": "Красный Змей",
+        "subtitle": {
+          "value": "09.12–21.12",
+          "show": true
+        },
+        "status": {
+          "value": "Вход открыт",
+          "show": true
+        },
+        "foot": {
+          "value": "3 формата",
+          "show": true
+        },
+        "phase": {
+          "on": true,
+          "from": "2026-12-09",
+          "to": "2026-12-21",
+          "before": {
+            "value": "скоро",
+            "show": true
+          },
+          "during": {
+            "value": "идёт сейчас",
+            "show": true
+          },
+          "after": {
+            "value": "завершён",
+            "show": true
+          },
+          "glow": true,
+          "statusAuto": true,
+          "statusBefore": {
+            "value": "Вход открыт",
+            "show": true
+          },
+          "statusDuring": {
+            "value": "Маршрут идёт · можно наблюдать",
+            "show": true
+          },
+          "statusAfter": {
+            "value": "Маршрут завершён",
+            "show": true
+          },
+          "snow": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {
+            "mode": "",
+            "open": "book",
+            "from": "left",
+            "speed": "slow",
+            "pause": 0.5,
+            "shadow": "deep",
+            "mat": "color",
+            "glass": 35,
+            "blur": 8,
+            "rim": "gold",
+            "feel": "soft"
+          },
+          "rim": "inherit"
+        },
+        "dayShow": false,
+        "dayBg": ""
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "red-serpent",
+        "blocks": [
+          {
+            "id": "b-oslk1",
+            "kind": "desc",
+            "visible": true,
+            "text": ""
+          },
+          {
+            "id": "b-2437t",
+            "kind": "day",
+            "visible": true
+          },
+          {
+            "id": "b-yi6h4",
+            "kind": "formats",
+            "visible": true,
+            "formats": [
+              {
+                "formatId": "observe",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "",
+                  "show": true
+                },
+                "action": {
+                  "kind": "link",
+                  "label": "Подробнее",
+                  "url": "https://13mirrors.ru/vitrina/routes/red-serpent/"
+                }
+              },
+              {
+                "formatId": "journey",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "7 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Написать",
+                  "message": "Привет! Хочу на маршрут \"Красный Змей\", формат \"Путешествие\"."
+                }
+              },
+              {
+                "formatId": "immersion",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "18 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Написать",
+                  "message": "Привет! Хочу на маршрут \"Красный Змей\", формат \"Погружение\"."
+                }
+              }
+            ],
+            "closed": "dim"
+          },
+          {
+            "id": "b-vn7i9",
+            "kind": "sandbox",
+            "visible": true,
+            "label": "Как устроены маршруты 13 MIRRORS"
+          }
+        ]
+      }
+    },
+    {
+      "id": "human",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "Маршрут",
+        "title": "Белое Зеркало",
+        "subtitle": {
+          "value": "22.12–03.01",
+          "show": true
+        },
+        "status": {
+          "value": "Вход открыт",
+          "show": true
+        },
+        "foot": {
+          "value": "3 формата",
+          "show": true
+        },
+        "phase": {
+          "on": true,
+          "from": "2026-12-22",
+          "to": "2027-01-03",
+          "before": {
+            "value": "скоро",
+            "show": true
+          },
+          "during": {
+            "value": "идёт сейчас",
+            "show": true
+          },
+          "after": {
+            "value": "завершён",
+            "show": true
+          },
+          "glow": true,
+          "statusAuto": true,
+          "statusBefore": {
+            "value": "Вход открыт",
+            "show": true
+          },
+          "statusDuring": {
+            "value": "Маршрут идёт · можно наблюдать",
+            "show": true
+          },
+          "statusAfter": {
+            "value": "Маршрут завершён",
+            "show": true
+          },
+          "snow": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {
+            "mode": "",
+            "open": "book",
+            "from": "left",
+            "speed": "slow",
+            "pause": 0.5,
+            "shadow": "deep",
+            "mat": "color",
+            "glass": 35,
+            "blur": 8,
+            "rim": "gold",
+            "feel": "soft"
+          },
+          "rim": "inherit"
+        },
+        "dayShow": false,
+        "dayBg": ""
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "white-mirror",
+        "blocks": [
+          {
+            "id": "b-uh6tv",
+            "kind": "desc",
+            "visible": true,
+            "text": ""
+          },
+          {
+            "id": "b-mp9vm",
+            "kind": "day",
+            "visible": true
+          },
+          {
+            "id": "b-3ii6w",
+            "kind": "formats",
+            "visible": true,
+            "formats": [
+              {
+                "formatId": "observe",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "",
+                  "show": true
+                },
+                "action": {
+                  "kind": "link",
+                  "label": "Подробнее",
+                  "url": "https://13mirrors.ru/vitrina/routes/white-mirror/"
+                }
+              },
+              {
+                "formatId": "journey",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "7 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Написать",
+                  "message": "Привет! Хочу на маршрут \"Белое Зеркало\", формат \"Путешествие\"."
+                }
+              },
+              {
+                "formatId": "immersion",
+                "visible": true,
+                "availability": "open",
+                "price": {
+                  "value": "18 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Написать",
+                  "message": "Привет! Хочу на маршрут \"Белое Зеркало\", формат \"Погружение\"."
+                }
+              }
+            ],
+            "closed": "dim"
+          },
+          {
+            "id": "b-7eq7t",
+            "kind": "sandbox",
+            "visible": true,
+            "label": "Как устроены маршруты 13 MIRRORS"
+          }
+        ]
+      }
+    },
+    {
+      "id": "soon",
+      "visible": true,
+      "interactive": false,
+      "front": {
+        "image": null,
+        "eyebrow": "Узоры",
+        "title": "",
+        "word": "✷",
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {},
+          "pattern": "custom",
+          "patternImage": null,
+          "patternPlace": "br",
+          "patternMirror": "same",
+          "patternOpacity": 70,
+          "patternSize": 0,
+          "sheen": 45,
+          "patternTilt": 0
+        },
+        "okno": {
+          "on": true,
+          "text": "Входи",
+          "href": "uzory/cvetok/"
+        }
+      },
+      "back": {
+        "type": "static"
+      }
+    },
+    {
+      "id": "center",
+      "visible": true,
+      "interactive": false,
+      "front": {
+        "image": null,
+        "eyebrow": "Календарь",
+        "title": "Декабрь 2026",
+        "style": {
+          "patternColor": "#cfe0ff",
+          "textAlign": "center",
+          "lid": {}
+        }
+      },
+      "back": {
+        "type": "static"
+      },
+      "monthCal": {
+        "days": [
+          {
+            "id": "cd-dec10",
+            "date": "2026-12-10",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 1
+          },
+          {
+            "id": "cd-dec11",
+            "date": "2026-12-11",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 2
+          },
+          {
+            "id": "cd-dec12",
+            "date": "2026-12-12",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 3
+          },
+          {
+            "id": "cd-dec13",
+            "date": "2026-12-13",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 4
+          },
+          {
+            "id": "cd-dec14",
+            "date": "2026-12-14",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 5
+          },
+          {
+            "id": "cd-dec15",
+            "date": "2026-12-15",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 6
+          },
+          {
+            "id": "cd-dec16",
+            "date": "2026-12-16",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 7
+          },
+          {
+            "id": "cd-dec17",
+            "date": "2026-12-17",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 8
+          },
+          {
+            "id": "cd-dec18",
+            "date": "2026-12-18",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 9
+          },
+          {
+            "id": "cd-dec19",
+            "date": "2026-12-19",
+            "label": "Портальный день",
+            "cardId": "candles",
+            "order": 10
+          },
+          {
+            "id": "cd-dec21",
+            "date": "2026-12-21",
+            "label": "Зимнее солнцестояние",
+            "cardId": "",
+            "order": 11,
+            "look": "sun"
+          },
+          {
+            "id": "cd-dec31",
+            "date": "2026-12-31",
+            "label": "Новый год",
+            "cardId": "",
+            "order": 12,
+            "look": "tree"
+          }
+        ],
+        "freeHide": [],
+        "on": true,
+        "flyer": "snow",
+        "line": "thread",
+        "glow": "none",
+        "meetColor": "",
+        "starColor": "",
+        "specialColor": "",
+        "specialLabel": "Портальные дни",
+        "lineMode": "solid",
+        "routeColors": {
+          "blue-hand": "#3f6fc4",
+          "yellow-sun": "#e2a92e",
+          "red-skywalker": "#b8413a",
+          "white-worldbridger": "#e7e2d6",
+          "blue-storm": "#b7c7e6",
+          "yellow-human": "#e8d6a8",
+          "red-serpent": "#e39a7a",
+          "white-mirror": "#f6ecd6"
+        },
+        "freeLabel": "✦",
+        "face": "mini",
+        "numColor": "#f6e7c4",
+        "lineW": "thin"
+      }
+    },
+    {
+      "id": "other",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "В Мастерской PRO",
+        "title": "Другой Мир",
+        "subtitle": {
+          "value": "",
+          "show": true
+        },
+        "status": {
+          "value": "Встречи месяца",
+          "show": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {}
+        },
+        "ev": {
+          "on": true,
+          "src": "all",
+          "look": "melt"
+        }
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "",
+        "blocks": [
+          {
+            "id": "b-ts9l4",
+            "kind": "desc",
+            "visible": true,
+            "text": "Живые встречи, практики и эксперименты — каждый раз о новом."
+          },
+          {
+            "id": "b-ain3o",
+            "kind": "items",
+            "visible": true,
+            "items": [],
+            "max": 10,
+            "copyItems": false,
+            "tpl": "container"
+          },
+          {
+            "id": "b-ydkj9",
+            "kind": "actions",
+            "visible": true,
+            "actions": [
+              {
+                "kind": "contact",
+                "label": "Получить ссылку",
+                "visible": true,
+                "telegram": "another_world_gorod_mak"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reflection",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "Продукт",
+        "title": "Карта-Отражение",
+        "subtitle": {
+          "value": "Какой твой архетип?",
+          "show": true
+        },
+        "foot": {
+          "value": "варианты",
+          "show": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {}
+        }
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "",
+        "blocks": [
+          {
+            "id": "b-9gbne",
+            "kind": "images",
+            "visible": true,
+            "images": [
+              {
+                "id": "img-rraf7",
+                "src": "media/a890d0b2cae3689c59ab.webp",
+                "caption": "",
+                "visible": true,
+                "order": 1
+              }
+            ]
+          },
+          {
+            "id": "b-xauxe",
+            "kind": "desc",
+            "visible": true,
+            "text": "Твой кин — в персональном образе и тексте. Ещё одно зеркало, в котором можно узнать себя."
+          },
+          {
+            "id": "b-awlvd",
+            "kind": "items",
+            "visible": true,
+            "items": [
+              {
+                "id": "i-dprds",
+                "visible": true,
+                "order": 1,
+                "title": "Твой уникальный Архетип",
+                "text": {
+                  "value": "В течение одного дня я выдаю задания-практики, по результатам выполнения которых ты присылаешь обратную связь. На основе твоих ответов и Кина дня в системе Dreamspell я собираю твой Архетип. ",
+                  "show": true
+                },
+                "price": {
+                  "value": "3 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Заказать",
+                  "message": "Привет! \nЯ хочу заказать Карту-Отражение."
+                },
+                "image": "media/1fc12754e319e95a9f22.webp"
+              },
+              {
+                "id": "i-o1189",
+                "visible": true,
+                "order": 2,
+                "title": "Рассчитай свой Кин",
+                "action": {
+                  "kind": "contact",
+                  "label": "Записаться"
+                },
+                "kinWheel": true
+              }
+            ],
+            "max": 10,
+            "copyItems": true,
+            "tpl": "offerItem",
+            "view": "tiles"
+          },
+          {
+            "id": "b-lp6iw",
+            "kind": "actions",
+            "visible": true,
+            "actions": [
+              {
+                "kind": "contact",
+                "label": "Заказать Карту-Отражение",
+                "message": "Здравствуйте! Хочу заказать Карту-Отражение."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "candles",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "Предзаказ",
+        "title": "Свечи 13 MIRRORS",
+        "subtitle": {
+          "value": "Портальные дни декабря",
+          "show": true
+        },
+        "status": {
+          "value": " ~10 – 19 декабря ",
+          "show": true
+        },
+        "foot": {
+          "value": "предзаказ",
+          "show": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff"
+        }
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "",
+        "blocks": [
+          {
+            "id": "b-e5adg",
+            "kind": "desc",
+            "visible": true,
+            "text": "Свечи создаются вручную в галактические портальные дни — дни, когда, по Dreamspell, граница между мирами становится тоньше. Каждая хранит энергию своего дня. Зажги её, когда хочешь вернуться к себе."
+          },
+          {
+            "id": "b-iydep",
+            "kind": "dates",
+            "visible": true,
+            "label": "Портальные дни декабря",
+            "dates": "10 · 11 · 12 · 13 · 14 · 15 · 16 · 17 · 18 · 19",
+            "note": "В эти даты изготавливаются свечи. Чтобы получить свою, нужен предзаказ."
+          },
+          {
+            "id": "b-2cc6o",
+            "kind": "actions",
+            "visible": true,
+            "actions": [
+              {
+                "kind": "contact",
+                "label": "Оставить предзаказ",
+                "message": "Здравствуйте! Хочу оставить предзаказ на свечи 13 MIRRORS (портальные дни декабря)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "individual",
+      "visible": true,
+      "interactive": true,
+      "front": {
+        "image": null,
+        "eyebrow": "Индивидуально",
+        "title": "Индивидуальная работа",
+        "status": {
+          "value": "",
+          "show": true
+        },
+        "style": {
+          "patternColor": "#cfe0ff",
+          "lid": {},
+          "pattern": "custom",
+          "patternImage": null,
+          "patternSize": 0,
+          "patternPlace": "bl",
+          "patternOpacity": 70,
+          "patternTilt": 0
+        }
+      },
+      "back": {
+        "type": "blocks",
+        "routeId": "",
+        "blocks": [
+          {
+            "id": "b-iw51h",
+            "kind": "desc",
+            "visible": true,
+            "text": "Личное пространство для совместного исследования того, что важно для тебя сейчас."
+          },
+          {
+            "id": "b-o4igr",
+            "kind": "items",
+            "visible": true,
+            "items": [
+              {
+                "id": "i-dw5ia",
+                "visible": true,
+                "order": 1,
+                "title": "Встреча-знакомство",
+                "duration": {
+                  "value": "до 20 минут",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Записаться",
+                  "host": "intro_meeting_20"
+                },
+                "wide": false
+              },
+              {
+                "id": "i-mrgc6",
+                "visible": true,
+                "order": 2,
+                "title": "Индивидуальная встреча",
+                "duration": {
+                  "value": "до 90 минут",
+                  "show": true
+                },
+                "price": {
+                  "value": "7 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Записаться",
+                  "host": "individual_session"
+                }
+              },
+              {
+                "id": "i-0f0od",
+                "visible": true,
+                "order": 3,
+                "title": "Расстановки",
+                "duration": {
+                  "value": "",
+                  "show": true
+                },
+                "price": {
+                  "value": "5 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Записаться",
+                  "host": "constellations"
+                }
+              },
+              {
+                "id": "i-92tst",
+                "visible": true,
+                "order": 4,
+                "title": "Регрессионная сессия",
+                "duration": {
+                  "value": "до 180 минут",
+                  "show": true
+                },
+                "price": {
+                  "value": "8 000 ₽",
+                  "show": true
+                },
+                "action": {
+                  "kind": "contact",
+                  "label": "Записаться",
+                  "host": "regression_session"
+                }
+              }
+            ],
+            "max": 10,
+            "copyItems": true,
+            "tpl": "container"
+          }
+        ]
+      }
+    }
+  ],
+  "cardStyle": {
+    "glowDir": "around",
+    "glow": "soft",
+    "backGlass": 0,
+    "backBlur": 8,
+    "lid": {
+      "open": "",
+      "from": "top",
+      "speed": "slow",
+      "pause": 0.5,
+      "shadow": "deep",
+      "mat": "color",
+      "glass": 35,
+      "blur": 8,
+      "rim": "gold",
+      "feel": "soft"
+    },
+    "iconShape": "bare",
+    "closeMark": "dot",
+    "win": {},
+    "glass": 75,
+    "glassBlur": 3,
+    "rim": "gold",
+    "backBg": "#17245a",
+    "rimColor": "#d1b988",
+    "bg": "#13205a",
+    "textColor": "#e8d6a8",
+    "font": "Cormorant Garamond",
+    "backText": "#f6e7c4",
+    "overlay": "dark",
+    "rimWidth": 1,
+    "sheen": 50,
+    "pattern": "sparks",
+    "patternImage": null,
+    "patternTilt": -31,
+    "patternSize": 2,
+    "patternPlace": "br",
+    "accent": "#e8d6a8",
+    "veil": "dark",
+    "glowStrength": "weak",
+    "iconGlow": "none",
+    "iconColor": "#d1b988",
+    "rimPlace": "edge",
+    "iconSize": "",
+    "ctaLook": "pale",
+    "textHelp": "shadow",
+    "ctaColor": "#e8d6a8",
+    "btnStyle": "gradient",
+    "btnColor": "#e8d6a8",
+    "btnColor2": "#d1b988",
+    "btnDir": "diag",
+    "btnLive": "glint",
+    "glowColor": "#d1b988"
+  },
+  "head": {
+    "align": "center",
+    "top": "text",
+    "evStyle": "line",
+    "color": "#e8d6a8",
+    "evColor": "#e8d6a8",
+    "wave": "bottom",
+    "shineColor": "#ff924a",
+    "sheenKind": "silk",
+    "shineSpeed": "slow",
+    "waveSpeed": "normal",
+    "confettiCount": "many",
+    "confettiShape": "round",
+    "navPos": "bottom",
+    "logo": true,
+    "titleGap": 30,
+    "phMove": 40,
+    "phGap": 14,
+    "confettiColor": "gold"
+  },
+  "kinLook": {
+    "preset": "blue",
+    "mat": "silver"
+  }
+}
