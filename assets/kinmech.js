@@ -645,7 +645,7 @@
 
     /* ---------- общий цикл: плавный разгон и торможение шестерёнок ---------- */
     var A = 10, VMAX = 20;   // дней/с² и дней/с: шаг на волну — около 2 с, дальний путь (130 дней) — около 8 с
-    var last = 0, lastInt = Math.round(st.shown), running = false, seen = true, open = false;
+    var last = 0, lastInt = Math.round(st.shown), running = false, seen = true, open = false, lastDraw = 0, gKey = '';
     function frame(now) {
       if (!running || !box.isConnected) { running = false; return; }
       if (!seen) { running = false; return; }
@@ -681,7 +681,15 @@
           var fr = Math.pow(.94, dt / 16); spin.x *= fr; spin.y *= fr;
         } else if (!reduce) cam.yaw += .00008 * dt;
       }
-      gDraw(); tDraw(now);
+      // её жалоба 30.11 «компьютер греется»: всё остановилось — рисуем 20 раз в секунду, а не 60; шестерёнки стоят — не перерисовываем вовсе
+      var calm = !st.drag && !drag && !st.v && st.shown === st.k && !fire.f && fm >= 1 && U === Ut && C === Ct && cam.pitchT == null &&
+        (Ut === 0 || cam.yawT == null || Math.abs(cam.yawT - cam.yaw) < .002) && Math.abs(spin.x) + Math.abs(spin.y) <= .0004;
+      if (!calm || now - lastDraw >= 48) {
+        lastDraw = now;
+        var gk = calm ? [st.shown, st.k, fire.s, fire.old, fire.hold, G.W, G.H, G.dpr, G.u, opt.form, opt.hl, mine.join(','), U, C].join('|') : '';
+        if (!gk || gk !== gKey) gDraw();
+        gKey = gk; tDraw(now);
+      }
       requestAnimationFrame(frame);
     }
     // окна шестерёнок и бублика — одной высоты (её просьба 21.10): высоту бублика подгоняем под окно шестерёнок

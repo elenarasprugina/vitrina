@@ -1821,6 +1821,15 @@
   // Снег на карточке маршрута, который идёт сейчас (её «делаем» 28.11; идея «живинок» 02.10 — docs/zhivinki.md):
   // похоже на снег, а не на точки — мягкие хлопья трёх планов: дальние мелкие и бледные, ближние крупнее и пушистее; падают медленно и покачиваются.
   // Пауза, когда карточку не видно; при «уменьшить движение» — нет снега.
+  var SNOW_SPR = {};
+  function snowSprite(far) {
+    var k = far ? 'f' : 'n'; if (SNOW_SPR[k]) return SNOW_SPR[k];
+    var c = document.createElement('canvas'), x = c.getContext('2d'), R = 32; c.width = c.height = R * 2;
+    var gr = x.createRadialGradient(R, R, 0, R, R, R);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(far ? 0.35 : 0.5, 'rgba(244,248,255,.75)'); gr.addColorStop(1, 'rgba(235,242,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(R, R, R, 0, 6.29); x.fill();
+    return (SNOW_SPR[k] = c);
+  }
   function snowMount() {
     var boxes = S.root.querySelectorAll('.m13-snow'); if (!boxes.length) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1851,10 +1860,10 @@
           var f = fl[i]; f.y += f.v * dt; f.ph += f.sp * dt;
           if (f.y > H + 6) { fl[i] = f = flake(true); }
           var x = f.x + Math.sin(f.ph) * f.sw, y = f.y, rr = f.r * (f.plan === 0 ? 1.6 : 2.2);
-          var gr = g.createRadialGradient(x, y, 0, x, y, rr);
-          gr.addColorStop(0, 'rgba(255,255,255,' + f.a + ')'); gr.addColorStop(f.plan === 0 ? 0.35 : 0.5, 'rgba(244,248,255,' + (f.a * 0.75).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(235,242,255,0)');
-          g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill();
+          // хлопья — готовые картинки (её жалоба 30.11 «компьютер греется»): не строим размытие заново на каждую снежинку в каждом кадре
+          g.globalAlpha = f.a; g.drawImage(snowSprite(f.plan === 0), x - rr, y - rr, rr * 2, rr * 2);
         }
+        g.globalAlpha = 1;
         requestAnimationFrame(frame);
       }
       function play() { if (on) return; on = true; last = performance.now(); requestAnimationFrame(frame); }
@@ -3867,7 +3876,8 @@
     // Заголовок стоит прямо на картинке: свой цвет (если задан) и мягкая тень — тёмная под светлым текстом, светлая под тёмным
     var hd = lk.headColor || tx;
     if (lk.headColor) css.push('--lk-hd:' + lk.headColor);
-    css.push('--lk-tsh:' + (lum(hexRgb(hd)) > 128 ? '0 1px 2px rgba(0,0,0,.75),0 0 18px rgba(0,0,0,.55)' : '0 1px 2px rgba(255,255,255,.8),0 0 18px rgba(255,255,255,.6)'));
+    // её «затемнение некрасивое» 30.11: без тёмного облака вокруг букв (было 0 0 18px) — только тонкая чёткая тень под буквами
+    css.push('--lk-tsh:' + (lum(hexRgb(hd)) > 128 ? '0 1px 2px rgba(0,0,0,.7),0 0 5px rgba(0,0,0,.4)' : '0 1px 2px rgba(255,255,255,.8),0 0 5px rgba(255,255,255,.45)'));
     css.push('--lk-tx:' + tx, '--lk-ac:' + ac, '--lk-ac-ink:' + inkFor(ac),
       '--lk-pan:rgba(' + pan.join(',') + ',' + (1 - glass / 100).toFixed(2) + ')',
       '--m13-gb:' + (lk.glassBlur == null || lk.glassBlur === '' ? 8 : Math.max(0, Math.min(20, +lk.glassBlur))) + 'px');
