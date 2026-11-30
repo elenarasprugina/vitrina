@@ -108,6 +108,11 @@
     bigN: 50,
     // Свои картинки игрушек: { id игрушки: картинка PNG/WEBP 512×512 } — нет картинки, игрушка рисуется кодом
     toyImg: {},
+    // Названия игрушек (её решение 30.11): { id игрушки: своё название } — пусто, название из списка TOYS
+    toyName: {},
+    // Узор внутри игрушек (её решение 30.11): какие стили есть в коробке (кружки без подписей) и «Ярче и сочнее», % (0 — нежный жемчужный, как было; 100 — яркий)
+    styles: ['yolka', 'rose', 'mix', 'mandala'],
+    vivid: 100,
     sound: 'glass',
     // Снег кодом поверх видео (её решение 30.11 вечер): few / mid / many
     snow: 'mid',
@@ -302,15 +307,93 @@
   }
   function pngReady(id) { var im = TIMG[id]; return im && im.complete && im.naturalWidth ? im : null; }
   function pngToy(im, s, p, c1, c2) {
-    var N = Math.max(48, Math.min(512, Math.ceil(s * 2.2 * 3))), c = document.createElement('canvas'), g;
+    var N = Math.max(48, Math.min(512, Math.ceil(s * 2.2 * 3))), c = document.createElement('canvas'), g, u = N / (2 * PNG_U), b = LOOK.vivid / 100;
     c.width = c.height = N; g = c.getContext('2d');
-    g.save(); g.scale(N / (2 * PNG_U), N / (2 * PNG_U)); g.translate(PNG_U, PNG_U); kaleido(g, p, c1, c2); g.restore();
+    // узор — в квадрате −60…60 (как у нарисованных), картинка — −55…55
+    g.drawImage(patCanvas(p, c1, c2, Math.round(120 * u)), -5 * u, -5 * u, 120 * u, 120 * u);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, N, N);
     g.globalCompositeOperation = 'multiply'; g.drawImage(im, 0, 0, N, N);
-    g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.3; g.drawImage(im, 0, 0, N, N);
+    // ярче: её светотень глубже, блики слабее (0 — как было 30.11: блики 30 %)
+    if (b > 0) { g.globalAlpha = Math.min(1, 0.6 * b); g.drawImage(im, 0, 0, N, N); }
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.3 * Math.max(0, 1 - 0.6 * Math.min(1.5, b)); if (g.globalAlpha > 0.01) g.drawImage(im, 0, 0, N, N);
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, N, N);
+    g.globalCompositeOperation = 'source-over';
+    goldCap(g, im, N);
     return c;
   }
+  /* Колпачок с петелькой — всегда золотой (её решение 30.11): верх её картинки до места, где игрушка резко расширяется
+     (ширина строки больше в 1,3 раза, чем тремя строками выше; колпачок — от 8 строк из 128 и не ниже 30 % высоты). Нет такого места — колпачка нет. */
+  function capOf(im) {
+    if (im._cap != null) return im._cap;
+    var S = 128, c = document.createElement('canvas'), g, d, y, x, w, top = -1, W = [], cap = 0, m, j;
+    c.width = c.height = S; g = c.getContext('2d');
+    try { g.drawImage(im, 0, 0, S, S); d = g.getImageData(0, 0, S, S).data; } catch (e) { return (im._cap = 0); }
+    for (y = 0; y < S * 0.3; y++) {
+      w = 0; for (x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] > 128) w++;
+      W.push(w);
+      if (!w) continue;
+      if (top < 0) top = y;
+      if (y - top >= 8) {
+        for (m = 0, j = top; j <= y - 3; j++) m = Math.max(m, W[j]);
+        if (m >= 3 && w > m * 1.3 + 1) { cap = y; break; }
+      }
+    }
+    return (im._cap = cap / S);
+  }
+  function goldCap(g, im, N) {
+    var cy = capOf(im) * N; if (!cy) return;
+    var t = document.createElement('canvas'), h = Math.ceil(cy + N * 0.03), tg, gr;
+    t.width = N; t.height = h; tg = t.getContext('2d');
+    tg.drawImage(im, 0, 0, N, N);
+    tg.globalCompositeOperation = 'multiply'; tg.fillStyle = '#f4d185'; tg.fillRect(0, 0, N, h);
+    tg.globalCompositeOperation = 'destination-in'; tg.drawImage(im, 0, 0, N, N);
+    gr = tg.createLinearGradient(0, cy - N * 0.012, 0, cy + N * 0.02); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    tg.fillStyle = gr; tg.fillRect(0, 0, N, h);
+    g.drawImage(t, 0, 0);
+  }
+
+  /* Стиль узора внутри игрушки (её решение 30.11): ёлочный (kaleido выше) или калейдоскопы маршрута (assets/kaleido.js, M13K):
+     'rose' — витраж-роза, 'mix' — роза с самоцветами, 'mandala' — мандала, 'gems' — самоцветы. Стиль спрятан в номере узора: STY[p % 5] —
+     сервер хранит тот же номер, менять его не нужно. Есть в коробке — LOOK.styles (панель); стиль, которого больше нет, показывается первым из оставшихся.
+     LOOK.vivid — «Ярче и сочнее», % (0 — нежный жемчужный, как было; 100 — яркий). */
+  var STY = ['yolka', 'rose', 'mix', 'mandala', 'gems'], LOOK = { styles: ['yolka', 'rose', 'mix', 'mandala'], vivid: 100 }, PAT = {}, PATN = 0;
+  function setLook(styles, vivid) {
+    var st = (styles || []).filter(function (s, i, a) { return STY.indexOf(s) >= 0 && a.indexOf(s) === i; });
+    LOOK.styles = st.length ? st : ['yolka'];
+    LOOK.vivid = isFinite(+vivid) && vivid !== '' && vivid != null ? Math.max(0, Math.min(200, +vivid)) : 100;
+    PAT = {}; PATN = 0;
+  }
+  function styleOf(p) {
+    var s = STY[((Math.floor(+p) || 0) % 5 + 5) % 5];
+    if (LOOK.styles.indexOf(s) < 0) s = LOOK.styles[0];
+    return s !== 'yolka' && !(window.M13K && window.M13K.still) ? 'yolka' : s;
+  }
+  // номер узора нужного стиля (1…999 994; сервер принимает такие же числа, как раньше)
+  function pWith(s, R) { var k = STY.indexOf(s); return (1 + Math.floor((R || Math.random)() * 199998)) * 5 + (k < 0 ? 0 : k); }
+  function hexRgb(h) { var n = parseInt(String(h || '#888888').slice(1), 16) || 0; return [n >> 16, n >> 8 & 255, n & 255]; }
+  var FILT = (function () { try { var x = document.createElement('canvas').getContext('2d'); x.filter = 'saturate(2)'; return x.filter === 'saturate(2)'; } catch (e) { return false; } })();
+  // Узор игрушки на отдельном холсте N×N (квадрат −60…60), уже ярче — по LOOK.vivid; запоминается
+  function patCanvas(p, c1, c2, N) {
+    N = Math.max(24, Math.min(560, Math.ceil(N / 16) * 16));
+    var st = styleOf(p), key = [st, p, c1, c2, N].join('|');
+    if (PAT[key]) return PAT[key];
+    if (++PATN > 260) { PAT = {}; PATN = 1; }
+    var c = document.createElement('canvas'), g, k = N / 120, b = LOOK.vivid / 100;
+    c.width = c.height = N; g = c.getContext('2d');
+    if (st === 'yolka') { g.save(); g.scale(k, k); g.translate(60, 60); kaleido(g, p, c1, c2); g.restore(); }
+    else {
+      g.fillStyle = c1; g.fillRect(0, 0, N, N);
+      try { window.M13K.still(g, Math.floor(p / 5), N / 2, N / 2 + 4 * k, 66 * k, st, { glass: [{ c: hexRgb(c1) }, { c: hexRgb(c2) }, { c: hexRgb(c1) }] }); } catch (e) { g.save(); g.scale(k, k); g.translate(60, 60); kaleido(g, p, c1, c2); g.restore(); }
+    }
+    if (b > 0) {
+      var t = document.createElement('canvas'), tg; t.width = t.height = N; tg = t.getContext('2d');
+      if (FILT) { tg.filter = 'saturate(' + (1 + 0.8 * b).toFixed(2) + ') contrast(' + (1 + 0.12 * b).toFixed(2) + ')'; tg.drawImage(c, 0, 0); g.clearRect(0, 0, N, N); g.drawImage(t, 0, 0); }
+      else { tg.drawImage(c, 0, 0); g.globalCompositeOperation = 'overlay'; g.globalAlpha = Math.min(1, 0.45 * b); g.drawImage(t, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    }
+    return (PAT[key] = c);
+  }
+  // Сколько точек холста на единицу рисунка (для чёткого узора)
+  function pxScale(x) { try { var m = x.getTransform(); return Math.sqrt(m.a * m.a + m.b * m.b) || 1; } catch (e) { return 2; } }
   // Игрушка в точке (X, Y), «радиус» s: форма + калейдоскоп внутри (зерно p, цвета c1/c2) + золотой контур, инициал, знак печати
   function drawToy(x, t, X, Y, s, p, c1, c2, o) {
     o = o || {};
@@ -326,7 +409,7 @@
       if (o.mine) { x.shadowColor = 'rgba(255,226,150,.95)'; x.shadowBlur = 30 * (o.glow || 1); } else { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 10; }
       x.fillStyle = c1; x.fill(sh); x.shadowBlur = 0;
       x.save(); x.clip(sh);
-      kaleido(x, p, c1, c2);
+      x.drawImage(patCanvas(p, c1, c2, 120 * pxScale(x)), -60, -60, 120, 120);
       x.restore();
       if (T.h) { x.save(); x.globalCompositeOperation = 'destination-out'; x.fill(path(T.h)); x.restore(); }
       x.lineJoin = 'round'; x.lineCap = 'round';
@@ -510,7 +593,7 @@
     });
   }
 
-  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime };
+  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
   window.M13_YOLKA_DEFAULT = DEF;
 
   /* ================= Страница ================= */
@@ -552,6 +635,8 @@
     y.ray.colors = DEF.ray.colors.map(function (c, i) { var v = ((d.ray || {}).colors || [])[i]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v : c; });
     y.texts = d.texts || {};
     y.toyImg = d.toyImg && typeof d.toyImg === 'object' ? d.toyImg : {};
+    y.toyName = d.toyName && typeof d.toyName === 'object' ? d.toyName : {};
+    if (!Array.isArray(y.styles)) y.styles = DEF.styles.slice();
     return y;
   }
   function load() {
@@ -884,6 +969,7 @@
   /* ---------- Надписи и кнопки ---------- */
   var head, sub, box, bar, toast, modal, placeBar, tools, whereBtn, muteBtn;
   function curToy() { return { t: ST.toy, p: ST.p, c1: ST.c1, c2: ST.c2, ini: ST.ini, seal: ST.seal }; }
+  function nameOf(id) { return String((Y.toyName || {})[id] || '').trim() || (TOY[id] || {}).name || ''; }
   function toysOf(tier) { var off = Y.toysOff || []; return TOYS.filter(function (t) { return t.tier === tier && off.indexOf(t.id) < 0; }); }
   function leftToday() {
     var d = ls('m13yolka-day') || {}, n = Math.max(1, +Y.perDay || 3);
@@ -987,7 +1073,7 @@
     var list = toysOf(ST.tier);
     if (!list.some(function (t) { return t.id === ST.toy; })) ST.toy = (list[0] || TOYS[0]).id;
     var pal = Y.palette;
-    if (!ST.c1) { var R = rnd(Date.now() % 100000); ST.c1 = pal[Math.floor(R() * pal.length)]; ST.c2 = pal[(pal.indexOf(ST.c1) + 1 + Math.floor(R() * (pal.length - 1))) % pal.length]; ST.p = 1 + Math.floor(R() * 999998); }
+    if (!ST.c1) { var R = rnd(Date.now() % 100000); ST.c1 = pal[Math.floor(R() * pal.length)]; ST.c2 = pal[(pal.indexOf(ST.c1) + 1 + Math.floor(R() * (pal.length - 1))) % pal.length]; ST.p = pWith(LOOK.styles[Math.floor(R() * LOOK.styles.length)], R); }
   }
   function toyHTML() {
     var list = toysOf(ST.tier), n = leftToday();
@@ -995,11 +1081,12 @@
     function sw(key) { return pal.map(function (c) { return '<button type="button" class="yk-sw' + (ST[key] === c ? ' is-on' : '') + '" data-k="' + key + '" data-c="' + esc(c) + '" style="--c:' + esc(c) + '" aria-label="' + esc(c) + '"></button>'; }).join(''); }
     var seal = ST.seal ? '<span class="yk-seal" style="--c:' + SEAL_COL[(ST.seal - 1) % 4] + '">' + ST.seal + '</span><span class="yk-sealname">' + esc(sealName(ST.seal)) + '</span>' : '<span class="yk-seal yk-seal--none">?</span><span class="yk-sealname">' + esc(tx('sealFind')) + '</span>';
     return '<p class="yk-q">' + esc((Y.tiers[ST.tier] || {}).q || '') + '</p>' +
-      '<div class="yk-grid">' + list.map(function (t) { return '<button type="button" class="yk-cell' + (t.id === ST.toy ? ' is-on' : '') + '" data-id="' + t.id + '" title="' + esc(t.name) + '" aria-label="' + esc(t.name) + '"><canvas></canvas></button>'; }).join('') + '</div>' +
+      '<div class="yk-grid">' + list.map(function (t) { return '<button type="button" class="yk-cell' + (t.id === ST.toy ? ' is-on' : '') + '" data-id="' + t.id + '" title="' + esc(nameOf(t.id)) + '" aria-label="' + esc(nameOf(t.id)) + '"><canvas></canvas></button>'; }).join('') + '</div>' +
       '<div class="yk-mid"><canvas class="yk-big"></canvas><div class="yk-opts">' +
-      '<div class="yk-name">' + esc((TOY[ST.toy] || {}).name || '') + '</div>' +
+      '<div class="yk-name">' + esc(nameOf(ST.toy)) + '</div>' +
       '<div class="yk-row"><span class="yk-lbl">' + esc(tx('colors')) + '</span><div class="yk-sws">' + sw('c1') + '</div></div>' +
       '<div class="yk-row"><span class="yk-lbl">' + esc(tx('pattern')) + '</span><div class="yk-sws">' + sw('c2') + '</div></div>' +
+      (LOOK.styles.length > 1 ? '<div class="yk-stys">' + LOOK.styles.map(function (s) { return '<button type="button" class="yk-sty' + (styleOf(ST.p) === s ? ' is-on' : '') + '" data-s="' + s + '"><canvas></canvas></button>'; }).join('') + '</div>' : '') +
       '<button type="button" class="yk-btn yk-btn--ghost yk-turn">' + esc(tx('turn')) + '</button>' +
       '<div class="yk-row"><span class="yk-lbl">' + esc(tx('initial')) + '</span><input class="yk-ini" maxlength="1" autocomplete="off" placeholder="' + esc(tx('initialPh')) + '" value="' + esc(ST.ini) + '">' +
       '<span class="yk-lbl yk-lbl2">' + esc(tx('seal')) + '</span><button type="button" class="yk-sealbtn">' + seal + '</button></div>' +
@@ -1029,7 +1116,15 @@
     });
     drawBig();
     box.querySelectorAll('.yk-sw').forEach(function (b) { b.onclick = function () { ST[b.getAttribute('data-k')] = b.getAttribute('data-c'); drawBox(); }; });
-    box.querySelector('.yk-turn').onclick = function () { ST.p = 1 + Math.floor(Math.random() * 999998); drawBig(); var cell = box.querySelector('.yk-cell.is-on canvas'); if (cell) { var x = cell.getContext('2d'), w = cell.width / dpr; x.clearRect(0, 0, w, w); drawToy(x, ST.toy, w / 2, w / 2, w * 0.4, ST.p, ST.c1, ST.c2); } };
+    box.querySelectorAll('.yk-sty').forEach(function (b, i) {
+      var c = b.querySelector('canvas'), s = b.getAttribute('data-s'), w = 26;
+      c.width = c.height = w * dpr; c.style.width = c.style.height = w + 'px';
+      var x = c.getContext('2d'); x.scale(dpr, dpr); x.beginPath(); x.arc(w / 2, w / 2, w / 2, 0, 7); x.clip();
+      // образец стиля: тот же узор, что сейчас, если стиль выбран; у остальных — постоянный
+      x.drawImage(patCanvas(styleOf(ST.p) === s ? ST.p : 5 * (40 + i * 37) + STY.indexOf(s), ST.c1, ST.c2, w * 4 * dpr), -w * 0.4, -w * 0.46, w * 1.8, w * 1.8);
+      b.onclick = function () { if (styleOf(ST.p) !== s) { ST.p = pWith(s); drawBox(); } };
+    });
+    box.querySelector('.yk-turn').onclick = function () { ST.p = pWith(styleOf(ST.p)); drawBig(); var cell = box.querySelector('.yk-cell.is-on canvas'); if (cell) { var x = cell.getContext('2d'), w = cell.width / dpr; x.clearRect(0, 0, w, w); drawToy(x, ST.toy, w / 2, w / 2, w * 0.4, ST.p, ST.c1, ST.c2); } };
     var ini = box.querySelector('.yk-ini');
     ini.oninput = function () { var v = (ini.value || '').replace(/[^A-Za-zА-Яа-яЁё]/g, '').slice(0, 1).toUpperCase(); ini.value = v; ST.ini = v; drawBig(); };
     box.querySelector('.yk-sealbtn').onclick = function () { ST.sealPick = !ST.sealPick; drawBox(); stageFit(); };
@@ -1140,7 +1235,7 @@
   }
   function openToy(it) {
     var t = it.t, T2 = TOY[t.t] || {}, at = String(t.at || '').slice(0, 10);
-    var c = showModal('<canvas class="yk-toybig"></canvas><h3 class="yk-h">' + esc(it.mine ? tx('toyMine') : tx('toyBy')) + '</h3><p class="yk-p">' + esc(T2.name || '') +
+    var c = showModal('<canvas class="yk-toybig"></canvas><h3 class="yk-h">' + esc(it.mine ? tx('toyMine') : tx('toyBy')) + '</h3><p class="yk-p">' + esc(nameOf(t.t)) +
       (t.seal ? ' · ' + esc(sealName(t.seal)) : '') + (at ? '<br><small>' + esc(dateRu(at)) + '</small>' : '') + '</p>', 'yk-card--toy');
     var cc = c.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); cc.width = cc.height = 140 * dpr; cc.style.width = cc.style.height = '140px';
     var x = cc.getContext('2d'); x.scale(dpr, dpr); drawToy(x, t.t, 70, 70, 50, t.p, t.c1, t.c2, { mine: it.mine, ini: t.ini, seal: t.seal, sealImg: SEALIMG[t.seal] });
@@ -1310,6 +1405,7 @@
     d = d || {};
     settings = d.settings || {};
     Y = merge(d.yolka || d);
+    setLook(Y.styles, Y.vivid);
     if (Y.on === false && !PANEL && !QS.debug) {
       root.innerHTML = '<div class="yk-off"><p>' + esc(tx('title')) + ' — скоро ✦</p><a class="yk-btn yk-btn--ghost" href="' + esc(BASE) + '">' + esc(tx('back')) + '</a></div>';
       return;
