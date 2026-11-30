@@ -457,15 +457,15 @@
      R — длина золотого луча в px; o.t — время в секундах (для покачивания). */
   var DAND_A = []; (function () { for (var i = 0; i < 12; i++) DAND_A.push((15 + 30 * i) * Math.PI / 180); })();
   var SEED_W = 0.5;   // золотые лучи — тоньше, чем в логотипе (её слова: «тоньше и живее», 30.11 — «ещё чуть тоньше»)
-  /* Новогодние праздники (её слова 30.11): на кончиках золотых стебельков вместо кисточек — тонкие филигранные снежинки.
-     3 рисунка, рисуются один раз в маленький холст (96 px), на луче — кружатся каждая сама. */
+  /* На кончиках золотых стебельков вместо кисточек — тонкие золотые филигранные снежинки, всегда (её слова 30.11: «пусть всё время,
+     золотые, разные, чтобы выделялись среди пушинок»). 3 рисунка, рисуются один раз в маленький холст (96 px), на луче — кружатся каждая сама. */
   var TIPF = [];
   function tipFlake(v) {
     if (TIPF[v]) return TIPF[v];
     var S = 96, c = document.createElement('canvas'); c.width = c.height = S;
     var x = c.getContext('2d'), k, L = 40;
-    x.translate(S / 2, S / 2); x.strokeStyle = '#f7fbff'; x.fillStyle = '#f7fbff'; x.lineCap = 'round'; x.lineJoin = 'round';
-    x.shadowColor = 'rgba(205,228,255,.95)'; x.shadowBlur = 4; x.lineWidth = 2.6;
+    x.translate(S / 2, S / 2); x.strokeStyle = '#f4cf6e'; x.fillStyle = '#ffe7a6'; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.shadowColor = 'rgba(255,190,90,.9)'; x.shadowBlur = 2.5; x.lineWidth = 3.2;
     function br(y, l, ang) { var cs = Math.cos(ang || 0.62), sn = Math.sin(ang || 0.62); x.moveTo(0, -y); x.lineTo(-l * sn, -y - l * cs); x.moveTo(0, -y); x.lineTo(l * sn, -y - l * cs); }
     for (k = 0; k < 6; k++) {
       x.save(); x.rotate(k * Math.PI / 3); x.beginPath(); x.moveTo(0, -5); x.lineTo(0, -L);
@@ -486,7 +486,7 @@
     x.beginPath(); x.moveTo(-w0 * k, 0); x.lineTo(-w1 * k, -L); x.lineTo(w1 * k, -L); x.lineTo(w0 * k, 0); x.closePath(); x.fill();
     if (L < 4) return;
     if (sn) {
-      var fr = L * 0.2; x.save(); x.translate(0, -L - fr * 0.75); x.rotate(sn.a); x.drawImage(tipFlake(sn.v), -fr, -fr, fr * 2, fr * 2); x.restore();
+      var fr = L * 0.23; x.save(); x.translate(0, -L - fr * 0.75); x.rotate(sn.a); x.drawImage(tipFlake(sn.v), -fr, -fr, fr * 2, fr * 2); x.restore();
       return;
     }
     x.lineWidth = Math.max(0.5, 0.75 * SEED_W * k); x.beginPath();
@@ -584,12 +584,12 @@
           var e = 1 - (1 - f) * (1 - f), dist = R * (0.25 + 2.3 * e), wind = R * (0.9 + R2() * 1.2) * f * (o.windDir || 1), rise = -R * (0.6 + R2() * 1.1) * f * f;
           var px = Math.sin(a) * dist + wind + Math.sin(f * 9 + i) * R * 0.14, py = -Math.cos(a) * dist + rise;
           x.save(); x.globalAlpha = A * (f < 0.45 ? 1 : 1 - (f - 0.45) / 0.55); x.translate(px, py); var up = Math.atan2(Math.sin(-a), Math.cos(-a)); x.rotate(a + up * e * 0.85 + Math.sin(f * 7 + i) * 0.3 * f);
-          seedPath(x, Li * (1 - 0.25 * f), o.snowTips ? { v: i % 3, a: t * 0.5 + i + f * 4 } : null); x.restore();
+          seedPath(x, Li * (1 - 0.25 * f), { v: i % 3, a: t * 0.5 + i + f * 4 }); x.restore();
         }
         if (g <= 0) continue;
         fa = g;
       }
-      x.save(); x.globalAlpha = A * fa; x.rotate(a); seedPath(x, Li * g, o.snowTips ? { v: i % 3, a: (live ? t * (i % 2 ? 0.25 : -0.25) : 0) + i * 0.7 } : null); x.restore();
+      x.save(); x.globalAlpha = A * fa; x.rotate(a); seedPath(x, Li * g, { v: i % 3, a: (live ? t * (i % 2 ? 0.25 : -0.25) : 0) + i * 0.7 }); x.restore();
     }
     // серединка — тёплая, с крапинками семечек
     x.shadowBlur = Math.max(2, R * 0.12); x.globalAlpha = A;
@@ -760,8 +760,6 @@
   function starOn() { return phase() !== 'before' && (!Y.star || today() >= Y.star); }
   function ballsOn() { return phase() !== 'before' && (!Y.balls || today() >= Y.balls); }
   function nightOn() { return phase() === 'live' && Y.night && today() >= Y.night; }
-  // Новогодние праздники: с новогодней ночи по 8 января — на золотых лучах одуванчика снежинки (её слова 30.11)
-  function holidayOn() { var n = Y.night || ''; return /^\d{4}-/.test(n) && today() >= n && today() <= (+n.slice(0, 4) + 1) + '-01-08'; }
 
   /* ---------- Сцена: видео / картинка / нарисованная ёлка + холст поверх ---------- */
   var stage, media, cv, cx, bgc, rayCv, rayTip, rayOn = false, rayHide = 0, W = 0, H = 0, DPR = 1, G = null, fmt = 'wide', mediaW = 0, mediaH = 0, snow = [], lights = [], raf = 0, tLast = 0, focusMine = 0, flight = null, starFlash = 0, starBurst = 0, hangAnim = {};
@@ -1071,7 +1069,7 @@
     if (starFlash > now) { var fk = (starFlash - now) / 1600; gl = fk; pulse = Math.min(1, pulse + fk); }
     var bs = starBurst ? (now - starBurst) / 1000 : -1; if (bs > BURST_T) { starBurst = 0; bs = -1; }
     if (bs >= 0) gl = Math.max(gl, bs < 2.5 ? 1 - bs / 2.5 * 0.6 : 0.4 * (1 - (bs - 2.5) / 2.7));
-    drawDandelion(x, G.tx, G.ty - sR * 0.8, sR * (ST.tab === 'star' && sOn && !REDUCED && bs < 0 ? 1 + 0.05 * Math.sin(t * 3) : 1), { t: t, live: !REDUCED, still: bs >= 0, stem: sR * 0.8, snowTips: holidayOn(), alpha: Math.min(1, pulse), glow: sOn ? 0.35 + gl : 0, burst: bs });
+    drawDandelion(x, G.tx, G.ty - sR * 0.8, sR * (ST.tab === 'star' && sOn && !REDUCED && bs < 0 ? 1 + 0.05 * Math.sin(t * 3) : 1), { t: t, live: !REDUCED, still: bs >= 0, stem: sR * 0.8, alpha: Math.min(1, pulse), glow: sOn ? 0.35 + gl : 0, burst: bs });
     // шарик желания летит к звезде
     if (flight) {
       var e2 = Math.min(1, (now - flight.t0) / 2200), u2 = 1 - e2, ex = u2 * u2 * flight.x0 + 2 * u2 * e2 * flight.cx + e2 * e2 * G.tx, ey = u2 * u2 * flight.y0 + 2 * u2 * e2 * flight.cy + e2 * e2 * starXY()[1];
@@ -1499,7 +1497,7 @@
           drawToy(x, it.t.t, it.x, it.y, it.r, it.t.p, it.t.c1, it.t.c2, { mine: it.mine, ini: it.t.ini, seal: it.t.seal, sealImg: SEALIMG[it.t.seal] });
         }
       });
-      var sR2 = Math.max(34, treeH() * 0.075); drawDandelion(x, G.tx, G.ty - sR2 * 0.8, sR2, { t: 0, alpha: 1, glow: 0.5, stem: sR2 * 0.8, snowTips: holidayOn() });
+      var sR2 = Math.max(34, treeH() * 0.075); drawDandelion(x, G.tx, G.ty - sR2 * 0.8, sR2, { t: 0, alpha: 1, glow: 0.5, stem: sR2 * 0.8 });
       var sh = x.createLinearGradient(0, 0, 0, 380); sh.addColorStop(0, 'rgba(2,5,22,.85)'); sh.addColorStop(1, 'rgba(2,5,22,0)'); x.fillStyle = sh; x.fillRect(0, 0, CW, 380);
       x.textAlign = 'center'; x.fillStyle = '#e8d6a8'; x.shadowColor = 'rgba(232,214,168,.4)'; x.shadowBlur = 18;
       x.font = '500 40px "Cormorant Garamond",Georgia,serif'; x.fillText('13 MIRRORS', CW / 2, 140);
