@@ -302,11 +302,15 @@
     }
 
     /* ---------- кадр ---------- */
-    var lastT = performance.now();
+    var lastT = performance.now(), IDLE_MS = 48, wCv = null, wCtx = null, wKey = '';
     function frame(now) {
       if (!box.isConnected) { st.run = false; window.removeEventListener('resize', resize); return; }
       if (!st.seen) { st.run = false; return; }
       if (!cv.width || Math.abs(cv.getBoundingClientRect().width - st.S) > .5) resize();
+      // её жалоба 30.11 «компьютер греется»: колесо стоит — рисуем 20 раз в секунду, а не 60 (мерцание точек медленное, глазу не видно)
+      var busy = anyDrag() || st.open !== st.openTo || st.morph < 1 || !!st.live || ['y', 'm', 'd'].some(function (key) { return RING[key].target != null || RING[key].vel || bump(key); }) ||
+        (o.mini && !still && GL && !(o.idle && o.idle()) && (now % GL.per) / GL.dur < 1);
+      if (!busy && now - lastT < IDLE_MS) { requestAnimationFrame(frame); return; }
       var S = st.S, C = S / 2, f = C / 190, fx = Math.max(f, .86), k, dt = Math.min(50, now - lastT); lastT = now;
       ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0); ctx.clearRect(0, 0, S, S);
       // инерция и доводка колец
@@ -332,8 +336,22 @@
       if (o.mini) { if (o.idle && o.idle()) { requestAnimationFrame(frame); return; } miniDial(now); }
       if (wheelA > 0) {
         ctx.save(); ctx.globalAlpha = wheelA;
-        var sc = 1 + op * .25; ctx.translate(C, C); ctx.scale(sc, sc); ctx.translate(-C, -C);
-        drawWheel(f, fx, M); ctx.restore();
+        var sc = 1 + op * .25;
+        if (busy) { ctx.translate(C, C); ctx.scale(sc, sc); ctx.translate(-C, -C); drawWheel(f, fx, M); }
+        else {
+          // стоит — колесо рисуется один раз в запасной холст и дальше просто ставится картинкой
+          var key = [cv.width, st.S, st.mat, sc, RING.y.rot, RING.m.rot, RING.d.rot, RING.y.val, RING.m.val, RING.d.val, RING.y.set, RING.m.set, RING.d.set].join('|');
+          if (key !== wKey) {
+            if (!wCv) { wCv = document.createElement('canvas'); wCtx = wCv.getContext('2d'); }
+            wCv.width = cv.width; wCv.height = cv.height;
+            var main = ctx; ctx = wCtx;
+            ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0); ctx.clearRect(0, 0, S, S);
+            ctx.translate(C, C); ctx.scale(sc, sc); ctx.translate(-C, -C); drawWheel(f, fx, M);
+            ctx = main; wKey = key;
+          }
+          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(wCv, 0, 0);
+        }
+        ctx.restore();
         if (o.mini) glint(now);
       }
 
