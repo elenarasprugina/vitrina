@@ -11652,6 +11652,8 @@
     if (y.on == null) y.on = false;
     if (y.perDay == null) y.perDay = D.perDay || 3;
     if (y.ballsN == null) y.ballsN = D.ballsN || 13;
+    if (y.ballSize == null) y.ballSize = D.ballSize || 80;
+    if (y.mandSize == null) y.mandSize = D.mandSize || 60;
     y.video = y.video || { wide: '', tall: '' }; y.poster = y.poster || { wide: '', tall: '' };
     y.marks = y.marks || clone(D.marks || {}); y.marks.wide = y.marks.wide || clone((D.marks || {}).wide || {}); y.marks.tall = y.marks.tall || clone((D.marks || {}).tall || {});
     y.tiers = y.tiers || clone(D.tiers || {}); ['roots', 'trunk', 'crown'].forEach(function (t) { y.tiers[t] = y.tiers[t] || clone((D.tiers || {})[t] || { q: '' }); });
@@ -11684,10 +11686,12 @@
   }
   // Место для мандарина: ствол или крона, подальше от других мандаринов
   function ykSpot(y) {
-    var used = (y.wishes || []).concat((y.her || []).filter(function (w) { return w.u != null; })), best = null, bd = -1, i;
-    for (i = 0; i < 40; i++) {
+    // шары-зеркала стоят рядами (их места не зависят от экрана) — мандарин обходит и их
+    var balls = window.M13YK && window.M13YK.ballSpots ? window.M13YK.ballSpots(y.ballsN) : [];
+    var used = (y.wishes || []).concat((y.her || []).filter(function (w) { return w.u != null; }), balls), best = null, bd = -1, i;
+    for (i = 0; i < 60; i++) {
       var v = 0.18 + Math.random() * 0.62, u = (Math.random() * 2 - 1) * 0.72, d = 9;
-      used.forEach(function (w) { var dd = Math.hypot(((+w.u || 0) - u) * 0.5, (+w.v || 0) - v); if (dd < d) d = dd; });
+      used.forEach(function (w) { var wv = +w.v || 0, dd = Math.hypot(((+w.u || 0) - u) * (0.25 + 0.6 * (v + wv) / 2), wv - v); if (dd < d) d = dd; });
       if (d > bd) { bd = d; best = { u: +u.toFixed(3), v: +v.toFixed(3) }; }
     }
     return best;
@@ -11832,7 +11836,45 @@
       });
       return el('label', { class: 'a-mini-switch' }, [cb, el('span', { text: n[1] })]);
     }));
+    /* Свои игрушки пачкой (её просьба 30.11): выбрать сразу несколько PNG — они ложатся по порядку имён файлов на места яруса
+       (первый файл — на первое место и т. д.), название берётся из имени файла («01 деревянная лошадка.png» → «деревянная лошадка»).
+       Места яруса, которым картинок не хватило, снимаются с коробки (галочку можно вернуть). */
     function toyGrid(tier) {
+      var wrap = el('div', { class: 'a-yk-tier' });
+      function draw() { wrap.replaceChildren(batchBtn(tier, draw), toyCells(tier)); }
+      draw();
+      return wrap;
+    }
+    function batchBtn(tier, redraw) {
+      var file = el('input', { type: 'file', accept: 'image/png,image/webp', multiple: true, style: 'display:none' });
+      var slots = TOYS0.filter(function (t) { return t.tier === tier; });
+      file.addEventListener('change', function () {
+        var fs = Array.prototype.slice.call(file.files || []).sort(function (a, b) { return a.name.localeCompare(b.name, 'ru', { numeric: true }); });
+        file.value = '';
+        if (!fs.length) return;
+        if (fs.length > slots.length) { toast('В ярусе ' + slots.length + ' мест — лишние картинки (' + (fs.length - slots.length) + ') не взяты.', true); fs = fs.slice(0, slots.length); }
+        var hasOwn = slots.some(function (t) { return y.toyImg[t.id]; });
+        if (hasOwn && !window.confirm('Заменить игрушки этого яруса новыми картинками (' + fs.length + ')?')) return;
+        Promise.all(fs.map(function (f) { return compressImage(f, 512, null, { w: 512, h: 512 }); })).then(function (ds) {
+          slots.forEach(function (t, i) {
+            var k = y.toysOff.indexOf(t.id);
+            if (i < ds.length) {
+              y.toyImg[t.id] = ds[i];
+              var nm = fs[i].name.replace(/\.[a-z0-9]+$/i, '').replace(/^[\s\d._-]+/, '').replace(/_/g, ' ').trim();
+              if (nm) y.toyName[t.id] = nm; else delete y.toyName[t.id];
+              if (k >= 0) y.toysOff.splice(k, 1);
+            } else {
+              delete y.toyImg[t.id]; delete y.toyName[t.id];
+              if (k < 0) y.toysOff.push(t.id);
+            }
+          });
+          changed(); redraw(); ykRepaint();
+          toast('Готово: ' + ds.length + ' игрушек на местах' + (ds.length < slots.length ? ', лишние места сняты с коробки' : '') + '. Не забудьте «Сохранить».');
+        }).catch(function () { toast('Не получилось открыть какую-то картинку. Нужны PNG с прозрачным фоном.', true); });
+      });
+      return el('div', { class: 'a-pp-row' }, [el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: '📦 Загрузить игрушки пачкой', title: 'Выбрать сразу несколько картинок (PNG 512×512, прозрачный фон). Порядок — по именам файлов, название — из имени файла.', onclick: function (e) { e.preventDefault(); file.click(); } }), file]);
+    }
+    function toyCells(tier) {
       return el('div', { class: 'a-yk-toys' }, TOYS0.filter(function (t) { return t.tier === tier; }).map(function (t, i) {
         var c = el('canvas', { width: 88, height: 88, style: 'width:44px;height:44px' }), x = c.getContext('2d'); x.scale(2, 2);
         function paint() {
@@ -11931,17 +11973,19 @@
         el('p', { class: 'a-hint', text: 'Проверить другой день: «На сайте» → «Посмотреть как будто сегодня».' })
       ], { open: false }),
       block('Пожелания людей (мандарины)', [ykSrvBox, el('div', { class: 'a-yk-h', text: 'На ёлке (в черновике)' }), ykWishBox,
+        rangeIn(y, 'mandSize', 'Размер мандаринов', { min: 30, max: 120, step: 5, def: 60, unit: ' %', hint: 'Для всех мандаринов — ваших и людей (ваши чуть крупнее). 100 % — с игрушку.' }),
         el('p', { class: 'a-hint', text: 'Каждый вечер в 21:00 по Москве: «Забрать / Обновить» → у каждого ✓ или ✕ → «Опубликовать». Так написано людям после отправки.' })]),
       block('Ваши пожелания (первые мандарины)', [herBox, textIn(y, 'herSign', 'Подпись под вашими пожеланиями', { ph: 'Елена · 13 MIRRORS' }),
-        el('p', { class: 'a-hint', text: 'Ваши мандарины висят в кроне, светятся и отмечены золотым листиком со звёздочкой ✦.' })], { open: false }),
-      block('Шары-зеркала (гадания)', [rangeIn(y, 'ballsN', 'Сколько шаров на ёлке', { min: 0, max: 30, def: 13 }),
+        el('p', { class: 'a-hint', text: 'Ваши мандарины висят в кроне и в верхней части ствола, в просветах между шарами, светятся и отмечены золотым листиком со звёздочкой ✦.' })], { open: false }),
+      block('Шары-зеркала (гадания)', [rangeIn(y, 'ballsN', 'Сколько шаров на ёлке', { min: 0, max: 30, def: 13, hint: 'Шары висят рядами в шахматном порядке: наверху меньше, внизу больше.' }),
+        rangeIn(y, 'ballSize', 'Размер шаров', { min: 40, max: 140, step: 5, def: 80, unit: ' %', hint: '100 % — с игрушку. Внизу ёлки шары чуть крупнее, наверху чуть меньше.' }),
         el('label', { class: 'a-field' }, [el('span', { class: 'a-label', text: 'Пожелания — каждое с новой строки' }), orTxt, orCnt]),
         el('div', { class: 'a-pp-row' }, [el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: 'Вернуть 108 пожеланий по умолчанию', onclick: function () {
           if (!window.confirm('Заменить список пожеланий на 108 исходных?')) return;
           y.oracles = clone((window.M13YK || {}).ORACLES || []); orTxt.value = y.oracles.join('\n'); orCount(); changed(); } })]),
         el('p', { class: 'a-hint', text: 'Человек нажимает шар — иней тает, проступает случайное пожелание. На сегодня оно запоминается (на телефоне), завтра — новое, виденные не повторяются. В архиве шары продолжают гадать.' })], { open: false }),
       block('Игрушки и цвета', [
-        el('p', { class: 'a-hint', text: '🖼 Своя картинка игрушки: PNG 512 × 512 px, прозрачный фон, игрушка по центру, поля около 10 %, петелька сверху по центру, до ~60 КБ. Рисуйте в светлых, жемчужных тонах: сайт окрасит игрушку выбранным цветом и положит узор калейдоскопа внутрь контура — ваши тени и блики останутся. Нет картинки — игрушка рисуется, как сейчас.' }),
+        el('p', { class: 'a-hint', text: '📦 Пачкой: выберите сразу все картинки яруса — они встанут по порядку имён файлов, название возьмётся из имени («01 деревянная лошадка.png»). 🖼 Своя картинка игрушки: PNG 512 × 512 px, прозрачный фон, игрушка по центру, поля около 10 %, петелька сверху по центру, до ~60 КБ. Рисуйте в светлых, жемчужных тонах: сайт окрасит игрушку выбранным цветом и положит узор калейдоскопа внутрь контура — ваши тени и блики останутся. Нет картинки — игрушка рисуется, как сейчас.' }),
         el('div', { class: 'a-sub', text: 'Корни — ' + ((y.tiers.roots || {}).q || '') }), textIn(y.tiers.roots, 'q', 'Подсказка яруса «Корни»'), toyGrid('roots'),
         el('div', { class: 'a-sub', text: 'Ствол' }), textIn(y.tiers.trunk, 'q', 'Подсказка яруса «Ствол»'), toyGrid('trunk'),
         el('div', { class: 'a-sub', text: 'Крона' }), textIn(y.tiers.crown, 'q', 'Подсказка яруса «Крона»'), toyGrid('crown'),
