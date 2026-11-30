@@ -11619,7 +11619,8 @@
   /* ================= ЁЛКА-ФЛЕШМОБ «Наряжаем ёлку» (её решения 29–30.11; docs/yolka.md) =================
      DATA.yolka — как M13_YOLKA_DEFAULT (assets/yolka.js): on, даты (from, star, balls, night, to), video/poster {wide, tall}, marks {wide, tall: {tx, ty, lx, ly, rx, ry}},
      tiers {roots|trunk|crown: {q}}, toysOff [id], palette, perDay, ballsN, oracles [108], her [{text, sign}], herSign, wishes [{id, text, sign, u, v}],
-     toys (копия с сервера — если сервер не ответит), sound, snow (few|mid|many), ray {colors [красный, белый, синий, жёлтый], power, weak, width},
+     toys (копия с сервера — если сервер не ответит), bigN (крупно — последние N, старше — огоньки), toyImg {id: своя картинка игрушки},
+     sound, snow (few|mid|many), ray {colors [красный, белый, синий, жёлтый], power, weak, width},
      share {title, text, image}, texts {ключ: надпись}.
      Страница — assets/yolka.js (yolka/index.html пишет публикация); игрушки и пожелания людей — сервер ёлки рядом с записью (тот же пароль). */
   var YK = { srv: null, busy: false, err: '', fmt: 'wide', pt: 'tx', den: '' };
@@ -11652,6 +11653,8 @@
     if (!(y.oracles || []).length) y.oracles = clone(D.oracles || []);
     if (!y.her) y.her = clone(D.her || []);
     y.toysOff = y.toysOff || []; y.wishes = y.wishes || []; y.toys = y.toys || [];
+    if (y.bigN == null) y.bigN = D.bigN || 50;
+    if (!y.toyImg || typeof y.toyImg !== 'object') y.toyImg = {};
     y.share = y.share || clone(D.share || {}); y.texts = y.texts || {};
     return y;
   }
@@ -11802,13 +11805,34 @@
     var dates = [['from', 'Начинаем наряжать'], ['star', 'Загорается звезда (можно загадать)'], ['balls', 'Оттаивают шары-гадания'], ['night', 'Ёлка горит вся (новогодняя ночь)'], ['to', 'Последний день (потом — архив)']];
     var denSel = { v: YK.den };
     // Игрушки по ярусам: галочка — есть в коробке
+    // Своя картинка игрушки (её решение 30.11 ночь): 512×512, прозрачный фон; сайт окрашивает её выбранным цветом и кладёт узор внутрь
     function toyGrid(tier) {
       return el('div', { class: 'a-yk-toys' }, TOYS0.filter(function (t) { return t.tier === tier; }).map(function (t, i) {
         var c = el('canvas', { width: 88, height: 88, style: 'width:44px;height:44px' }), x = c.getContext('2d'); x.scale(2, 2);
-        try { window.M13YK.drawToy(x, t.id, 22, 22, 17, 1000 + i * 977, y.palette[(i * 3) % y.palette.length] || '#1636b8', y.palette[(i * 3 + 1) % y.palette.length] || '#e8d6a8'); } catch (e) {}
+        function paint() {
+          x.clearRect(0, 0, 44, 44);
+          try { window.M13YK.drawToy(x, t.id, 22, 22, 17, 1000 + i * 977, y.palette[(i * 3) % y.palette.length] || '#1636b8', y.palette[(i * 3 + 1) % y.palette.length] || '#e8d6a8'); } catch (e) {}
+        }
+        function reg() { if (window.M13YK && window.M13YK.toyImage) window.M13YK.toyImage(t.id, y.toyImg[t.id] ? imgSrc(y.toyImg[t.id]) : '', paint); }
+        reg(); paint();
         var cb = el('input', { type: 'checkbox', checked: y.toysOff.indexOf(t.id) < 0 });
         cb.addEventListener('change', function () { var k = y.toysOff.indexOf(t.id); if (cb.checked && k >= 0) y.toysOff.splice(k, 1); if (!cb.checked && k < 0) y.toysOff.push(t.id); changed(); });
-        return el('label', { class: 'a-yk-toy' }, [cb, c, el('span', { text: t.name })]);
+        var file = el('input', { type: 'file', accept: 'image/png,image/webp', style: 'display:none' }), btns = el('span', { class: 'a-yk-toyimg' });
+        file.addEventListener('change', function () {
+          var f = file.files && file.files[0]; if (!f) return;
+          compressImage(f, 512, null, { w: 512, h: 512 }).then(function (d) {
+            y.toyImg[t.id] = d; changed(); reg(); drawBtns();
+            var kb = Math.round(d.length * 0.75 / 1024); if (kb > 80) toast('Картинка «' + t.name + '» — ' + kb + ' КБ. Лучше до 60 КБ: страница ёлки грузится дольше.');
+          }).catch(function () { toast('Не получилось открыть картинку. Нужен PNG с прозрачным фоном.', true); });
+          file.value = '';
+        });
+        function drawBtns() {
+          btns.replaceChildren();
+          add(btns, [el('button', { type: 'button', class: 'a-gh-btn', text: y.toyImg[t.id] ? '🖼 своя ✓' : '🖼 своя картинка', title: 'Загрузить свою картинку этой игрушки (PNG 512×512, прозрачный фон)', onclick: function (e) { e.preventDefault(); file.click(); } }),
+            y.toyImg[t.id] ? el('button', { type: 'button', class: 'a-gh-btn', text: '✕', title: 'Убрать свою картинку — игрушка снова рисуется кодом', onclick: function (e) { e.preventDefault(); delete y.toyImg[t.id]; changed(); reg(); paint(); drawBtns(); } }) : null, file]);
+        }
+        drawBtns();
+        return el('div', { class: 'a-yk-toy' }, [el('label', { class: 'a-yk-toyl' }, [cb, c, el('span', { text: t.name })]), btns]);
       }));
     }
     var palBox = el('div', { class: 'a-yk-pal' });
@@ -11888,11 +11912,14 @@
           y.oracles = clone((window.M13YK || {}).ORACLES || []); orTxt.value = y.oracles.join('\n'); orCount(); changed(); } })]),
         el('p', { class: 'a-hint', text: 'Человек нажимает шар — иней тает, проступает случайное пожелание. На сегодня оно запоминается (на телефоне), завтра — новое, виденные не повторяются. В архиве шары продолжают гадать.' })], { open: false }),
       block('Игрушки и цвета', [
+        el('p', { class: 'a-hint', text: '🖼 Своя картинка игрушки: PNG 512 × 512 px, прозрачный фон, игрушка по центру, поля около 10 %, петелька сверху по центру, до ~60 КБ. Рисуйте в светлых, жемчужных тонах: сайт окрасит игрушку выбранным цветом и положит узор калейдоскопа внутрь контура — ваши тени и блики останутся. Нет картинки — игрушка рисуется, как сейчас.' }),
         el('div', { class: 'a-sub', text: 'Корни — ' + ((y.tiers.roots || {}).q || '') }), textIn(y.tiers.roots, 'q', 'Подсказка яруса «Корни»'), toyGrid('roots'),
         el('div', { class: 'a-sub', text: 'Ствол' }), textIn(y.tiers.trunk, 'q', 'Подсказка яруса «Ствол»'), toyGrid('trunk'),
         el('div', { class: 'a-sub', text: 'Крона' }), textIn(y.tiers.crown, 'q', 'Подсказка яруса «Крона»'), toyGrid('crown'),
         el('div', { class: 'a-sub', text: 'Цвета для игрушек' }), palBox,
-        el('p', { class: 'a-hint', text: 'Снятая галочка — игрушки нет в коробке (уже повешенные остаются). Узор у каждой — свой калейдоскоп; человек выбирает два цвета и поворачивает калейдоскоп.' })], { open: false }),
+        el('p', { class: 'a-hint', text: 'Снятая галочка — игрушки нет в коробке (уже повешенные остаются). Узор у каждой — свой калейдоскоп; человек выбирает два цвета и поворачивает калейдоскоп.' }),
+        el('div', { class: 'a-sub', text: 'Когда игрушек много' }),
+        rangeIn(y, 'bigN', 'Крупно висят последние … игрушек', { min: 20, max: 150, step: 5, def: 50, hint: 'Более старые превращаются в огоньки гирлянды на своём месте (нажать на огонёк — окошко той же игрушки). Свои игрушки человек всегда видит крупно. Чем больше крупных, тем они чуть меньше.' })], { open: false }),
       block('Звон', [selectIn(y, 'sound', 'Звон при нажатии', [['glass', 'Стекло'], ['crystal', 'Хрусталь'], ['bell', 'Колокольчик'], ['off', 'Без звука']]),
         el('div', { class: 'a-pp-row' }, [snd('glass'), snd('crystal'), snd('bell')]),
         el('p', { class: 'a-hint', text: 'Звон рисуется кодом (без файлов), только когда человек что-то нажал; на странице есть кнопка «без звука».' })], { open: false }),
