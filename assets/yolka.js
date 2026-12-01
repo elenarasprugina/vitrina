@@ -85,7 +85,6 @@
   var TIERS = [['roots', 'Корни'], ['trunk', 'Ствол'], ['crown', 'Крона']];
   // Ярусы по высоте ёлки (0 — макушка, 1 — нижний край): крона, ствол, корни
   var BAND = { crown: [0.1, 0.38], trunk: [0.38, 0.68], roots: [0.68, 0.96] };
-  var SEAL_COL = ['#c0453c', '#ece6d8', '#3f6fc4', '#e2b13a'];
 
   /* Крючки (её решение 01.12: «шары висят не по-настоящему» → шары, мандарины и игрушки людей висят на крючках под краями лап).
      Крючок — точка на кадре: w — на 16:9, t — на 9:16 (доли ширины и высоты кадра), k — что на нём: ball (шар-зеркало), her (её мандарин), all (для людей).
@@ -122,8 +121,11 @@
     marks: { wide: { tx: 0.5, ty: 0.16, lx: 0.33, ly: 0.9, rx: 0.67, ry: 0.9 }, tall: { tx: 0.5, ty: 0.2, lx: 0.14, ly: 0.82, rx: 0.86, ry: 0.82 } },
     tiers: { roots: { q: 'Поблагодари тех, кто был до тебя' }, trunk: { q: 'За что ты благодаришь сегодня?' }, crown: { q: 'Чего ты желаешь миру?' } },
     toysOff: [],
-    palette: ['#1636b8', '#e8d6a8', '#ff8a1e', '#c33a2b', '#f3f6ff', '#2f7a5a', '#7a3cc8', '#2a9fd6', '#d4af37', '#8fd3ff'],
+    // Чистые цвета (её решение 01.12): сапфир, рубин, изумруд, аметист, бирюза, мандарин, золото, роза, снег, лёд
+    palette: ['#1f4fd8', '#c8102e', '#0f9d58', '#8e3fd1', '#12a5b8', '#ff9f1c', '#e3b23c', '#e75a8c', '#f4f7ff', '#7fc8ff'],
     perDay: 3,
+    // Размер игрушек на ёлке, % (её решение 01.12: крупнее; на телефоне сайт добавляет ещё 20 %)
+    toySize: 150,
     ballsN: 13,
     // Размер шаров-зеркал и мандаринов, % (её решение 30.11: шары рядами и меньше, мандарины меньше)
     ballSize: 80, mandSize: 60,
@@ -157,9 +159,13 @@
     subArchive: 'Ёлка {year} · так мы нарядили её вместе',
     back: '← Витрина', where: '✦ Где мои?', whereNone: 'Твоих игрушек на этой ёлке пока нет.',
     open: '✦ Повесить игрушку', close: 'Свернуть',
-    tabStar: '✦ Звезда', colors: 'Цвет', pattern: 'Узор', turn: '↻ Повернуть калейдоскоп', initial: 'Инициал', initialPh: 'буква',
-    seal: 'Знак', sealNone: 'без знака', sealFind: 'узнать свой кин', sealDate: 'Дата рождения', sealGo: 'Узнать',
-    sealNote: 'Дата рождения остаётся на твоём телефоне — на ёлку уходит только знак.',
+    tabStar: '✦ Звезда',
+    // коробка по шагам (её решение 01.12)
+    stepOf: 'Шаг {n} из 4 · {name}', step1: 'Выбери игрушку', step2: 'Раскрась', step3: 'Ленточка кина',
+    toPaint: 'Раскрасить →', next: 'Дальше →', prev: '← Назад',
+    colorToy: 'Цвет игрушки', colorPat: 'Цвет узора', pattern: 'Узор', native: '✦ Как нарисовано', turn: '↻ Повернуть калейдоскоп',
+    ribbonQ: 'Привяжи к игрушке ленточку своего кина', ribbonDate: 'Дата рождения', ribbonGo: 'Привязать', ribbonNone: 'Без ленточки',
+    ribbonNote: 'Дата рождения остаётся на твоём телефоне — на ёлку уходит только кин.', ribbonBad: 'Проверь дату — например, 15.03.1985.',
     hang: 'Повесить на ветку →', left: 'Сегодня можно повесить ещё {n}', leftNone: 'На сегодня игрушки кончились — завтра будут новые ✦',
     place: 'Нажми на ветку в ярусе «{tier}»', placeHook: 'Выбери крючок в ярусе «{tier}»', placeHere: 'Повесить здесь ✓', placeCancel: 'Отмена',
     hung: 'Твоя игрушка на ветке ✦', hungNote: 'Она светится золотой ниткой — найдёшь её кнопкой «Где мои?».',
@@ -325,6 +331,10 @@
   /* Своя картинка игрушки (её решение 30.11 ночь): PNG 512×512 в светлых, жемчужных тонах, прозрачный фон, игрушка по центру, поля ~10 %.
      Сайт кладёт калейдоскоп (выбранные цвета) внутрь её контура и оставляет её светотень (умножение) и блики (осветление).
      TIMG[id] — загруженные картинки; панель и страница регистрируют их через toyImage(id, src, onload). */
+  // Старая палитра (до 01.12) — если в черновике она не менялась, встаёт новая, чистая
+  var PAL0 = ['#1636b8', '#e8d6a8', '#ff8a1e', '#c33a2b', '#f3f6ff', '#2f7a5a', '#7a3cc8', '#2a9fd6', '#d4af37', '#8fd3ff'];
+  // «Как нарисовано» (её решение 01.12): игрушка в родных цветах картинки, без перекраски — c1 = c2 = NATIVE
+  var NATIVE = '#000000';
   var TIMG = {}, PNG_U = 55;   // картинка ложится в квадрат −55…55 (игрушка с полями ~10 % — примерно как нарисованная кодом)
   function toyImage(id, src, cb) {
     if (!src) { delete TIMG[id]; return null; }
@@ -336,16 +346,48 @@
     return im;
   }
   function pngReady(id) { var im = TIMG[id]; return im && im.complete && im.naturalWidth ? im : null; }
+  /* Чистая окраска (её решение 01.12: «цвета не очень чистые»). Раньше цвет умножался на её золотистую картинку — синий на золоте выходил бурым.
+     Теперь от картинки берутся только свет и тень (серая копия, самое светлое — белое) и блики; цвет узора остаётся чистым. */
+  function lumOf(im) {
+    if (im._lum !== undefined) return im._lum;
+    var S = 256, c = document.createElement('canvas'), g, d, i, L = [], hi, sh, hl, a2, v;
+    c.width = c.height = S; g = c.getContext('2d');
+    try { g.drawImage(im, 0, 0, S, S); d = g.getImageData(0, 0, S, S); } catch (e) { return (im._lum = null); }
+    a2 = d.data;
+    for (i = 0; i < a2.length; i += 4) if (a2[i + 3] > 128) L.push(0.3 * a2[i] + 0.59 * a2[i + 1] + 0.11 * a2[i + 2]);
+    if (!L.length) return (im._lum = null);
+    L.sort(function (x, y) { return x - y; }); hi = Math.max(40, L[Math.floor(L.length * 0.9)]);
+    sh = g.createImageData(S, S); hl = g.createImageData(S, S);
+    for (i = 0; i < a2.length; i += 4) {
+      v = Math.min(1, (0.3 * a2[i] + 0.59 * a2[i + 1] + 0.11 * a2[i + 2]) / hi);
+      var sv = Math.round(255 * Math.pow(v, 0.85)), hv = Math.round(255 * Math.pow(Math.max(0, (v - 0.8) / 0.2), 1.6));
+      sh.data[i] = sh.data[i + 1] = sh.data[i + 2] = sv; sh.data[i + 3] = a2[i + 3];
+      hl.data[i] = hl.data[i + 1] = hl.data[i + 2] = hv; hl.data[i + 3] = a2[i + 3];
+    }
+    var cs = document.createElement('canvas'), ch = document.createElement('canvas');
+    cs.width = cs.height = ch.width = ch.height = S;
+    cs.getContext('2d').putImageData(sh, 0, 0); ch.getContext('2d').putImageData(hl, 0, 0);
+    return (im._lum = { shade: cs, hi: ch });
+  }
   function pngToy(im, s, p, c1, c2) {
-    var N = Math.max(48, Math.min(512, Math.ceil(s * 2.2 * 3))), c = document.createElement('canvas'), g, u = N / (2 * PNG_U), b = LOOK.vivid / 100;
+    var N = Math.max(48, Math.min(512, Math.ceil(s * 2.2 * 3))), c = document.createElement('canvas'), g, u = N / (2 * PNG_U), b = LOOK.vivid / 100, L;
     c.width = c.height = N; g = c.getContext('2d');
+    // «как нарисовано» — её картинка как есть
+    if (c1 === NATIVE) { g.drawImage(im, 0, 0, N, N); return c; }
     // узор — в квадрате −60…60 (как у нарисованных), картинка — −55…55
     g.drawImage(patCanvas(p, c1, c2, Math.round(120 * u)), -5 * u, -5 * u, 120 * u, 120 * u);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, N, N);
-    g.globalCompositeOperation = 'multiply'; g.drawImage(im, 0, 0, N, N);
-    // ярче: её светотень глубже, блики слабее (0 — как было 30.11: блики 30 %)
-    if (b > 0) { g.globalAlpha = Math.min(1, 0.6 * b); g.drawImage(im, 0, 0, N, N); }
-    g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.3 * Math.max(0, 1 - 0.6 * Math.min(1.5, b)); if (g.globalAlpha > 0.01) g.drawImage(im, 0, 0, N, N);
+    L = lumOf(im);
+    if (L) {
+      // свет и тень её картинки — серым (цвет не мутнеет); «Ярче и сочнее» — рельеф глубже
+      g.globalCompositeOperation = 'multiply'; g.drawImage(L.shade, 0, 0, N, N);
+      if (b > 0) { g.globalAlpha = Math.min(1, 0.3 * b); g.drawImage(L.shade, 0, 0, N, N); }
+      g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.9; g.drawImage(L.hi, 0, 0, N, N);
+    } else {
+      // картинку не прочесть (чужой адрес) — как раньше
+      g.globalCompositeOperation = 'multiply'; g.drawImage(im, 0, 0, N, N);
+      if (b > 0) { g.globalAlpha = Math.min(1, 0.6 * b); g.drawImage(im, 0, 0, N, N); }
+    }
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, N, N);
     g.globalCompositeOperation = 'source-over';
     goldCap(g, im, N);
@@ -427,7 +469,10 @@
   // Игрушка в точке (X, Y), «радиус» s: форма + калейдоскоп внутри (зерно p, цвета c1/c2) + золотой контур, инициал, знак печати
   function drawToy(x, t, X, Y, s, p, c1, c2, o) {
     o = o || {};
+    // ленточка кина — позади игрушки (на ёлке её рисует кадр отдельно, чтобы не увеличивать картинку игрушки)
+    if ((o.kin || o.seal) && o.rib !== false) drawRibbon(x, X, Y, s, o.kin, o.seal, o);
     var T = TOY[t] || TOY.ball, k = s / 50, im = pngReady(t);
+    if (c1 === NATIVE && !im) { c1 = '#e8d6a8'; c2 = '#d4af37'; }
     x.save(); x.translate(X, Y); x.scale(k, k);
     if (im) {
       // своя картинка: тень (или золотое свечение у своих) — по её контуру
@@ -448,19 +493,55 @@
       if (T.l) { x.strokeStyle = 'rgba(255,240,205,.85)'; x.lineWidth = Math.max(0.9 / k, 1.8); x.stroke(path(T.l)); }
       x.restore();
     }
-    if (o.ini) {
-      x.save(); x.font = Math.round(s * 0.78) + 'px "Marck Script",cursive'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.lineWidth = Math.max(1, s * 0.1); x.strokeStyle = 'rgba(20,14,40,.65)'; x.strokeText(o.ini, X, Y + s * 0.1);
-      x.fillStyle = '#fff6dc'; x.shadowColor = 'rgba(255,220,150,.8)'; x.shadowBlur = s * 0.25; x.fillText(o.ini, X, Y + s * 0.1); x.restore();
-    }
-    if (o.seal) {
-      var sr = Math.max(4, s * 0.26), sx = X + s * 0.62, sy = Y + s * 0.62, img = o.sealImg;
-      x.save(); x.beginPath(); x.arc(sx, sy, sr, 0, 7); x.fillStyle = SEAL_COL[(o.seal - 1) % 4]; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 3; x.fill();
-      x.shadowBlur = 0; x.lineWidth = Math.max(0.8, sr * 0.14); x.strokeStyle = '#e8d6a8'; x.stroke();
-      if (img && img.complete && img.naturalWidth) { x.clip(); x.drawImage(img, sx - sr, sy - sr, sr * 2, sr * 2); }
-      else if (sr >= 6) { x.fillStyle = (o.seal - 1) % 4 === 1 || (o.seal - 1) % 4 === 3 ? '#2a2414' : '#fff'; x.font = '600 ' + Math.round(sr * 1.05) + 'px Georgia,serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(o.seal), sx, sy + sr * 0.05); }
+    // инициал и кружок печати убраны (её решение 01.12: буква закрывала игрушку; вместо знака — ленточка кина)
+  }
+  /* Ленточка-талисман с кином (её решение 01.12): под игрушкой — золотой узелок, шёлковая лента цвета печати
+     (красная, белая, синяя, жёлтая), золотая бусина и кисточка. На крупной игрушке (коробка, окошко игрушки) на ленте —
+     полное название кина сверху вниз. Старые игрушки со знаком без кина — лента цвета печати без надписи. */
+  var RIB = [['#c4262e', '#ffe6a6'], ['#f1ece0', '#6a4a12'], ['#2552c4', '#ffe6a6'], ['#e3ad2a', '#5a3a08']];
+  function kinNameOf(k) { try { return k && window.M13KIN ? window.M13KIN.kinName(k) : ''; } catch (e) { return ''; } }
+  function ribbonCol(kin, seal) { var sl = kin ? ((kin - 1) % 20) + 1 : seal; return RIB[((sl || 1) - 1) % 4]; }
+  function drawRibbon(x, X, Y, s, kin, seal, o) {
+    o = o || {};
+    var col = ribbonCol(kin, seal), w = s * (o.ribW || 0.34), y0 = Y + s * 0.8, L = s * (o.ribL || 1.1), y1 = y0 + L, gold = '#f0d48c', lw = Math.max(0.6, w * 0.07);
+    x.save(); x.lineJoin = 'round'; x.lineCap = 'round';
+    // лента: шёлк — светлее посередине, золотые кромки, низ ласточкиным хвостом не режем — к низу бусина и кисточка
+    var gr = x.createLinearGradient(X - w / 2, 0, X + w / 2, 0);
+    gr.addColorStop(0, ribShade(col[0], -0.28)); gr.addColorStop(0.45, ribShade(col[0], 0.12)); gr.addColorStop(1, ribShade(col[0], -0.2));
+    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = Math.max(1, w * 0.3);
+    x.fillStyle = gr; x.fillRect(X - w / 2, y0, w, L); x.shadowBlur = 0;
+    x.strokeStyle = gold; x.lineWidth = lw;
+    x.beginPath(); x.moveTo(X - w / 2 + lw * 1.4, y0 + w * 0.2); x.lineTo(X - w / 2 + lw * 1.4, y1 - w * 0.12);
+    x.moveTo(X + w / 2 - lw * 1.4, y0 + w * 0.2); x.lineTo(X + w / 2 - lw * 1.4, y1 - w * 0.12); x.stroke();
+    // надпись кина — сверху вниз
+    var nm = o.ribText ? kinNameOf(kin) : '';
+    if (nm) {
+      x.save(); x.translate(X, y0 + w * 0.35); x.rotate(Math.PI / 2);
+      x.font = '700 100px "Cormorant Garamond",Georgia,serif';
+      // одной строкой или двумя (слова делятся поровну) — что крупнее
+      var room = L - w * 0.6, ws = nm.split(' '), best = null, j;
+      function fit(lines) { var mw = 1; lines.forEach(function (l) { mw = Math.max(mw, x.measureText(l).width); }); return Math.min(w * (lines.length > 1 ? 0.4 : 0.66), 100 * room / mw); }
+      best = { l: [nm], f: fit([nm]) };
+      for (j = 1; j < ws.length; j++) { var two = [ws.slice(0, j).join(' '), ws.slice(j).join(' ')], f2 = fit(two); if (f2 > best.f) best = { l: two, f: f2 }; }
+      if (best.f >= 6) {
+        x.font = '700 ' + best.f.toFixed(1) + 'px "Cormorant Garamond",Georgia,serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col[1];
+        best.l.forEach(function (l, i) { x.fillText(l, room / 2, (i - (best.l.length - 1) / 2) * best.f * 1.02); });
+      }
       x.restore();
     }
+    // узелок наверху
+    x.fillStyle = gold; x.beginPath(); x.ellipse(X, y0 + w * 0.05, w * 0.42, w * 0.24, 0, 0, 7); x.fill();
+    // бусина и кисточка
+    var by = y1 + w * 0.28, br = w * 0.3, tl = s * (o.tassel || 0.45), i, n = 9;
+    x.fillStyle = gold; x.beginPath(); x.arc(X, by, br, 0, 7); x.fill();
+    x.strokeStyle = ribShade(col[0], -0.1); x.lineWidth = Math.max(0.5, w * 0.09);
+    for (i = 0; i < n; i++) { var f = (i / (n - 1) - 0.5); x.beginPath(); x.moveTo(X + f * w * 0.45, by + br * 0.6); x.quadraticCurveTo(X + f * w * 0.6, by + tl * 0.55, X + f * w * 0.95, by + tl); x.stroke(); }
+    x.fillStyle = gold; x.fillRect(X - w * 0.32, by + br * 0.7, w * 0.64, Math.max(1, w * 0.16));
+    x.restore();
+  }
+  function ribShade(hex, k) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, t = k < 0 ? 0 : 255, a = Math.abs(k);
+    return 'rgb(' + Math.round(r + (t - r) * a) + ',' + Math.round(g + (t - g) * a) + ',' + Math.round(b + (t - b) * a) + ')';
   }
   function mandThread(x, it, dy) {
     x.save(); x.strokeStyle = it.her ? 'rgba(243,220,156,.75)' : 'rgba(200,190,170,.45)'; x.lineWidth = 0.8;
@@ -752,8 +833,8 @@
   var PANEL = (function () { try { return window.parent !== window && !!window.parent.M13_YK_DRAFT; } catch (e) { return false; } })();
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SRV = (window.M13_ZAPIS_URL || 'https://zapis.13mirrors.ru/');
-  var Y, T, ST = { tier: 'roots', toy: '', p: 1, c1: '', c2: '', ini: '', seal: 0, open: false, mode: '', ghost: null, sealPick: false },
-    toys = [], items = [], SEALIMG = {}, settings = {};
+  var Y, T, ST = { tier: 'roots', toy: '', p: 1, c1: '', c2: '', kin: 0, native: false, step: 1, open: false, mode: '', ghost: null },
+    toys = [], items = [], settings = {};
 
   function ls(k, v) {
     try { if (v === undefined) { var s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
@@ -779,7 +860,7 @@
     y.marks = { wide: Object.assign({}, DEF.marks.wide, (d.marks || {}).wide || {}), tall: Object.assign({}, DEF.marks.tall, (d.marks || {}).tall || {}) };
     TIERS.forEach(function (t) { y.tiers[t[0]] = Object.assign({}, DEF.tiers[t[0]], (d.tiers || {})[t[0]] || {}); });
     if (!(y.oracles || []).filter(function (s) { return String(s).trim(); }).length) y.oracles = ORACLES.slice();
-    if (!(y.palette || []).length) y.palette = DEF.palette.slice();
+    if (!(y.palette || []).length || y.palette.join() === PAL0.join()) y.palette = DEF.palette.slice();
     y.ray.colors = DEF.ray.colors.map(function (c, i) { var v = ((d.ray || {}).colors || [])[i]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v : c; });
     y.texts = d.texts || {};
     y.toyImg = d.toyImg && typeof d.toyImg === 'object' ? d.toyImg : {};
@@ -1046,6 +1127,8 @@
   /* Много игрушек (её решение 30.11 ночь): крупно висят последние bigN (по умолчанию 50) и свои игрушки человека;
      более старые становятся огоньками гирлянды на своём месте (нажать — окошко той же игрушки). Чем больше крупных — тем они чуть меньше. */
   var toyK = 1;
+  // Размер игрушек (её решение 01.12): ползунок в панели, по умолчанию 150 %; на телефоне ещё +20 %; без уменьшения, когда игрушек много
+  function toySizeK() { return Math.max(0.5, Math.min(2.5, (Y.toySize != null ? +Y.toySize : 150) / 100)) * (window.innerWidth < 900 ? 1.2 : 1); }
   function byTime(list) {
     return list.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) {
       var x1 = String(a.t.at || ''), x2 = String(b.t.at || '');
@@ -1066,7 +1149,7 @@
     (Y.wishes || []).forEach(function (w) { if (!w || !String(w.text || '').trim()) return; var p = toXY(+w.u || 0, w.v != null ? +w.v : 0.5); items.push({ k: 'mand', w: w, x: p[0], y: p[1], r: r * 0.82 * mk }); });
     var mine = ls('m13yolka-mine') || [], all = byTime(toys), bigN = Math.max(10, Math.min(300, +Y.bigN || 50)), cut = all.length - bigN, big = [], glow = [];
     all.forEach(function (t, i) { (i >= cut || mine.indexOf(String(t.id)) >= 0 ? big : glow).push(t); });
-    toyK = big.length <= 20 ? 1 : Math.max(0.74, 1 - (big.length - 20) / 30 * 0.26);
+    toyK = toySizeK();
     var tr = r * toyK;
     glow.forEach(function (t) { var p = toXY(t.u, t.v); items.push({ k: 'glow', t: t, x: p[0], y: p[1], r: Math.max(11, r * 0.5), d: Math.max(1.8, r * 0.13), ph: (+t.p || 1) % 628 / 100 }); });
     big.forEach(function (t) {
@@ -1108,8 +1191,8 @@
       var p = h ? hookXY(h) : toXY(t.u, t.v), n = h ? (glowN[h.i] = (glowN[h.i] || 0) + 1) : 1, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * Math.max(5, r * 0.42);
       items.push({ k: 'glow', t: t, x: p[0] + off, y: p[1] - Math.abs(off) * 0.12, r: Math.max(11, r * 0.5), d: Math.max(1.8, r * 0.13), ph: (+t.p || 1) % 628 / 100 });
     });
-    toyK = big.length <= 20 ? 1 : Math.max(0.74, 1 - (big.length - 20) / 30 * 0.26);
-    big.forEach(function (b) { taken[b.h.i] = 0; put(b.h, { k: 'toy', t: b.t, r: r * toyK * (b.me ? 1.15 : 1), mine: b.me, drop: 1.75 }); });
+    toyK = toySizeK();
+    big.forEach(function (b) { taken[b.h.i] = 0; put(b.h, { k: 'toy', t: b.t, r: r * toyK * (b.me ? 1.1 : 1), mine: b.me, drop: 1.55 }); });
     FREE = ALL.filter(function (h) { return !taken[h.i]; });
   }
   // Куда можно повесить в ярусе: свободные крючки; все заняты — крючки с игрушками (самая старая станет огоньком)
@@ -1119,9 +1202,16 @@
     var busy = {}; items.forEach(function (it) { if (it.k === 'toy' && it.hook != null) busy[it.hook] = 1; });
     return HK.filter(function (h) { return h.k === 'all' && h.tier === tier && busy[h.i]; });
   }
-  // Крючок — тонкий, без свечения (её слова 01.12: «тоненькими, просто крючки»)
-  function drawHook(x, X, Y, s, a) {
-    x.save(); x.globalAlpha = a; x.strokeStyle = '#ead9a8'; x.lineWidth = Math.max(0.9, s * 0.11); x.lineCap = 'round';
+  /* Крючок (её слова 01.12: «тоненькими, просто крючки»). Видны только когда человек выбирает место; её решение 01.12 (позже):
+     в это время — толще и светлее, а под каждым свободным мягко пульсирует колечко «сюда» (k — 0…1, фаза пульса) */
+  function drawHook(x, X, Y, s, a, k) {
+    if (k != null) {
+      var rr = s * (0.42 + 0.12 * k);
+      x.save(); x.globalAlpha = a * (0.35 + 0.4 * (1 - k)); x.strokeStyle = '#ffe7a8'; x.lineWidth = Math.max(1.2, s * 0.09);
+      x.beginPath(); x.arc(X - s * 0.13, Y + s * 0.95, rr, 0, 7); x.stroke(); x.restore();
+    }
+    x.save(); x.globalAlpha = a; x.strokeStyle = '#f6e6b8'; x.lineWidth = Math.max(1.6, s * 0.15); x.lineCap = 'round';
+    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 2;
     x.beginPath(); x.moveTo(X, Y - s * 0.15); x.lineTo(X, Y + s * 0.55); x.arc(X - s * 0.26, Y + s * 0.55, s * 0.26, 0, Math.PI * 0.95); x.stroke();
     x.beginPath(); x.arc(X, Y - s * 0.3, s * 0.15, 0, 7); x.stroke();
     x.restore();
@@ -1152,9 +1242,9 @@
     SPR[key] = c; return c;
   }
   function toySprite(t, r, mine) {
-    var key = [t.t, t.p, t.c1, t.c2, t.ini || '', t.seal || 0, Math.round(r * 10), mine ? 1 : 0, DPR].join('|');
+    var key = [t.t, t.p, t.c1, t.c2, Math.round(r * 10), mine ? 1 : 0, DPR].join('|');
     return sprite(key, r * 3.2, function (x, c) {
-      drawToy(x, t.t, c, c, r, t.p, t.c1, t.c2, { mine: mine, ini: t.ini, seal: t.seal, sealImg: SEALIMG[t.seal] });
+      drawToy(x, t.t, c, c, r, t.p, t.c1, t.c2, { mine: mine, rib: false });
       x.save(); x.globalCompositeOperation = 'source-atop'; branchShade(x, c, c, r * 1.1, mine ? 0.55 : 0.8); x.restore();
     });
   }
@@ -1178,8 +1268,8 @@
     });
     // ярус для «повесить»: мягкая полоса
     if ((ST.mode === 'place' || ST.mode === 'confirm') && FM && HK.length) {
-      var hs = Math.max(7, r * 0.62), ha0 = REDUCED ? 0.85 : 0.7 + 0.2 * Math.sin(t * 2.2);
-      placeHooksFor(ST.tier).forEach(function (h) { if (ST.ghost && ST.ghost.h === h.i) return; var q = hookXY(h); drawHook(x, q[0], q[1], hs, ha0); });
+      var hs = Math.max(W < 900 ? 12 : 9, r * 0.8), ha0 = REDUCED ? 1 : 0.85 + 0.15 * Math.sin(t * 2.2);
+      placeHooksFor(ST.tier).forEach(function (h, j) { if (ST.ghost && ST.ghost.h === h.i) return; var q = hookXY(h); drawHook(x, q[0], q[1], hs, ha0, REDUCED ? 0 : (t * 0.8 + j * 0.13) % 1); });
     } else if (ST.mode === 'place') {
       var B = BAND[ST.tier], pa = toXY(0, B[0]), pb = toXY(0, B[1]), wa = (G.rx - G.lx) / 2 * B[0], wb = (G.rx - G.lx) / 2 * B[1];
       x.save(); x.globalAlpha = 0.16 + 0.08 * Math.sin(t * 3);
@@ -1200,6 +1290,7 @@
         x.strokeStyle = it.mine ? '#f3dc9c' : 'rgba(200,190,170,.4)'; x.lineWidth = it.mine ? 1.5 : 0.7;
         if (it.mine) { x.shadowColor = '#ffe7a8'; x.shadowBlur = mineGlow ? 12 : 5; }
         x.beginPath(); x.moveTo(it.x, it.y + dy - it.r * 0.95); x.lineTo(it.x, it.y + dy - it.r * 1.75); x.stroke(); x.shadowBlur = 0;
+        if (it.t.kin || it.t.seal) drawRibbon(x, it.x, it.y + dy, it.r, it.t.kin, it.t.seal);
         var sp = toySprite(it.t, it.r, it.mine), sz = it.r * 3.2;
         x.drawImage(sp, it.x - sz / 2, it.y + dy - sz / 2, sz, sz);
         if (mineGlow) {
@@ -1212,10 +1303,11 @@
     });
     // призрак игрушки, которую сейчас вешают
     if (ST.mode === 'confirm' && ST.ghost) {
-      var gs = r * toyK * 1.15, gsp = toySprite(curToy(), gs, true), gp = ST.ghost.h != null && FM ? hookXY(HK[ST.ghost.h]) : toXY(ST.ghost.u, ST.ghost.v);
-      if (ST.ghost.h != null && FM) gp = [gp[0], gp[1] + gs * 1.75];
+      var gt = curToy(), gs = r * toyK * 1.1, gsp = toySprite(gt, gs, true), gp = ST.ghost.h != null && FM ? hookXY(HK[ST.ghost.h]) : toXY(ST.ghost.u, ST.ghost.v);
+      if (ST.ghost.h != null && FM) gp = [gp[0], gp[1] + gs * 1.55];
       x.save(); x.globalAlpha = 0.75 + 0.25 * Math.sin(t * 4);
       x.strokeStyle = '#f3dc9c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(gp[0], gp[1] - gs * 0.95); x.lineTo(gp[0], gp[1] - gs * 1.75); x.stroke();
+      if (gt.kin) drawRibbon(x, gp[0], gp[1], gs, gt.kin, 0);
       x.drawImage(gsp, gp[0] - gs * 1.6, gp[1] - gs * 1.6, gs * 3.2, gs * 3.2); x.restore();
     }
     // звезда на верхушке — одуванчик; долетело желание — пушинки разлетаются и отрастают
@@ -1245,7 +1337,7 @@
 
   /* ---------- Надписи и кнопки ---------- */
   var head, sub, box, bar, toast, modal, placeBar, tools, whereBtn, muteBtn;
-  function curToy() { return { t: ST.toy, p: ST.p, c1: ST.c1, c2: ST.c2, ini: ST.ini, seal: ST.seal }; }
+  function curToy() { return { t: ST.toy, p: ST.p, c1: ST.native ? NATIVE : ST.c1, c2: ST.native ? NATIVE : ST.c2, kin: ST.kin || 0, seal: ST.kin ? ((ST.kin - 1) % 20) + 1 : 0 }; }
   function nameOf(id) { return String((Y.toyName || {})[id] || '').trim() || (TOY[id] || {}).name || ''; }
   function toysOf(tier) { var off = Y.toysOff || []; return TOYS.filter(function (t) { return t.tier === tier && off.indexOf(t.id) < 0; }); }
   function leftToday() {
@@ -1331,20 +1423,29 @@
   function stageFit() {
     var wide = root.classList.contains('is-wide'), open = root.classList.contains('is-open');
     stage.style.right = wide && open ? (box.offsetWidth + 24) + 'px' : '0';
-    stage.style.bottom = !wide && open ? Math.min(window.innerHeight * 0.62, box.offsetHeight + 8) + 'px' : '0';
+    stage.style.bottom = !wide && open ? Math.min(window.innerHeight * 0.68, box.offsetHeight + 8) + 'px' : '0';
     whereBtn.hidden = phase() === 'before' || !!ST.mode;
     clearTimeout(stageFit._t); stageFit._t = setTimeout(function () { layout(); kick(); }, 30);
   }
+  /* Коробка по шагам (её решение 01.12: «по шагам понятнее, не надо разбираться в куче»):
+     1 — ярус и игрушка в родных цветах; 2 — раскрась: цвет игрушки, цвет узора и узор-калейдоскоп вместе, крупная игрушка сразу окрашивается
+     (или «как нарисовано»); 3 — ленточка кина по дате рождения (необязательно); 4 — выбрать крючок на ёлке (полоска внизу). */
   function drawBox() {
-    var tabs = TIERS.map(function (t) { return '<button type="button" class="yk-tab' + (ST.tab === t[0] ? ' is-on' : '') + '" data-t="' + t[0] + '">' + esc(tx('tab_' + t[0]) || t[1]) + '</button>'; }).join('') +
-      '<button type="button" class="yk-tab' + (ST.tab === 'star' ? ' is-on' : '') + '" data-t="star">' + esc(tx('tabStar')) + '</button>';
-    var h = '<div class="yk-tabs">' + tabs + '</div>' + (root.classList.contains('is-wide') ? '' : '<button type="button" class="yk-fold" aria-label="' + esc(tx('close')) + '">⌄</button>');
-    if (ST.tab === 'star') h += starHTML();
-    else h += toyHTML();
+    var step = ST.tab === 'star' ? 0 : (ST.step || 1), h = '';
+    if (step <= 1) {
+      h += '<div class="yk-tabs">' + TIERS.map(function (t) { return '<button type="button" class="yk-tab' + (ST.tab === t[0] ? ' is-on' : '') + '" data-t="' + t[0] + '">' + esc(tx('tab_' + t[0]) || t[1]) + '</button>'; }).join('') +
+        '<button type="button" class="yk-tab' + (ST.tab === 'star' ? ' is-on' : '') + '" data-t="star">' + esc(tx('tabStar')) + '</button></div>';
+    }
+    if (step) h += '<div class="yk-stepbar"><span class="yk-dots" aria-hidden="true">' + [1, 2, 3, 4].map(function (i) { return '<i' + (i <= step ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span>' +
+      '<span class="yk-note yk-stepname">' + esc(tx('stepOf', { n: step, name: tx('step' + step) })) + '</span></div>';
+    if (!root.classList.contains('is-wide')) h += '<button type="button" class="yk-fold" aria-label="' + esc(tx('close')) + '">⌄</button>';
+    h += step === 0 ? starHTML() : step === 1 ? step1HTML() : step === 2 ? step2HTML() : step3HTML();
     box.innerHTML = h;
-    box.querySelectorAll('.yk-tab').forEach(function (b) { b.onclick = function () { ST.tab = b.getAttribute('data-t'); if (ST.tab !== 'star') { ST.tier = ST.tab; pickDefault(); } drawBox(); stageFit(); }; });
+    box.classList.toggle('is-tabs', step <= 1);
+    box.querySelectorAll('.yk-tab').forEach(function (b) { b.onclick = function () { ST.tab = b.getAttribute('data-t'); ST.step = 1; if (ST.tab !== 'star') { ST.tier = ST.tab; pickDefault(); } drawBox(); stageFit(); }; });
     var f = box.querySelector('.yk-fold'); if (f) f.onclick = function () { ST.open = false; drawUI(); };
-    if (ST.tab === 'star') bindStar(); else bindToy();
+    box.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { ST.step = +b.getAttribute('data-go'); drawBox(); stageFit(); box.scrollTop = 0; }; });
+    if (step === 0) bindStar(); else bindToy(step);
   }
   function pickDefault() {
     var list = toysOf(ST.tier);
@@ -1352,75 +1453,95 @@
     var pal = Y.palette;
     if (!ST.c1) { var R = rnd(Date.now() % 100000); ST.c1 = pal[Math.floor(R() * pal.length)]; ST.c2 = pal[(pal.indexOf(ST.c1) + 1 + Math.floor(R() * (pal.length - 1))) % pal.length]; ST.p = pWith(LOOK.styles[Math.floor(R() * LOOK.styles.length)], R); }
   }
-  function toyHTML() {
-    var list = toysOf(ST.tier), n = leftToday();
-    var pal = Y.palette.map(function (c) { return c; });
-    function sw(key) { return pal.map(function (c) { return '<button type="button" class="yk-sw' + (ST[key] === c ? ' is-on' : '') + '" data-k="' + key + '" data-c="' + esc(c) + '" style="--c:' + esc(c) + '" aria-label="' + esc(c) + '"></button>'; }).join(''); }
-    var seal = ST.seal ? '<span class="yk-seal" style="--c:' + SEAL_COL[(ST.seal - 1) % 4] + '">' + ST.seal + '</span><span class="yk-sealname">' + esc(sealName(ST.seal)) + '</span>' : '<span class="yk-seal yk-seal--none">?</span><span class="yk-sealname">' + esc(tx('sealFind')) + '</span>';
+  function leftHTML() {
+    var n = leftToday();
+    return n ? '<p class="yk-note">' + esc(tx('left', { n: n + ' ' + plural(n, 'игрушку', 'игрушки', 'игрушек') })) + '</p>' : '<p class="yk-note yk-note--done">' + esc(tx('leftNone')) + '</p>';
+  }
+  function navHTML(back, fwd, fwdTx, fwdCls) {
+    return '<div class="yk-nav">' + (back ? '<button type="button" class="yk-btn yk-btn--ghost" data-go="' + back + '">' + esc(tx('prev')) + '</button>' : '') +
+      (fwd && leftToday() ? '<button type="button" class="yk-btn yk-btn--gold ' + (fwdCls || '') + '"' + (fwd > 0 ? ' data-go="' + fwd + '"' : '') + '>' + esc(fwdTx) + '</button>' : '') + '</div>';
+  }
+  // Шаг 1: игрушки в родных цветах — человек видит, что выбирает
+  function step1HTML() {
+    var list = toysOf(ST.tier);
     return '<p class="yk-q">' + esc((Y.tiers[ST.tier] || {}).q || '') + '</p>' +
       '<div class="yk-grid">' + list.map(function (t) { return '<button type="button" class="yk-cell' + (t.id === ST.toy ? ' is-on' : '') + '" data-id="' + t.id + '" title="' + esc(nameOf(t.id)) + '" aria-label="' + esc(nameOf(t.id)) + '"><canvas></canvas></button>'; }).join('') + '</div>' +
-      '<div class="yk-mid"><canvas class="yk-big"></canvas><div class="yk-opts">' +
-      '<div class="yk-name">' + esc(nameOf(ST.toy)) + '</div>' +
-      '<div class="yk-row"><span class="yk-lbl">' + esc(tx('colors')) + '</span><div class="yk-sws">' + sw('c1') + '</div></div>' +
-      '<div class="yk-row"><span class="yk-lbl">' + esc(tx('pattern')) + '</span><div class="yk-sws">' + sw('c2') + '</div></div>' +
-      (LOOK.styles.length > 1 ? '<div class="yk-stys">' + LOOK.styles.map(function (s) { return '<button type="button" class="yk-sty' + (styleOf(ST.p) === s ? ' is-on' : '') + '" data-s="' + s + '"><canvas></canvas></button>'; }).join('') + '</div>' : '') +
-      '<button type="button" class="yk-btn yk-btn--ghost yk-turn">' + esc(tx('turn')) + '</button>' +
-      '<div class="yk-row"><span class="yk-lbl">' + esc(tx('initial')) + '</span><input class="yk-ini" maxlength="1" autocomplete="off" placeholder="' + esc(tx('initialPh')) + '" value="' + esc(ST.ini) + '">' +
-      '<span class="yk-lbl yk-lbl2">' + esc(tx('seal')) + '</span><button type="button" class="yk-sealbtn">' + seal + '</button></div>' +
-      '</div></div>' +
-      (ST.sealPick ? sealPickHTML() : '') +
-      (n ? '<button type="button" class="yk-btn yk-btn--gold yk-hang">' + esc(tx('hang')) + '</button><p class="yk-note">' + esc(tx('left', { n: n + ' ' + plural(n, 'игрушку', 'игрушки', 'игрушек') })) + '</p>'
-        : '<p class="yk-note yk-note--done">' + esc(tx('leftNone')) + '</p>');
+      '<div class="yk-pick"><canvas class="yk-big"></canvas><div class="yk-name">' + esc(nameOf(ST.toy)) + '</div></div>' +
+      navHTML(0, 2, tx('toPaint')) + leftHTML();
   }
-  function sealName(n) { try { return window.M13KIN ? window.M13KIN.sealName(n) : '№ ' + n; } catch (e) { return '№ ' + n; } }
-  function sealPickHTML() {
-    var h = '<div class="yk-seals"><div class="yk-sealgrid">', i;
-    for (i = 1; i <= 20; i++) h += '<button type="button" class="yk-sealopt' + (ST.seal === i ? ' is-on' : '') + '" data-s="' + i + '" title="' + esc(sealName(i)) + '"><span class="yk-seal" style="--c:' + SEAL_COL[(i - 1) % 4] + '">' +
-      (SEALIMG[i] && SEALIMG[i].src ? '<img src="' + esc(SEALIMG[i].src) + '" alt="">' : i) + '</span><small>' + esc(sealName(i).split(' ').slice(1).join(' ')) + '</small></button>';
-    h += '</div><div class="yk-row yk-birth"><span class="yk-lbl">' + esc(tx('sealDate')) + '</span><input type="date" class="yk-bd" min="1900-01-01" max="2026-12-31"><button type="button" class="yk-btn yk-btn--ghost yk-bdgo">' + esc(tx('sealGo')) + '</button>' +
-      '<button type="button" class="yk-btn yk-btn--ghost yk-nos">' + esc(tx('sealNone')) + '</button></div><p class="yk-note">' + esc(tx('sealNote')) + '</p></div>';
-    return h;
+  // Шаг 2: цвет игрушки, цвет узора, узор — вместе; крупная игрушка окрашивается сразу
+  function step2HTML() {
+    var pal = Y.palette;
+    function sw(key) { return pal.map(function (c) { return '<button type="button" class="yk-sw' + (!ST.native && ST[key] === c ? ' is-on' : '') + '" data-k="' + key + '" data-c="' + esc(c) + '" style="--c:' + esc(c) + '" aria-label="' + esc(c) + '"></button>'; }).join(''); }
+    return '<div class="yk-paint"><div class="yk-pv"><canvas class="yk-big"></canvas><div class="yk-name">' + esc(nameOf(ST.toy)) + '</div></div>' +
+      '<div class="yk-opts">' +
+      '<div class="yk-row"><span class="yk-lbl">' + esc(tx('colorToy')) + '</span><button type="button" class="yk-chip yk-native' + (ST.native ? ' is-on' : '') + '">' + esc(tx('native')) + '</button></div>' +
+      '<div class="yk-sws">' + sw('c1') + '</div>' +
+      '<div class="yk-dim' + (ST.native ? ' is-off' : '') + '"><div class="yk-row"><span class="yk-lbl">' + esc(tx('colorPat')) + '</span></div><div class="yk-sws">' + sw('c2') + '</div>' +
+      '<div class="yk-row"><span class="yk-lbl">' + esc(tx('pattern')) + '</span></div>' +
+      '<div class="yk-stys">' + (LOOK.styles.length > 1 ? LOOK.styles.map(function (s) { return '<button type="button" class="yk-sty' + (styleOf(ST.p) === s ? ' is-on' : '') + '" data-s="' + s + '"><canvas></canvas></button>'; }).join('') : '') +
+      '<button type="button" class="yk-btn yk-btn--ghost yk-turn">' + esc(tx('turn')) + '</button></div></div>' +
+      '</div></div>' + navHTML(1, 3, tx('next'));
   }
-  function bindToy() {
-    var c0 = box.querySelector('.yk-cell'), cs = Math.round(c0 ? c0.clientWidth * 0.86 : 44) || 44, dpr = Math.min(2, window.devicePixelRatio || 1);
-    box.querySelectorAll('.yk-cell').forEach(function (b, i) {
-      var c = b.querySelector('canvas'), id = b.getAttribute('data-id'), R = rnd(1234 + i * 77), pal = Y.palette;
-      c.width = c.height = cs * dpr; c.style.width = c.style.height = cs + 'px';
-      var x = c.getContext('2d'); x.scale(dpr, dpr);
-      var col = id === ST.toy ? [ST.c1, ST.c2] : [pal[(i * 3) % pal.length], pal[(i * 3 + 1) % pal.length]];
-      drawToy(x, id, cs / 2, cs / 2, cs * 0.4, id === ST.toy ? ST.p : 1000 + i * 977, col[0], col[1]);
-      b.onclick = function () { ST.toy = id; drawBox(); };
-    });
-    drawBig();
-    box.querySelectorAll('.yk-sw').forEach(function (b) { b.onclick = function () { ST[b.getAttribute('data-k')] = b.getAttribute('data-c'); drawBox(); }; });
-    box.querySelectorAll('.yk-sty').forEach(function (b, i) {
-      var c = b.querySelector('canvas'), s = b.getAttribute('data-s'), w = 26;
-      c.width = c.height = w * dpr; c.style.width = c.style.height = w + 'px';
-      var x = c.getContext('2d'); x.scale(dpr, dpr); x.beginPath(); x.arc(w / 2, w / 2, w / 2, 0, 7); x.clip();
-      // образец стиля: тот же узор, что сейчас, если стиль выбран; у остальных — постоянный
-      x.drawImage(patCanvas(styleOf(ST.p) === s ? ST.p : 5 * (40 + i * 37) + STY.indexOf(s), ST.c1, ST.c2, w * 4 * dpr), -w * 0.4, -w * 0.46, w * 1.8, w * 1.8);
-      b.onclick = function () { if (styleOf(ST.p) !== s) { ST.p = pWith(s); drawBox(); } };
-    });
-    box.querySelector('.yk-turn').onclick = function () { ST.p = pWith(styleOf(ST.p)); drawBig(); var cell = box.querySelector('.yk-cell.is-on canvas'); if (cell) { var x = cell.getContext('2d'), w = cell.width / dpr; x.clearRect(0, 0, w, w); drawToy(x, ST.toy, w / 2, w / 2, w * 0.4, ST.p, ST.c1, ST.c2); } };
-    var ini = box.querySelector('.yk-ini');
-    ini.oninput = function () { var v = (ini.value || '').replace(/[^A-Za-zА-Яа-яЁё]/g, '').slice(0, 1).toUpperCase(); ini.value = v; ST.ini = v; drawBig(); };
-    box.querySelector('.yk-sealbtn').onclick = function () { ST.sealPick = !ST.sealPick; drawBox(); stageFit(); };
-    box.querySelectorAll('.yk-sealopt').forEach(function (b) { b.onclick = function () { ST.seal = +b.getAttribute('data-s'); ST.sealPick = false; drawBox(); stageFit(); }; });
-    var bd = box.querySelector('.yk-bdgo');
-    if (bd) bd.onclick = function () {
-      var v = box.querySelector('.yk-bd').value, k = window.M13KIN && window.M13KIN.days(v, 1)[0];
-      if (!k || !k.sealN) { say('Проверь дату — например, 15.03.1985.'); return; }
-      ST.seal = k.sealN; ST.sealPick = false; drawBox(); stageFit(); say(k.kinName ? 'Твой кин — ' + k.kinName + ' ✦' : sealName(ST.seal));
-    };
-    var nos = box.querySelector('.yk-nos'); if (nos) nos.onclick = function () { ST.seal = 0; ST.sealPick = false; drawBox(); stageFit(); };
-    var hb = box.querySelector('.yk-hang'); if (hb) hb.onclick = startPlace;
+  // Шаг 3: ленточка кина — по дате рождения (дата остаётся в телефоне), можно без неё
+  function step3HTML() {
+    var nm = kinNameOf(ST.kin);
+    return '<div class="yk-paint yk-rib"><div class="yk-pv"><canvas class="yk-big"></canvas></div><div class="yk-opts">' +
+      '<p class="yk-q yk-q--small">' + esc(tx('ribbonQ')) + '</p>' +
+      '<div class="yk-row"><span class="yk-lbl">' + esc(tx('ribbonDate')) + '</span></div>' +
+      '<div class="yk-row"><input type="date" class="yk-bd" min="1900-01-01" max="' + today() + '"' + (ST.bd ? ' value="' + esc(ST.bd) + '"' : '') + '><button type="button" class="yk-btn yk-btn--ghost yk-bdgo">' + esc(tx('ribbonGo')) + '</button></div>' +
+      (nm ? '<div class="yk-name yk-kin">' + esc(nm) + '</div><div class="yk-row"><span class="yk-note">Kin ' + ST.kin + '</span><button type="button" class="yk-chip yk-nos">' + esc(tx('ribbonNone')) + '</button></div>' : '') +
+      '<p class="yk-note">' + esc(tx('ribbonNote')) + '</p>' +
+      '</div></div>' + navHTML(2, -1, tx('hang'), 'yk-hang') + leftHTML();
   }
-  function drawBig() {
+  function bindToy(step) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (step === 1) {
+      var c0 = box.querySelector('.yk-cell'), cs = Math.round(c0 ? c0.clientWidth * 0.86 : 44) || 44;
+      box.querySelectorAll('.yk-cell').forEach(function (b) {
+        var c = b.querySelector('canvas'), id = b.getAttribute('data-id');
+        c.width = c.height = cs * dpr; c.style.width = c.style.height = cs + 'px';
+        var x = c.getContext('2d'); x.scale(dpr, dpr);
+        drawToy(x, id, cs / 2, cs / 2, cs * 0.42, 1, NATIVE, NATIVE);
+        b.onclick = function () { ST.toy = id; box.querySelectorAll('.yk-cell').forEach(function (o) { o.classList.toggle('is-on', o === b); }); box.querySelector('.yk-pick .yk-name').textContent = nameOf(id); drawBig(1); };
+      });
+    }
+    if (step === 2) {
+      box.querySelector('.yk-native').onclick = function () { ST.native = !ST.native; drawBox(); };
+      box.querySelectorAll('.yk-sw').forEach(function (b) { b.onclick = function () { ST.native = false; ST[b.getAttribute('data-k')] = b.getAttribute('data-c'); drawBox(); }; });
+      box.querySelectorAll('.yk-sty').forEach(function (b, i) {
+        var c = b.querySelector('canvas'), s = b.getAttribute('data-s'), w = 34;
+        c.width = c.height = w * dpr; c.style.width = c.style.height = w + 'px';
+        var x = c.getContext('2d'); x.scale(dpr, dpr); x.beginPath(); x.arc(w / 2, w / 2, w / 2, 0, 7); x.clip();
+        // образец стиля: тот же узор, что сейчас, если стиль выбран; у остальных — постоянный
+        x.drawImage(patCanvas(styleOf(ST.p) === s ? ST.p : 5 * (40 + i * 37) + STY.indexOf(s), ST.c1, ST.c2, w * 4 * dpr), -w * 0.4, -w * 0.46, w * 1.8, w * 1.8);
+        b.onclick = function () { ST.native = false; if (styleOf(ST.p) !== s) ST.p = pWith(s); drawBox(); };
+      });
+      box.querySelector('.yk-turn').onclick = function () { ST.native = false; ST.p = pWith(styleOf(ST.p)); drawBox(); };
+    }
+    if (step === 3) {
+      var go = function () {
+        var v = box.querySelector('.yk-bd').value, k = v && window.M13KIN && window.M13KIN.days(v, 1)[0];
+        if (!k || !k.kin) { say(tx('ribbonBad')); return; }
+        ST.kin = k.kin; ST.bd = v; drawBox(); stageFit(); ring();
+      };
+      box.querySelector('.yk-bdgo').onclick = go;
+      box.querySelector('.yk-bd').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+      var nos = box.querySelector('.yk-nos'); if (nos) nos.onclick = function () { ST.kin = 0; ST.bd = ''; drawBox(); stageFit(); };
+      var hb = box.querySelector('.yk-hang'); if (hb) hb.onclick = startPlace;
+    }
+    drawBig(step);
+  }
+  // Крупная игрушка: шаг 1 — в родных цветах; 2 — как раскрашена; 3 — с ленточкой и названием кина
+  function drawBig(step) {
     var c = box.querySelector('.yk-big'); if (!c) return;
-    var bs = root.classList.contains('is-wide') ? 150 : 104, dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = c.height = bs * dpr; c.style.width = c.style.height = bs + 'px';
-    var x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, bs, bs);
-    drawToy(x, ST.toy, bs / 2, bs / 2, bs * 0.36, ST.p, ST.c1, ST.c2, { mine: true, glow: 0.6, ini: ST.ini, seal: ST.seal, sealImg: SEALIMG[ST.seal] });
+    var wide = root.classList.contains('is-wide'), dpr = Math.min(2, window.devicePixelRatio || 1), t = curToy();
+    var bw = step === 1 ? (wide ? 110 : 88) : wide ? 170 : 132, bh = step === 3 ? Math.round(bw * 1.9) : bw, s = bw * 0.34;
+    c.width = bw * dpr; c.height = bh * dpr; c.style.width = bw + 'px'; c.style.height = bh + 'px';
+    var x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, bw, bh);
+    if (step === 1) drawToy(x, ST.toy, bw / 2, bw / 2, s * 1.15, 1, NATIVE, NATIVE, { mine: true, glow: 0.5 });
+    else if (step === 3) drawToy(x, ST.toy, bw / 2, bw * 0.42, s, t.p, t.c1, t.c2, { mine: true, glow: 0.5, kin: t.kin, ribText: true, ribL: (bh - bw * 0.42 - s * 1.6) / s, ribW: 0.66, tassel: 0.5 });
+    else drawToy(x, ST.toy, bw / 2, bw / 2, s * 1.2, t.p, t.c1, t.c2, { mine: true, glow: 0.5 });
   }
 
   /* ---------- Повесить: выбрать место на ветке ---------- */
@@ -1457,7 +1578,7 @@
   }
   function hang() {
     var g = ST.ghost; if (!g) return;
-    var t = curToy(), body = { dev: devId(), t: t.t, tier: ST.tier, u: +g.u.toFixed(4), v: +g.v.toFixed(4), p: t.p, c1: t.c1, c2: t.c2, ini: t.ini || '', seal: t.seal || 0 };
+    var t = curToy(), body = { dev: devId(), t: t.t, tier: ST.tier, u: +g.u.toFixed(4), v: +g.v.toFixed(4), p: t.p, c1: t.c1, c2: t.c2, seal: t.seal, kin: t.kin };
     var btn = placeBar.querySelector('.yk-here'); if (btn) btn.disabled = true;
     post('toy', body).then(function (d) {
       if (!d || !d.ok) { if (btn) btn.disabled = false; say(d && d.why === 'many' ? tx('many') : d && d.why === 'closed' ? tx('closed') : tx('err')); return; }
@@ -1466,7 +1587,7 @@
       var day = ls('m13yolka-day') || {}; if (day.d !== today()) day = { d: today(), n: 0 }; day.n++; ls('m13yolka-day', day);
       body.id = id; body.at = new Date().toISOString(); delete body.dev;
       toys.push(body); hangAnim[id] = performance.now();
-      ST.mode = ''; ST.ghost = null; ST.p = 1 + Math.floor(Math.random() * 999998); ST.ini = ST.ini; drawPlace(); place(); ring(2);
+      ST.mode = ''; ST.ghost = null; ST.p = pWith(styleOf(ST.p)); ST.step = 1; drawPlace(); place(); ring(2);
       ST.open = root.classList.contains('is-wide'); drawUI();
       setTimeout(function () {
         var c = showModal('<h3 class="yk-h">' + esc(tx('hung')) + '</h3><p class="yk-p">' + esc(tx('hungNote')) + '</p>' +
@@ -1519,9 +1640,10 @@
   function openToy(it) {
     var t = it.t, T2 = TOY[t.t] || {}, at = String(t.at || '').slice(0, 10);
     var c = showModal('<canvas class="yk-toybig"></canvas><h3 class="yk-h">' + esc(it.mine ? tx('toyMine') : tx('toyBy')) + '</h3><p class="yk-p">' + esc(nameOf(t.t)) +
-      (t.seal ? ' · ' + esc(sealName(t.seal)) : '') + (at ? '<br><small>' + esc(dateRu(at)) + '</small>' : '') + '</p>', 'yk-card--toy');
-    var cc = c.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); cc.width = cc.height = 140 * dpr; cc.style.width = cc.style.height = '140px';
-    var x = cc.getContext('2d'); x.scale(dpr, dpr); drawToy(x, t.t, 70, 70, 50, t.p, t.c1, t.c2, { mine: it.mine, ini: t.ini, seal: t.seal, sealImg: SEALIMG[t.seal] });
+      (t.kin ? '<br><span class="yk-name">' + esc(kinNameOf(t.kin)) + '</span>' : t.seal ? '<br><span class="yk-name">' + esc(sealName(t.seal)) + '</span>' : '') + (at ? '<br><small>' + esc(dateRu(at)) + '</small>' : '') + '</p>', 'yk-card--toy');
+    var rb = t.kin || t.seal, ch = rb ? 250 : 140, cc = c.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cc.width = 140 * dpr; cc.height = ch * dpr; cc.style.width = '140px'; cc.style.height = ch + 'px';
+    var x = cc.getContext('2d'); x.scale(dpr, dpr); drawToy(x, t.t, 70, 62, 48, t.p, t.c1, t.c2, { mine: it.mine, kin: t.kin, seal: t.seal, ribText: true, ribL: 2.6, ribW: 0.6 });
     ring();
   }
   function openMandarin(it) {
@@ -1656,7 +1778,7 @@
         else if (it.k === 'mand') { if (it.hy != null) mandThread(x, it, 0); drawMandarin(x, it.x, it.y, it.r, it.her); }
         else {
           x.strokeStyle = it.mine ? '#f3dc9c' : 'rgba(200,190,170,.4)'; x.lineWidth = it.mine ? 2.5 : 1; x.beginPath(); x.moveTo(it.x, it.y - it.r * 0.95); x.lineTo(it.x, it.y - it.r * 1.75); x.stroke();
-          drawToy(x, it.t.t, it.x, it.y, it.r, it.t.p, it.t.c1, it.t.c2, { mine: it.mine, ini: it.t.ini, seal: it.t.seal, sealImg: SEALIMG[it.t.seal] });
+          drawToy(x, it.t.t, it.x, it.y, it.r, it.t.p, it.t.c1, it.t.c2, { mine: it.mine, kin: it.t.kin, seal: it.t.seal, ribText: it.mine, ribL: it.mine ? 2.4 : 1.1, ribW: it.mine ? 0.6 : 0.34 });
         }
       });
       var sR2 = Math.max(34, treeH() * 0.075); drawDandelion(x, G.tx, G.ty - sR2 * 0.8, sR2, { t: 0, alpha: 1, glow: 0.5, stem: sR2 * 0.8 });
@@ -1684,8 +1806,8 @@
   }
   function sanitizeToys(list) {
     return (list || []).filter(function (t) { return t && TOY[t.t] && isFinite(+t.u) && isFinite(+t.v); }).map(function (t) {
-      return { id: String(t.id), t: t.t, tier: t.tier, u: +t.u, v: +t.v, p: +t.p || 1, c1: /^#[0-9a-f]{6}$/i.test(t.c1) ? t.c1 : '#1636b8', c2: /^#[0-9a-f]{6}$/i.test(t.c2) ? t.c2 : '#e8d6a8',
-        ini: String(t.ini || '').slice(0, 1), seal: +t.seal || 0, at: t.at || '' };
+      return { id: String(t.id), t: t.t, tier: t.tier, u: +t.u, v: +t.v, p: +t.p || 1, c1: /^#[0-9a-f]{6}$/i.test(t.c1) ? t.c1.toLowerCase() : '#1636b8', c2: /^#[0-9a-f]{6}$/i.test(t.c2) ? t.c2 : '#e8d6a8',
+        seal: Math.max(0, Math.min(20, +t.seal || 0)), kin: Math.max(0, Math.min(260, +t.kin || 0)), at: t.at || '' };
     });
   }
   load().then(function (d) {
@@ -1697,7 +1819,6 @@
       root.innerHTML = '<div class="yk-off"><p>' + esc(tx('title')) + ' — скоро ✦</p><a class="yk-btn yk-btn--ghost" href="' + esc(BASE) + '">' + esc(tx('back')) + '</a></div>';
       return;
     }
-    var si = d.sealImg || {}; Object.keys(si).forEach(function (k) { if (si[k]) { var im = new Image(); im.src = img(si[k]); SEALIMG[+k] = im; } });
     BALLS = ballSpots();
     // свои картинки игрушек: загрузились — перерисовать ёлку и коробку
     Object.keys(Y.toyImg).forEach(function (id) { if (TOY[id] && Y.toyImg[id]) toyImage(id, img(Y.toyImg[id]), function () { SPR = {}; if (box && !box.hidden && ST.tab !== 'star') drawBox(); kick(); }); });
@@ -1705,7 +1826,7 @@
     ST.tab = 'roots'; ST.tier = 'roots'; pickDefault();
     build();
     if (window.M13 && window.M13.applyTypo) { root.classList.add('m13-standalone'); try { window.M13.applyTypo(root, settings); } catch (e) {} }
-    if (document.fonts && document.fonts.load) document.fonts.load('40px "Marck Script"', 'Е').then(function () { SPR = {}; drawBig(); kick(); });
+    if (document.fonts && document.fonts.load) document.fonts.load('700 40px "Cormorant Garamond"', 'Кин').then(function () { if (box && !box.hidden && ST.step === 3) drawBig(3); });
     fetchToys().then(function (list) { if (list) { toys = sanitizeToys(list); place(); stageFit(); kick(); } });
   });
 })();
