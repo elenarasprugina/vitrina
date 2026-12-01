@@ -11637,7 +11637,7 @@
       ['subNight', 'Под названием — с ночи 31.12'], ['subArchive', 'Под названием — в архиве ({year} — год)'], ['back', 'Ссылка на витрину'], ['share', 'Кнопка «Поделиться»'], ['where', 'Кнопка «Где мои?»']]],
     ['Коробка с игрушками', [['open', 'Кнопка на телефоне'], ['colors', '«Цвет»'], ['pattern', '«Узор»'], ['turn', '«Повернуть калейдоскоп»'], ['initial', '«Инициал»'],
       ['seal', '«Знак»'], ['sealFind', '«узнать свой кин»'], ['sealNote', 'Под датой рождения', 1], ['hang', 'Кнопка «Повесить на ветку»'], ['left', 'Сколько ещё можно ({n})'],
-      ['leftNone', 'Если на сегодня всё', 1], ['place', '«Нажми на ветку…» ({tier} — ярус)'], ['placeHere', '«Повесить здесь»'], ['hung', 'Когда повесил(а)'], ['hungNote', 'Под этим', 1]]],
+      ['leftNone', 'Если на сегодня всё', 1], ['place', '«Нажми на ветку…» — если крючков нет ({tier} — ярус)'], ['placeHook', '«Выбери крючок…» ({tier} — ярус)'], ['placeHere', '«Повесить здесь»'], ['hung', 'Когда повесил(а)'], ['hungNote', 'Под этим', 1]]],
     ['Звезда и пожелания', [['tabStar', 'Вкладка «Звезда»'], ['starQ', 'Подсказка у звезды', 1], ['starBefore', 'Пока звезда не загорелась ({star} — дата)', 1], ['starGo', 'Кнопка «Отправить к звезде»'],
       ['starDone', 'Когда желание долетело'], ['starSecret', 'Строка «осталось между тобой и звездой»', 1], ['wishAll', 'Ссылка «Повесить для всех»'], ['wishAllQ', 'Над полем пожелания для всех'],
       ['wishSend', 'Кнопка «Повесить для всех»'], ['wishDone', 'Когда отправлено'], ['wishDoneNote', 'Под этим (честно: когда она вешает)', 1]]],
@@ -11654,6 +11654,7 @@
     if (y.ballsN == null) y.ballsN = D.ballsN || 13;
     if (y.ballSize == null) y.ballSize = D.ballSize || 80;
     if (y.mandSize == null) y.mandSize = D.mandSize || 60;
+    if (!Array.isArray(y.hooks)) y.hooks = clone(D.hooks || []);
     y.video = y.video || { wide: '', tall: '' }; y.poster = y.poster || { wide: '', tall: '' };
     y.marks = y.marks || clone(D.marks || {}); y.marks.wide = y.marks.wide || clone((D.marks || {}).wide || {}); y.marks.tall = y.marks.tall || clone((D.marks || {}).tall || {});
     y.tiers = y.tiers || clone(D.tiers || {}); ['roots', 'trunk', 'crown'].forEach(function (t) { y.tiers[t] = y.tiers[t] || clone((D.tiers || {})[t] || { q: '' }); });
@@ -11686,6 +11687,18 @@
   }
   // Место для мандарина: ствол или крона, подальше от других мандаринов
   function ykSpot(y) {
+    var M = window.M13YK || {};
+    if ((y.hooks || []).length && M.canon) {
+      // на крючках: свободный крючок «для людей», подальше от других мандаринов (игрушки людей уступят ему место)
+      var hs = y.hooks.filter(function (h) { return h.k === 'all'; }).map(function (h) { var c = M.canon(h.w); return { u: +c[0].toFixed(4), v: +c[1].toFixed(4) }; });
+      var taken = (y.wishes || []).map(function (w) { var b = null, bd = 9; hs.forEach(function (h) { var d = Math.hypot((h.u - (+w.u || 0)) * 0.5, h.v - (+w.v || 0)); if (d < bd) { bd = d; b = h; } }); return b; });
+      var free = hs.filter(function (h) { return taken.indexOf(h) < 0; });
+      if (free.length) {
+        var bh = null, bdd = -1;
+        free.forEach(function (h) { var d = 9; taken.forEach(function (o) { if (o) d = Math.min(d, Math.hypot((o.u - h.u) * 0.5, o.v - h.v)); }); d += Math.random() * 0.02; if (d > bdd) { bdd = d; bh = h; } });
+        return bh;
+      }
+    }
     // шары-зеркала стоят рядами (их места не зависят от экрана) — мандарин обходит и их
     var balls = window.M13YK && window.M13YK.ballSpots ? window.M13YK.ballSpots(y.ballsN) : [];
     var used = (y.wishes || []).concat((y.her || []).filter(function (w) { return w.u != null; }), balls), best = null, bd = -1, i;
@@ -11811,6 +11824,94 @@
     function btns() { bb.replaceChildren(); NAMES.forEach(function (n) { add(bb, el('button', { type: 'button', class: 'a-btn a-btn--small' + (YK.pt === n[0] ? ' a-btn--dark' : ''), text: n[1], onclick: function () { YK.pt = n[0]; draw(); btns(); } })); }); }
     btns(); draw();
     return add(wrap, [el('p', { class: 'a-hint', text: 'Нажмите на картинку там, где у ёлки макушка, потом левый и правый нижние края (или перетащите точки). Игрушки висят внутри треугольника: верхняя треть — крона, средняя — ствол, нижняя — корни. Звезда-одуванчик садится на макушку. Если ёлка на видео наклонена, сайт сам выпрямит её по этим точкам — поставьте их точно: кончик верхушки и самые нижние края веток слева и справа.' }), bb, stage]);
+  }
+  /* Крючки (её решение 01.12): где висят шары-зеркала, её мандарины и игрушки людей. Крючок — точка на кадре: w — 16:9, t — 9:16 (доли кадра).
+     Ставите на одном кадре — на другом крючок встаёт сам (по макушке и середине низа разметки), можно поправить и там. */
+  function ykOther(y, fmt, f) {
+    var o = fmt === 'wide' ? 'tall' : 'wide', SZ = { wide: [1920, 1080], tall: [1080, 1920] }, A = y.marks[fmt], B = y.marks[o], a = SZ[fmt], b = SZ[o];
+    function P(m, s, k) { return k === 't' ? [m.tx * s[0], m.ty * s[1]] : [(m.lx + m.rx) / 2 * s[0], (m.ly + m.ry) / 2 * s[1]]; }
+    var pa = P(A, a, 't'), ma = P(A, a, 'm'), pb = P(B, b, 't'), mb = P(B, b, 'm');
+    var dax = ma[0] - pa[0], day = ma[1] - pa[1], dbx = mb[0] - pb[0], dby = mb[1] - pb[1], dd = dax * dax + day * day || 1;
+    var cr = (dbx * dax + dby * day) / dd, ci = (dby * dax - dbx * day) / dd;   // (mB − pB) / (mA − pA), комплексные числа
+    var zx = f[0] * a[0] - pa[0], zy = f[1] * a[1] - pa[1];
+    return [+((pb[0] + zx * cr - zy * ci) / b[0]).toFixed(4), +((pb[1] + zx * ci + zy * cr) / b[1]).toFixed(4)];
+  }
+  function ykHooks(y) {
+    var M = window.M13YK || {}, st = YK.hk = YK.hk || { fmt: '', kind: 'all', sel: -1, undo: [] }, wrap = el('div', { class: 'a-yk-marks' });
+    if (!y.poster[st.fmt]) st.fmt = y.poster.wide ? 'wide' : 'tall';
+    if (!y.poster.wide && !y.poster.tall) return el('p', { class: 'a-hint', text: 'Загрузите «Первый кадр» (блок «Ёлка: видео и первый кадр») — крючки ставятся на нём.' });
+    var KEY = st.fmt === 'tall' ? 't' : 'w', KN = [['ball', 'Шар-зеркало'], ['her', 'Мой мандарин'], ['all', 'Для людей'], ['del', '✕ Убрать крючок']];
+    // крупно — только ёлка: рамка по разметке (макушка, нижние края) с полями
+    var mk = y.marks[st.fmt] || {}, AR = st.fmt === 'tall' ? 1080 / 1920 : 1920 / 1080;
+    var c0x = Math.max(0, Math.min(mk.tx, mk.lx) - 0.05), c1x = Math.min(1, Math.max(mk.tx, mk.rx) + 0.05), c0y = Math.max(0, mk.ty - 0.07), c1y = Math.min(1, Math.max(mk.ly, mk.ry) + 0.04);
+    if (!(c1x - c0x > 0.1 && c1y - c0y > 0.1)) { c0x = 0; c1x = 1; c0y = 0; c1y = 1; }
+    var cw = c1x - c0x, ch = c1y - c0y;
+    var stage = el('div', { class: 'a-yk-hstage' + (st.fmt === 'tall' ? ' is-tall' : '') }), inner = el('div', { class: 'a-yk-hin' }), im = el('img', { src: imgSrc(y.poster[st.fmt]), alt: '', draggable: 'false' });
+    stage.style.aspectRatio = (cw * AR / ch).toFixed(4);
+    inner.style.width = (100 / cw).toFixed(3) + '%'; inner.style.height = (100 / ch).toFixed(3) + '%';
+    inner.style.left = (-c0x / cw * 100).toFixed(3) + '%'; inner.style.top = (-c0y / ch * 100).toFixed(3) + '%';
+    var info = el('p', { class: 'a-hint' }), kinds = el('div', { class: 'a-pp-row' }), fmts = el('div', { class: 'a-pp-row' }), undoBtn;
+    function snap() { st.undo.push(JSON.stringify(y.hooks)); if (st.undo.length > 40) st.undo.shift(); if (undoBtn) undoBtn.disabled = false; }
+    function count() {
+      var n = { ball: 0, her: 0, all: 0 }, tr = { crown: 0, trunk: 0, roots: 0 };
+      y.hooks.forEach(function (h) { n[h.k]++; if (h.k === 'all' && M.canon) tr[M.tierOf(M.canon(h.w)[1])]++; });
+      var hers = (y.her || []).filter(function (w) { return w && String(w.text || '').trim(); }).length;
+      info.textContent = y.hooks.length ? 'Шаров: ' + n.ball + ' · ваших мандаринов: ' + n.her + (hers > n.her ? ' (пожеланий у вас ' + hers + ' — лишние займут крючки «для людей»)' : '') +
+        ' · для людей: ' + n.all + ' (крона ' + tr.crown + ', ствол ' + tr.trunk + ', корни ' + tr.roots + ').' : 'Крючков нет — шары висят рядами, игрушки — там, где человек нажал на ветку (как раньше).';
+    }
+    function dots() {
+      inner.querySelectorAll('.a-yk-hk').forEach(function (d) { d.remove(); });
+      y.hooks.forEach(function (h, i) {
+        var d = el('span', { class: 'a-yk-hk is-' + h.k + (st.sel === i ? ' is-sel' : ''), title: { ball: 'Шар-зеркало', her: 'Ваш мандарин', all: 'Для людей' }[h.k] });
+        d.style.left = h[KEY][0] * 100 + '%'; d.style.top = h[KEY][1] * 100 + '%';
+        d.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); e.stopPropagation(); d.setPointerCapture(e.pointerId);
+          var x0 = e.clientX, y0 = e.clientY, moved = false;
+          function mv(ev) {
+            if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 4) return;
+            if (!moved) { moved = true; snap(); }
+            var r = inner.getBoundingClientRect(), f = [+Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)).toFixed(4), +Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)).toFixed(4)];
+            h[KEY] = f; h[KEY === 'w' ? 't' : 'w'] = ykOther(y, st.fmt, f); d.style.left = f[0] * 100 + '%'; d.style.top = f[1] * 100 + '%';
+          }
+          function up() {
+            d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up);
+            if (moved) { changed(); count(); return; }
+            if (st.kind === 'del') { snap(); y.hooks.splice(i, 1); st.sel = -1; changed(); }
+            else if (h.k !== st.kind) { snap(); h.k = st.kind; changed(); }
+            else st.sel = st.sel === i ? -1 : i;
+            dots(); count();
+          }
+          d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+        });
+        inner.appendChild(d);
+      });
+    }
+    stage.addEventListener('click', function (e) {
+      if (st.kind === 'del') { toast('Чтобы убрать крючок, нажмите на него самого.'); return; }
+      var r = inner.getBoundingClientRect(), f = [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)], h = { k: st.kind };
+      snap(); h[KEY] = f; h[KEY === 'w' ? 't' : 'w'] = ykOther(y, st.fmt, f); y.hooks.push(h); st.sel = y.hooks.length - 1; changed(); dots(); count();
+    });
+    function btns() {
+      kinds.replaceChildren(); fmts.replaceChildren();
+      KN.forEach(function (n) { add(kinds, el('button', { type: 'button', class: 'a-btn a-btn--small' + (st.kind === n[0] ? ' a-btn--dark' : ''), text: n[1], onclick: function () { st.kind = n[0]; btns(); } })); });
+      [['wide', 'Кадр 16:9 (компьютер)'], ['tall', 'Кадр 9:16 (телефон)']].forEach(function (n) {
+        if (y.poster[n[0]]) add(fmts, el('button', { type: 'button', class: 'a-btn a-btn--small' + (st.fmt === n[0] ? ' a-btn--dark' : ''), text: n[1], onclick: function () { st.fmt = n[0]; st.sel = -1; wrap.replaceWith(ykHooks(y)); } }));
+      });
+    }
+    undoBtn = el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: '↶ Отменить', disabled: !st.undo.length, onclick: function () {
+      if (!st.undo.length) return; y.hooks = JSON.parse(st.undo.pop()); undoBtn.disabled = !st.undo.length; st.sel = -1; changed(); dots(); count(); } });
+    var tools = el('div', { class: 'a-pp-row' }, [undoBtn,
+      el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: '↺ Расстановка Claude (для нынешнего видео)', onclick: function () {
+        if (!window.confirm('Вернуть расстановку крючков, которую сделал Claude 01.12? Ваши изменения крючков пропадут (можно «↶ Отменить»).')) return;
+        snap(); y.hooks = clone(M.HOOKS0 || []); st.sel = -1; changed(); dots(); count(); } }),
+      el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: 'Убрать все крючки', onclick: function () {
+        if (!window.confirm('Убрать все крючки? Тогда шары встанут рядами, а игрушки — там, где человек нажмёт на ветку (как раньше).')) return;
+        snap(); y.hooks = []; st.sel = -1; changed(); dots(); count(); } })]);
+    var key = el('div', { class: 'a-yk-hkey' }, [el('span', {}, [el('i', { class: 'a-yk-hk is-ball' }), 'шар-зеркало']), el('span', {}, [el('i', { class: 'a-yk-hk is-her' }), 'ваш мандарин']),
+      el('span', {}, [el('i', { class: 'a-yk-hk is-all' }), 'для людей (их игрушки и мандарины)'])]);
+    inner.appendChild(im); stage.appendChild(inner); btns(); dots(); count();
+    return add(wrap, [el('p', { class: 'a-hint', text: 'Крючок — место под краем лапы: с него на нитке свисает шар, мандарин или игрушка. Выберите, что ставите, и нажмите на кадр — у кончика или нижнего края ветки. Нажать на крючок другим выбором — поменять его; потянуть — передвинуть; «✕ Убрать крючок» и нажать — убрать. Ставите на одном кадре — на другом крючок встаёт сам; проверьте и там. Человек, который вешает игрушку, видит тонкие крючки — только свободные и только в своём ярусе. Крючки кончились — самая старая игрушка становится огоньком гирлянды и освобождает свой.' }),
+      fmts, kinds, key, info, stage, tools]);
   }
   function viewYolka() {
     var y = ykRoot(), TX0 = (window.M13YK && window.M13YK.TX) || {}, TOYS0 = (window.M13YK && window.M13YK.TOYS) || [];
@@ -11960,6 +12061,7 @@
         el('div', { class: 'a-sub', text: 'Где ёлка на кадре 16:9' }), ykMarks(y, 'wide'),
         el('div', { class: 'a-sub', text: 'Где ёлка на кадре 9:16' }), ykMarks(y, 'tall')
       ], { open: false }),
+      block('Крючки: где висят шары, мандарины и игрушки', [ykHooks(y)], { open: false }),
       block('Снег и луч сверху', [
         selectIn(y, 'snow', 'Снег поверх видео', [['few', 'Мало'], ['mid', 'Средне'], ['many', 'Много']], { def: 'mid', hint: 'Снег рисует сайт: хлопья разной величины, крупные — ближе. В самом видео снег оставляем как есть.' }),
         el('div', { class: 'a-sub', text: 'Луч сверху — цвет по печати дня' }),
@@ -11976,8 +12078,8 @@
         rangeIn(y, 'mandSize', 'Размер мандаринов', { min: 30, max: 120, step: 5, def: 60, unit: ' %', hint: 'Для всех мандаринов — ваших и людей (ваши чуть крупнее). 100 % — с игрушку.' }),
         el('p', { class: 'a-hint', text: 'Каждый вечер в 21:00 по Москве: «Забрать / Обновить» → у каждого ✓ или ✕ → «Опубликовать». Так написано людям после отправки.' })]),
       block('Ваши пожелания (первые мандарины)', [herBox, textIn(y, 'herSign', 'Подпись под вашими пожеланиями', { ph: 'Елена · 13 MIRRORS' }),
-        el('p', { class: 'a-hint', text: 'Ваши мандарины висят в кроне и в верхней части ствола, в просветах между шарами, светятся и отмечены золотым листиком со звёздочкой ✦.' })], { open: false }),
-      block('Шары-зеркала (гадания)', [rangeIn(y, 'ballsN', 'Сколько шаров на ёлке', { min: 0, max: 30, def: 13, hint: 'Шары висят рядами в шахматном порядке: наверху меньше, внизу больше.' }),
+        el('p', { class: 'a-hint', text: (y.hooks || []).length ? 'Ваши мандарины висят на крючках «ваш мандарин» по порядку (блок «Крючки»), светятся и отмечены золотым листиком со звёздочкой ✦.' : 'Ваши мандарины висят в кроне и в верхней части ствола, в просветах между шарами, светятся и отмечены золотым листиком со звёздочкой ✦.' })], { open: false }),
+      block('Шары-зеркала (гадания)', [(y.hooks || []).length ? el('p', { class: 'a-hint', text: 'Шаров на ёлке столько, сколько крючков «шар-зеркало» (блок «Крючки»).' }) : rangeIn(y, 'ballsN', 'Сколько шаров на ёлке', { min: 0, max: 30, def: 13, hint: 'Шары висят рядами в шахматном порядке: наверху меньше, внизу больше.' }),
         rangeIn(y, 'ballSize', 'Размер шаров', { min: 40, max: 140, step: 5, def: 80, unit: ' %', hint: '100 % — с игрушку. Внизу ёлки шары чуть крупнее, наверху чуть меньше.' }),
         el('label', { class: 'a-field' }, [el('span', { class: 'a-label', text: 'Пожелания — каждое с новой строки' }), orTxt, orCnt]),
         el('div', { class: 'a-pp-row' }, [el('button', { type: 'button', class: 'a-btn a-btn--small a-btn--ghost', text: 'Вернуть 108 пожеланий по умолчанию', onclick: function () {

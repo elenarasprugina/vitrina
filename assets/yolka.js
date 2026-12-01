@@ -87,6 +87,25 @@
   var BAND = { crown: [0.1, 0.38], trunk: [0.38, 0.68], roots: [0.68, 0.96] };
   var SEAL_COL = ['#c0453c', '#ece6d8', '#3f6fc4', '#e2b13a'];
 
+  /* Крючки (её решение 01.12: «шары висят не по-настоящему» → шары, мандарины и игрушки людей висят на крючках под краями лап).
+     Крючок — точка на кадре: w — на 16:9, t — на 9:16 (доли ширины и высоты кадра), k — что на нём: ball (шар-зеркало), her (её мандарин), all (для людей).
+     Стартовую расстановку под её видео (78: 13 шаров, 5 её мандаринов, 60 для людей) сделал Claude 01.12 — она правит в панели «Ёлка» → «Крючки». */
+  var HOOKS0 = [
+    ['a',0.4651,0.275,0.4397,0.2895], ['a',0.4885,0.2463,0.4946,0.2682], ['a',0.5104,0.2574,0.5458,0.2764], ['a',0.4818,0.3046,0.4787,0.3114], ['a',0.4974,0.2778,0.5153,0.2915], ['a',0.5271,0.3074,0.5848,0.3135],
+    ['h',0.4521,0.3472,0.4092,0.343], ['b',0.499,0.3222,0.519,0.3244], ['a',0.5172,0.3306,0.5616,0.3306], ['a',0.4688,0.3676,0.4482,0.358], ['a',0.5115,0.3657,0.5482,0.3567], ['h',0.5391,0.3722,0.6129,0.3615],
+    ['a',0.4391,0.3981,0.3787,0.3807], ['a',0.4807,0.4074,0.4763,0.3875], ['a',0.4286,0.4398,0.3543,0.4115], ['b',0.4495,0.4324,0.4031,0.4061], ['a',0.4693,0.4361,0.4495,0.4088], ['a',0.4943,0.4333,0.508,0.4067],
+    ['h',0.513,0.4454,0.5519,0.4157], ['b',0.5604,0.4556,0.6629,0.4232], ['a',0.4167,0.4907,0.3263,0.4493], ['a',0.4688,0.4972,0.4482,0.4541], ['a',0.5276,0.475,0.586,0.4376], ['a',0.5536,0.4722,0.647,0.4356],
+    ['a',0.4307,0.5157,0.3592,0.4678], ['a',0.4505,0.5167,0.4056,0.4685], ['a',0.512,0.5176,0.5495,0.4692], ['a',0.5526,0.525,0.6446,0.4747], ['b',0.4005,0.5528,0.2885,0.4952], ['a',0.4219,0.5509,0.3385,0.4939],
+    ['h',0.4578,0.5676,0.4226,0.5062], ['a',0.499,0.5537,0.519,0.4959], ['h',0.5365,0.5463,0.6068,0.4904], ['a',0.5625,0.5556,0.6677,0.4973], ['a',0.5781,0.562,0.7043,0.5021], ['a',0.4141,0.6083,0.3202,0.5364],
+    ['a',0.424,0.5926,0.3434,0.5247], ['a',0.4724,0.5833,0.4568,0.5179], ['b',0.5,0.6019,0.5214,0.5316], ['a',0.5474,0.5861,0.6324,0.5199], ['a',0.5677,0.6037,0.6799,0.533], ['b',0.5859,0.6111,0.7226,0.5384],
+    ['a',0.3979,0.637,0.2824,0.5577], ['a',0.4531,0.6157,0.4117,0.5419], ['a',0.525,0.6213,0.5799,0.546], ['a',0.5661,0.6389,0.6763,0.559], ['b',0.376,0.6667,0.2312,0.5796], ['a',0.401,0.6759,0.2897,0.5865],
+    ['a',0.4323,0.6574,0.3629,0.5727], ['a',0.5,0.6574,0.5214,0.5727], ['a',0.5349,0.6519,0.6031,0.5686], ['a',0.5573,0.6806,0.6555,0.5899], ['a',0.4031,0.7194,0.2946,0.6187], ['b',0.4224,0.7111,0.3397,0.6125],
+    ['a',0.474,0.7204,0.4604,0.6194], ['a',0.5885,0.6963,0.7287,0.6016], ['b',0.6094,0.7037,0.7775,0.607], ['a',0.3719,0.7472,0.2214,0.6393], ['a',0.3802,0.7222,0.2409,0.6208], ['a',0.3854,0.7546,0.2531,0.6448],
+    ['a',0.4167,0.7454,0.3263,0.6379], ['a',0.4792,0.7565,0.4726,0.6461], ['a',0.5026,0.7231,0.5275,0.6214], ['a',0.5354,0.7556,0.6043,0.6455], ['a',0.5745,0.75,0.6958,0.6413], ['a',0.5312,0.787,0.5946,0.6688],
+    ['a',0.5599,0.7778,0.6616,0.6619], ['a',0.5828,0.7907,0.7153,0.6715], ['b',0.3672,0.8333,0.2104,0.7031], ['a',0.3906,0.7991,0.2653,0.6777], ['a',0.3932,0.8259,0.2714,0.6976], ['a',0.4219,0.8194,0.3385,0.6928],
+    ['b',0.4417,0.8167,0.3848,0.6907], ['b',0.5156,0.8194,0.558,0.6928], ['a',0.5469,0.8148,0.6312,0.6894], ['a',0.5833,0.8259,0.7165,0.6976], ['a',0.6068,0.8287,0.7714,0.6996], ['b',0.6198,0.8269,0.8019,0.6983]
+  ].map(function (a) { return { k: { b: 'ball', h: 'her', a: 'all' }[a[0]], w: [a[1], a[2]], t: [a[3], a[4]] }; });
+
   /* ================= Заготовка (её решения; всё правится в панели → «Ёлка») ================= */
   var DEF = {
     on: false,
@@ -101,6 +120,8 @@
     ballsN: 13,
     // Размер шаров-зеркал и мандаринов, % (её решение 30.11: шары рядами и меньше, мандарины меньше)
     ballSize: 80, mandSize: 60,
+    // Крючки — см. HOOKS0 выше. Пустой список — старая раскладка (шары рядами, игрушки где нажали)
+    hooks: HOOKS0,
     oracles: [],
     her: [{ text: 'Пусть в новом году каждое твоё зеркало отвечает тебе светом.', sign: '' }],
     herSign: 'Елена · 13 MIRRORS',
@@ -133,7 +154,7 @@
     seal: 'Знак', sealNone: 'без знака', sealFind: 'узнать свой кин', sealDate: 'Дата рождения', sealGo: 'Узнать',
     sealNote: 'Дата рождения остаётся на твоём телефоне — на ёлку уходит только знак.',
     hang: 'Повесить на ветку →', left: 'Сегодня можно повесить ещё {n}', leftNone: 'На сегодня игрушки кончились — завтра будут новые ✦',
-    place: 'Нажми на ветку в ярусе «{tier}»', placeHere: 'Повесить здесь ✓', placeCancel: 'Отмена',
+    place: 'Нажми на ветку в ярусе «{tier}»', placeHook: 'Выбери крючок в ярусе «{tier}»', placeHere: 'Повесить здесь ✓', placeCancel: 'Отмена',
     hung: 'Твоя игрушка на ветке ✦', hungNote: 'Она светится золотой ниткой — найдёшь её кнопкой «Где мои?».',
     starQ: 'Загадай желание — и коснись звезды на верхушке', starPh: 'Моё желание…', starGo: 'Отправить к звезде ✦',
     starBefore: 'Звезда загорится {star} — в день зимнего солнцестояния.', starDone: 'Звезда услышала ✦', starSecret: 'Желание осталось между тобой и звездой.',
@@ -434,6 +455,16 @@
       x.restore();
     }
   }
+  function mandThread(x, it, dy) {
+    x.save(); x.strokeStyle = it.her ? 'rgba(243,220,156,.75)' : 'rgba(200,190,170,.45)'; x.lineWidth = 0.8;
+    x.beginPath(); x.moveTo(it.x, it.hy); x.lineTo(it.x, it.y + dy - it.r * 1.0); x.stroke(); x.restore();
+  }
+  // Верх висящей игрушки — в тени лапы над ней (её слова 01.12: «висят не по-настоящему, будто нарисованы сверху»)
+  function branchShade(x, X, Y, r, k) {
+    var g = x.createLinearGradient(X, Y - r, X, Y + r * 0.1);
+    g.addColorStop(0, 'rgba(3,8,38,' + (0.5 * k) + ')'); g.addColorStop(0.55, 'rgba(3,8,38,' + (0.16 * k) + ')'); g.addColorStop(1, 'rgba(3,8,38,0)');
+    x.fillStyle = g; x.fillRect(X - r, Y - r, 2 * r, r * 1.1);
+  }
   function drawMandarin(x, X, Y, r, her) {
     x.save();
     var g = x.createRadialGradient(X - r * 0.35, Y - r * 0.4, r * 0.1, X, Y, r);
@@ -442,6 +473,8 @@
     x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.shadowBlur = 0;
     var rr = rnd(Math.round(X * 7 + Y * 13)), i, a, d;
     for (i = 0; i < r * 2; i++) { a = rr() * 7; d = rr() * r * 0.9; x.fillStyle = 'rgba(120,40,0,.22)'; x.fillRect(X + Math.cos(a) * d, Y + Math.sin(a) * d, 1.1, 1.1); }
+    x.save(); x.beginPath(); x.arc(X, Y, r, 0, 7); x.clip(); branchShade(x, X, Y, r, 0.8);
+    var bl = x.createRadialGradient(X, Y, r * 0.55, X, Y, r); bl.addColorStop(0, 'rgba(40,70,200,0)'); bl.addColorStop(1, 'rgba(40,70,200,.28)'); x.fillStyle = bl; x.fillRect(X - r, Y - r, 2 * r, 2 * r); x.restore();
     // листик: у её мандаринов — золотой со звёздочкой
     x.fillStyle = her ? '#e6c46a' : '#3f7a4a'; x.beginPath(); x.ellipse(X + r * 0.32, Y - r * 0.98, r * 0.5, r * 0.19, -0.5, 0, 7); x.fill();
     if (her) star4(x, X + r * 0.82, Y - r * 1.2, r * 0.42, 1, '#fff3cf');
@@ -625,6 +658,9 @@
     x.save(); x.beginPath(); x.arc(X, Y, r, 0, 7); x.clip();
     var rg = x.createLinearGradient(X, Y + r * 0.1, X, Y + r); rg.addColorStop(0, 'rgba(20,50,170,0)'); rg.addColorStop(0.5, 'rgba(20,50,170,.32)'); rg.addColorStop(1, 'rgba(10,25,90,.55)');
     x.fillStyle = rg; x.fillRect(X - r, Y, 2 * r, r);
+    var sd = x.createRadialGradient(X, Y, r * 0.5, X, Y, r); sd.addColorStop(0, 'rgba(30,60,190,0)'); sd.addColorStop(1, 'rgba(30,60,190,.42)'); x.fillStyle = sd; x.fillRect(X - r, Y - r, 2 * r, 2 * r);
+    var gl2 = x.createRadialGradient(X + r * 0.55, Y + r * 0.3, 0, X + r * 0.55, Y + r * 0.3, r * 0.45); gl2.addColorStop(0, 'rgba(255,175,70,.45)'); gl2.addColorStop(1, 'rgba(255,175,70,0)'); x.fillStyle = gl2; x.fillRect(X - r, Y - r, 2 * r, 2 * r);
+    branchShade(x, X, Y, r, 1);
     if (frost > 0) {
       var R = rnd(Math.round(X * 3 + Y * 5)), i, a, d;
       x.globalAlpha = frost;
@@ -698,7 +734,7 @@
     });
   }
 
-  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, ballSpots: ballSpots, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
+  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, ballSpots: ballSpots, canon: canon, HOOKS0: HOOKS0, tierOf: function (v) { return tierOf(v); }, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
   window.M13_YOLKA_DEFAULT = DEF;
 
   /* ================= Страница ================= */
@@ -742,7 +778,18 @@
     y.toyImg = d.toyImg && typeof d.toyImg === 'object' ? d.toyImg : {};
     y.toyName = d.toyName && typeof d.toyName === 'object' ? d.toyName : {};
     if (!Array.isArray(y.styles)) y.styles = DEF.styles.slice();
+    y.hooks = (Array.isArray(d.hooks) ? d.hooks : DEF.hooks).filter(hookOk);
     return y;
+  }
+  function hookOk(h) {
+    function pt(a) { return Array.isArray(a) && a.length === 2 && isFinite(+a[0]) && isFinite(+a[1]); }
+    return h && (h.k === 'ball' || h.k === 'her' || h.k === 'all') && pt(h.w) && pt(h.t);
+  }
+  /* Крючок → постоянные координаты (u, v) для сервера и пожеланий: по точке на кадре 16:9 относительно постоянного треугольника
+     (как разметка по умолчанию), а не её разметки — поправит разметку, игрушки не перескочат на другие крючки. */
+  function canon(f) {
+    var v = Math.max(0.02, (+f[1] - 0.16) / 0.74);
+    return [(+f[0] - 0.5) / (0.17 * v), v];
   }
   function load() {
     if (PANEL) { try { var dr = window.parent.M13_YK_DRAFT(); return Promise.resolve(dr); } catch (e) {} }
@@ -764,7 +811,7 @@
   function nightOn() { return phase() === 'live' && Y.night && today() >= Y.night; }
 
   /* ---------- Сцена: видео / картинка / нарисованная ёлка + холст поверх ---------- */
-  var stage, media, cv, cx, bgc, rayCv, rayTip, rayOn = false, rayHide = 0, W = 0, H = 0, DPR = 1, G = null, fmt = 'wide', mediaW = 0, mediaH = 0, snow = [], lights = [], raf = 0, tLast = 0, focusMine = 0, flight = null, starFlash = 0, starBurst = 0, hangAnim = {};
+  var FM = null, HK = [], FREE = [], stage, media, cv, cx, bgc, rayCv, rayTip, rayOn = false, rayHide = 0, W = 0, H = 0, DPR = 1, G = null, fmt = 'wide', mediaW = 0, mediaH = 0, snow = [], lights = [], raf = 0, tLast = 0, focusMine = 0, flight = null, starFlash = 0, starBurst = 0, hangAnim = {};
   function pickFmt() { var r = stage.clientWidth / Math.max(1, stage.clientHeight); return r < 0.85 && (Y.video.tall || Y.poster.tall) ? 'tall' : (Y.video.wide || Y.poster.wide) ? 'wide' : (Y.video.tall || Y.poster.tall) ? 'tall' : 'wide'; }
   function setMedia() {
     fmt = pickFmt();
@@ -791,8 +838,10 @@
       function X(f) { return ox + f * mediaW * k; } function Yy(f) { return oy + f * mediaH * k; }
       var u = upright({ tx: X(m.tx), ty: Yy(m.ty), lx: X(m.lx), ly: Yy(m.ly), rx: X(m.rx), ry: Yy(m.ry), drawn: false }, W, H);
       media.style.transform = u.a ? 'rotate(' + u.a.toFixed(5) + 'rad) scale(' + u.s.toFixed(4) + ')' : '';
+      FM = function (f) { return u.T(ox + f[0] * mediaW * k, oy + f[1] * mediaH * k); };
       return u.g;
     }
+    FM = null;
     if (media) media.style.transform = '';
     var hb = head && head.offsetParent ? head.offsetTop + head.offsetHeight : 46, head0 = Math.min(Math.max(46, hb), H * 0.3), avail = H - head0 - Math.max(30, H * 0.06), h = Math.min(avail, W * 1.35), hw = h * 0.4;
     var top = head0 + 22 + (avail - h) * 0.4;
@@ -803,12 +852,12 @@
      чтобы по углам не было пустоты; точки разметки поворачиваются вместе с ним. */
   function upright(g, w, h) {
     var mx = (g.lx + g.rx) / 2, my = (g.ly + g.ry) / 2, th = Math.atan2(g.tx - mx, my - g.ty);
-    if (!(Math.abs(th) > 0.0035)) return { g: g, a: 0, s: 1 };
+    if (!(Math.abs(th) > 0.0035)) return { g: g, a: 0, s: 1, T: function (px, py) { return [px, py]; } };
     th = Math.max(-0.105, Math.min(0.105, th));
     var a = -th, c = Math.cos(a), sn = Math.sin(a), as = Math.abs(sn), sc = Math.max(c + h / w * as, c + w / h * as), cx = w / 2, cy = h / 2;
     function T(px, py) { var dx = px - cx, dy = py - cy; return [cx + sc * (dx * c - dy * sn), cy + sc * (dx * sn + dy * c)]; }
     var t = T(g.tx, g.ty), l = T(g.lx, g.ly), r = T(g.rx, g.ry);
-    return { g: { tx: t[0], ty: t[1], lx: l[0], ly: l[1], rx: r[0], ry: r[1], drawn: g.drawn }, a: a, s: sc };
+    return { g: { tx: t[0], ty: t[1], lx: l[0], ly: l[1], rx: r[0], ry: r[1], drawn: g.drawn }, a: a, s: sc, T: T };
   }
   function treeH() { return ((G.ly + G.ry) / 2 - G.ty); }
   function toXY(u, v) {
@@ -991,6 +1040,8 @@
   }
   function place() {
     if (!G) return;
+    if (FM && (Y.hooks || []).length) { placeHooks(); return; }
+    FREE = [];
     var r = toyR();
     items = [];
     // размер шаров и мандаринов — в панели (%, её решение 30.11: шары и мандарины меньше); шары внизу чуть крупнее — ёлка объёмнее
@@ -1008,6 +1059,58 @@
       var p = toXY(t.u, t.v), me = mine.indexOf(String(t.id)) >= 0;
       items.push({ k: 'toy', t: t, x: p[0], y: p[1], r: tr * (me ? 1.15 : 1), mine: me });
     });
+  }
+  /* Раскладка на крючках (её решение 01.12). Порядок: шары → её мандарины → мандарины людей → игрушки (новые первыми, свои — всегда).
+     Игрушка висит на своём крючке, если он свободен и она среди последних bigN; иначе — огонёк гирлянды у края лапы рядом с крючком
+     (огоньку крючок не нужен). Свободные крючки «для людей» — FREE: их и видно, когда человек выбирает место. */
+  function hookXY(h) { return FM(fmt === 'tall' ? h.t : h.w); }
+  function placeHooks() {
+    var r = toyR(), taken = {}, glowN = {};
+    items = [];
+    HK = Y.hooks.map(function (h, i) { var c = canon(h.w); return { i: i, k: h.k, w: h.w, t: h.t, cu: c[0], cv: c[1], tier: tierOf(c[1]) }; });
+    function near(u, v, list, free) {
+      var best = null, bd = 1e9;
+      list.forEach(function (h) { if (free && taken[h.i]) return; var d = Math.hypot((h.cu - u) * (0.25 + 0.6 * v), h.cv - v); if (d < bd) { bd = d; best = h; } });
+      return best;
+    }
+    var ALL = HK.filter(function (h) { return h.k === 'all'; });
+    var bk = Math.max(0.4, Math.min(1.6, (Y.ballSize != null ? +Y.ballSize : 80) / 100)), mk = Math.max(0.3, Math.min(1.4, (Y.mandSize != null ? +Y.mandSize : 60) / 100));
+    function put(h, o) { var p = hookXY(h); o.hx = p[0]; o.hy = p[1]; o.x = p[0]; o.y = p[1] + o.r * o.drop; o.hook = h.i; taken[h.i] = 1; items.push(o); }
+    HK.filter(function (h) { return h.k === 'ball'; }).forEach(function (h, i) { put(h, { k: 'ball', i: i, r: r * 1.05 * bk * (0.8 + 0.4 * Math.min(1, h.cv)), drop: 1.7 }); });
+    var herH = HK.filter(function (h) { return h.k === 'her'; });
+    (Y.her || []).filter(function (w) { return w && String(w.text || '').trim(); }).forEach(function (w, i) {
+      var h = herH[i] || near(0, 0.3, ALL, true); if (h) put(h, { k: 'mand', her: true, w: w, r: r * 0.95 * mk, drop: 1.3 });
+    });
+    (Y.wishes || []).forEach(function (w) {
+      if (!w || !String(w.text || '').trim()) return;
+      var h = near(+w.u || 0, w.v != null ? +w.v : 0.5, ALL, true); if (h) put(h, { k: 'mand', w: w, r: r * 0.82 * mk, drop: 1.3 });
+    });
+    var mine = ls('m13yolka-mine') || [], bigN = Math.max(10, Math.min(300, +Y.bigN || 50)), nBig = 0, big = [];
+    var order = byTime(toys).reverse(), isMine = function (t) { return mine.indexOf(String(t.id)) >= 0; };
+    order = order.filter(isMine).concat(order.filter(function (t) { return !isMine(t); }));
+    order.forEach(function (t) {
+      var h = near(t.u, t.v, ALL, false), me = isMine(t);
+      if (h && !taken[h.i] && (me || nBig < bigN)) { taken[h.i] = 1; big.push({ t: t, h: h, me: me }); if (!me) nBig++; return; }
+      var p = h ? hookXY(h) : toXY(t.u, t.v), n = h ? (glowN[h.i] = (glowN[h.i] || 0) + 1) : 1, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * Math.max(5, r * 0.42);
+      items.push({ k: 'glow', t: t, x: p[0] + off, y: p[1] - Math.abs(off) * 0.12, r: Math.max(11, r * 0.5), d: Math.max(1.8, r * 0.13), ph: (+t.p || 1) % 628 / 100 });
+    });
+    toyK = big.length <= 20 ? 1 : Math.max(0.74, 1 - (big.length - 20) / 30 * 0.26);
+    big.forEach(function (b) { taken[b.h.i] = 0; put(b.h, { k: 'toy', t: b.t, r: r * toyK * (b.me ? 1.15 : 1), mine: b.me, drop: 1.75 }); });
+    FREE = ALL.filter(function (h) { return !taken[h.i]; });
+  }
+  // Куда можно повесить в ярусе: свободные крючки; все заняты — крючки с игрушками (самая старая станет огоньком)
+  function placeHooksFor(tier) {
+    var f = FREE.filter(function (h) { return h.tier === tier; });
+    if (f.length) return f;
+    var busy = {}; items.forEach(function (it) { if (it.k === 'toy' && it.hook != null) busy[it.hook] = 1; });
+    return HK.filter(function (h) { return h.k === 'all' && h.tier === tier && busy[h.i]; });
+  }
+  // Крючок — тонкий, без свечения (её слова 01.12: «тоненькими, просто крючки»)
+  function drawHook(x, X, Y, s, a) {
+    x.save(); x.globalAlpha = a; x.strokeStyle = '#ead9a8'; x.lineWidth = Math.max(0.9, s * 0.11); x.lineCap = 'round';
+    x.beginPath(); x.moveTo(X, Y - s * 0.15); x.lineTo(X, Y + s * 0.55); x.arc(X - s * 0.26, Y + s * 0.55, s * 0.26, 0, Math.PI * 0.95); x.stroke();
+    x.beginPath(); x.arc(X, Y - s * 0.3, s * 0.15, 0, 7); x.stroke();
+    x.restore();
   }
   /* Её мандарины — в кроне и выше середины ствола, в просветах между шарами и друг другом (было: кучкой под макушкой).
      Место выбирается из сетки — самое дальнее от шаров и уже повешенных; от экрана не зависит. */
@@ -1036,7 +1139,10 @@
   }
   function toySprite(t, r, mine) {
     var key = [t.t, t.p, t.c1, t.c2, t.ini || '', t.seal || 0, Math.round(r * 10), mine ? 1 : 0, DPR].join('|');
-    return sprite(key, r * 3.2, function (x, c) { drawToy(x, t.t, c, c, r, t.p, t.c1, t.c2, { mine: mine, ini: t.ini, seal: t.seal, sealImg: SEALIMG[t.seal] }); });
+    return sprite(key, r * 3.2, function (x, c) {
+      drawToy(x, t.t, c, c, r, t.p, t.c1, t.c2, { mine: mine, ini: t.ini, seal: t.seal, sealImg: SEALIMG[t.seal] });
+      x.save(); x.globalCompositeOperation = 'source-atop'; branchShade(x, c, c, r * 1.1, mine ? 0.55 : 0.8); x.restore();
+    });
   }
 
   /* ---------- Кадр ---------- */
@@ -1057,7 +1163,10 @@
       x.fillStyle = '#fff1c8'; x.beginPath(); x.arc(p[0], p[1], night ? 2.2 : 1.6, 0, 7); x.fill(); x.restore();
     });
     // ярус для «повесить»: мягкая полоса
-    if (ST.mode === 'place') {
+    if ((ST.mode === 'place' || ST.mode === 'confirm') && FM && HK.length) {
+      var hs = Math.max(7, r * 0.62), ha0 = REDUCED ? 0.85 : 0.7 + 0.2 * Math.sin(t * 2.2);
+      placeHooksFor(ST.tier).forEach(function (h) { if (ST.ghost && ST.ghost.h === h.i) return; var q = hookXY(h); drawHook(x, q[0], q[1], hs, ha0); });
+    } else if (ST.mode === 'place') {
       var B = BAND[ST.tier], pa = toXY(0, B[0]), pb = toXY(0, B[1]), wa = (G.rx - G.lx) / 2 * B[0], wb = (G.rx - G.lx) / 2 * B[1];
       x.save(); x.globalAlpha = 0.16 + 0.08 * Math.sin(t * 3);
       x.fillStyle = '#ffe7a8'; x.beginPath(); x.moveTo(pa[0] - wa, pa[1]); x.lineTo(pa[0] + wa, pa[1]); x.lineTo(pb[0] + wb, pb[1]); x.lineTo(pb[0] - wb, pb[1]); x.fill(); x.restore();
@@ -1066,10 +1175,11 @@
     items.forEach(function (it) {
       var sway = REDUCED ? 0 : Math.sin(t * 1.1 + it.x * 0.05) * 0.035, dx = 0, dy = 0, ha = hangAnim[it.t && it.t.id];
       if (ha) { var e = Math.min(1, (now - ha) / 900); dy = -(1 - e) * (1 - e) * r * 6; if (e >= 1) delete hangAnim[it.t.id]; sway += (1 - e) * Math.sin(e * 18) * 0.2; }
-      x.save(); x.translate(it.x, it.y - r * 1.6); x.rotate(sway); x.translate(-it.x, -(it.y - r * 1.6));
+      var pvy = it.hy != null ? it.hy : it.y - r * 1.6;
+      x.save(); x.translate(it.x, pvy); x.rotate(sway); x.translate(-it.x, -pvy);
       if (it.k === 'glow') { x.restore(); drawGlow(x, it, REDUCED ? 0.85 : 0.6 + 0.4 * Math.max(0, Math.sin(t * 1.3 + it.ph)), night); return; }
       if (it.k === 'ball') drawBall(x, it.x, it.y + dy, it.r, it.i === bOpen ? 0 : 1, ((t * 0.12 + it.i * 0.37) % 1.6));
-      else if (it.k === 'mand') drawMandarin(x, it.x, it.y + dy, it.r, it.her);
+      else if (it.k === 'mand') { if (it.hy != null) mandThread(x, it, dy); drawMandarin(x, it.x, it.y + dy, it.r, it.her); }
       else {
         var mineGlow = it.mine && focusMine > now;
         // нитка: у своих — золотая, светится
@@ -1088,7 +1198,8 @@
     });
     // призрак игрушки, которую сейчас вешают
     if (ST.mode === 'confirm' && ST.ghost) {
-      var gp = toXY(ST.ghost.u, ST.ghost.v), gs = r * toyK * 1.15, gsp = toySprite(curToy(), gs, true);
+      var gs = r * toyK * 1.15, gsp = toySprite(curToy(), gs, true), gp = ST.ghost.h != null && FM ? hookXY(HK[ST.ghost.h]) : toXY(ST.ghost.u, ST.ghost.v);
+      if (ST.ghost.h != null && FM) gp = [gp[0], gp[1] + gs * 1.75];
       x.save(); x.globalAlpha = 0.75 + 0.25 * Math.sin(t * 4);
       x.strokeStyle = '#f3dc9c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(gp[0], gp[1] - gs * 0.95); x.lineTo(gp[0], gp[1] - gs * 1.75); x.stroke();
       x.drawImage(gsp, gp[0] - gs * 1.6, gp[1] - gs * 1.6, gs * 3.2, gs * 3.2); x.restore();
@@ -1307,7 +1418,7 @@
     placeBar.hidden = !ST.mode;
     if (!ST.mode) { placeBar.innerHTML = ''; return; }
     var tn = (TIERS.filter(function (t) { return t[0] === ST.tier; })[0] || [])[1] || '';
-    placeBar.innerHTML = '<span class="yk-placeq">' + esc(tx('place', { tier: tn })) + '</span><span class="yk-placebtns">' +
+    placeBar.innerHTML = '<span class="yk-placeq">' + esc(tx(FM && HK.length ? 'placeHook' : 'place', { tier: tn })) + '</span><span class="yk-placebtns">' +
       (ST.mode === 'confirm' ? '<button type="button" class="yk-btn yk-btn--gold yk-here">' + esc(tx('placeHere')) + '</button>' : '') +
       '<button type="button" class="yk-btn yk-btn--ghost yk-cancel">' + esc(tx('placeCancel')) + '</button></span>';
     placeBar.querySelector('.yk-cancel').onclick = cancelPlace;
@@ -1373,6 +1484,12 @@
   function onTap(e) {
     if (ST.mode === 'place' || ST.mode === 'confirm') {
       var p = pt(e), uv = toUV(p[0], p[1]);
+      if (FM && HK.length) {
+        var hb = null, hd = 1e9;
+        placeHooksFor(ST.tier).forEach(function (h) { var q = hookXY(h), d = Math.hypot(q[0] - p[0], q[1] + toyR() - p[1]); if (d < hd) { hd = d; hb = h; } });
+        if (!hb) return;
+        ST.ghost = { u: hb.cu, v: hb.cv, h: hb.i }; ST.mode = 'confirm'; drawPlace(); kick(); return;
+      }
       if (uv[1] < 0 || uv[1] > 1.02 || Math.abs(uv[0]) > 1.05) return;
       ST.ghost = freeSpot(uv[0], uv[1]); ST.mode = 'confirm'; drawPlace(); kick(); return;
     }
@@ -1498,7 +1615,7 @@
   // «Сохранить картинку моей ёлки» — собирается в телефоне, никуда не уходит (для сторис: 1080×1920)
   function saveImage() {
     var CW = 1080, CH = 1920, c = document.createElement('canvas'); c.width = CW; c.height = CH;
-    var x = c.getContext('2d'), keep = { W: W, H: H, G: G, DPR: DPR, items: items };
+    var x = c.getContext('2d'), keep = { W: W, H: H, G: G, DPR: DPR, items: items, FM: FM };
     try {
       W = CW; H = CH; DPR = 1; SPR = {};
       var pm = media; if (media) { var mw = mediaW, mh = mediaH; }
@@ -1508,8 +1625,10 @@
           var u = upright({ tx: ox + m.tx * mw * k, ty: oy + m.ty * mh * k, lx: ox + m.lx * mw * k, ly: oy + m.ly * mh * k, rx: ox + m.rx * mw * k, ry: oy + m.ry * mh * k }, CW, CH);
           x.save(); x.translate(CW / 2, CH / 2); x.rotate(u.a); x.scale(u.s, u.s); x.translate(-CW / 2, -CH / 2);
           x.drawImage(pm, ox, oy, mw * k, mh * k); x.restore();
+          FM = function (f) { return u.T(ox + f[0] * mw * k, oy + f[1] * mh * k); };
           return u.g;
         }
+        FM = null;
         var g2 = { tx: CW / 2, ty: 430, lx: CW / 2 - 440, ly: 1560, rx: CW / 2 + 440, ry: 1560 };
         drawTree(x, CW, CH, g2); return g2;
       })();
@@ -1520,7 +1639,7 @@
       items.forEach(function (it) {
         if (it.k === 'glow') drawGlow(x, it, 0.95, false);
         else if (it.k === 'ball') drawBall(x, it.x, it.y, it.r, 1, 0);
-        else if (it.k === 'mand') drawMandarin(x, it.x, it.y, it.r, it.her);
+        else if (it.k === 'mand') { if (it.hy != null) mandThread(x, it, 0); drawMandarin(x, it.x, it.y, it.r, it.her); }
         else {
           x.strokeStyle = it.mine ? '#f3dc9c' : 'rgba(200,190,170,.4)'; x.lineWidth = it.mine ? 2.5 : 1; x.beginPath(); x.moveTo(it.x, it.y - it.r * 0.95); x.lineTo(it.x, it.y - it.r * 1.75); x.stroke();
           drawToy(x, it.t.t, it.x, it.y, it.r, it.t.p, it.t.c1, it.t.c2, { mine: it.mine, ini: it.t.ini, seal: it.t.seal, sealImg: SEALIMG[it.t.seal] });
@@ -1534,7 +1653,7 @@
       x.font = 'italic 44px "Cormorant Garamond",Georgia,serif'; x.fillText(Y.share.title || 'Я наряжаю ёлку в 13 MIRRORS', CW / 2, CH - 120);
       x.font = '34px "Cormorant Garamond",Georgia,serif'; x.globalAlpha = 0.8; x.fillText('13mirrors.ru', CW / 2, CH - 64);
     } catch (e) { say(tx('err')); }
-    W = keep.W; H = keep.H; G = keep.G; DPR = keep.DPR; SPR = {}; place();
+    W = keep.W; H = keep.H; G = keep.G; DPR = keep.DPR; FM = keep.FM; SPR = {}; place();
     c.toBlob(function (b) {
       if (!b) { say(tx('err')); return; }
       var f; try { f = new File([b], 'yolka-13mirrors.png', { type: 'image/png' }); } catch (e) {}
