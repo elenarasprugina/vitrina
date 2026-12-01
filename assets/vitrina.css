@@ -2554,26 +2554,26 @@ body.m13-locked{overflow:hidden}
 :is(.m13,.m13-standalone).ty-bt-ff :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
-  .yk-btn,.yk-tab,.yk-link){font-family:var(--ty-bt-ff)}
+  .yk-btn,.yk-tab,.yk-link,.yk-chip){font-family:var(--ty-bt-ff)}
 :is(.m13,.m13-standalone).ty-bt-fw :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
-  .yk-btn,.yk-tab,.yk-link){font-weight:var(--ty-bt-fw)}
+  .yk-btn,.yk-tab,.yk-link,.yk-chip){font-weight:var(--ty-bt-fw)}
 :is(.m13,.m13-standalone).ty-bt-co :is(.m13-mini-cta,.m13-flip-hint,.m13-chip:not(.is-active),.m13-tab:not(.is-active),.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button){color:var(--ty-bt-co)}
 :is(.m13,.m13-standalone).ty-bt-fs :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
-  .yk-btn,.yk-tab,.yk-link){zoom:calc(var(--ty-bt-fs) * var(--m13-zk,1))}
+  .yk-btn,.yk-tab,.yk-link,.yk-chip){zoom:calc(var(--ty-bt-fs) * var(--m13-zk,1))}
 :is(.m13,.m13-standalone).ty-bt-lw :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
-  .yk-btn,.yk-tab,.yk-link){letter-spacing:.06em}
+  .yk-btn,.yk-tab,.yk-link,.yk-chip){letter-spacing:.06em}
 :is(.m13,.m13-standalone).ty-bt-ln :is(.m13-mini-cta,.m13-flip-hint,.m13-chip,.m13-tab,.m13-action,.m13-evlink,.m13-more-open,.m13-more-close,.m13-iback,.m13-mnav a,
   .m13-item-action,.m13-go,.m13-rs-btn,.m13-examples-cta,.m13-read-go,.m13-kin-link,.m13-howto,.m13-rv-more,
   .m13-zpw :is(.m13-channel,.m13-modal-close),.m13-zp-slot,.m13-zp-seg button,
-  .yk-btn,.yk-tab,.yk-link){letter-spacing:normal}
+  .yk-btn,.yk-tab,.yk-link,.yk-chip){letter-spacing:normal}
 
 /* — Заголовки: «Ноябрь 2026», «Как устроены маршруты», названия карточек и маршрутов — */
 :is(.m13,.m13-standalone).ty-tt-ff :is(.m13-header h1,.m13-ihead h2,.m13-mini-title,.m13-hero-title,.m13-calmini-t,.m13-item-title,.m13-format-name,.m13-block-title,.m13-cover-title,.m13-tile-t,.m13-rs-title,.m13-head h2,.m13-cal-head h3,.m13-tilem h3,

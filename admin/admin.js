@@ -11626,7 +11626,7 @@
   /* ================= ЁЛКА-ФЛЕШМОБ «Наряжаем ёлку» (её решения 29–30.11; docs/yolka.md) =================
      DATA.yolka — как M13_YOLKA_DEFAULT (assets/yolka.js): on, даты (from, star, balls, night, to), video/poster {wide, tall}, marks {wide, tall: {tx, ty, lx, ly, rx, ry}},
      tiers {roots|trunk|crown: {q}}, toysOff [id], palette, perDay, ballsN, oracles [108], her [{text, sign}], herSign, wishes [{id, text, sign, u, v}],
-     toys (копия с сервера — если сервер не ответит), bigN (крупно — последние N, старше — огоньки), toyImg {id: своя картинка игрушки}, toyName {id: своё название},
+     toys (копия с сервера — если сервер не ответит; игрушка {t, u, v, p, c1, c2, seal, kin}, c1 = c2 = '#000000' — «как нарисовано»), toySize (%, 01.12), bigN (крупно — последние N, старше — огоньки), toyImg {id: своя картинка игрушки}, toyName {id: своё название},
      styles [стили узора в коробке: yolka|rose|mix|mandala|gems], vivid (ярче и сочнее, %),
      sound, snow (few|mid|many), ray {colors [красный, белый, синий, жёлтый], power, weak, width},
      share {title, text, image}, texts {ключ: надпись}.
@@ -11635,8 +11635,11 @@
   var YK_TEXTS = [
     ['Шапка', [['brand', 'Строчка над названием'], ['title', 'Название'], ['subBefore', 'Под названием — до начала ({from} — дата)'], ['subLive', 'Под названием — пока наряжаем'],
       ['subNight', 'Под названием — с ночи 31.12'], ['subArchive', 'Под названием — в архиве ({year} — год)'], ['back', 'Ссылка на витрину'], ['share', 'Кнопка «Поделиться»'], ['where', 'Кнопка «Где мои?»']]],
-    ['Коробка с игрушками', [['open', 'Кнопка на телефоне'], ['colors', '«Цвет»'], ['pattern', '«Узор»'], ['turn', '«Повернуть калейдоскоп»'], ['initial', '«Инициал»'],
-      ['seal', '«Знак»'], ['sealFind', '«узнать свой кин»'], ['sealNote', 'Под датой рождения', 1], ['hang', 'Кнопка «Повесить на ветку»'], ['left', 'Сколько ещё можно ({n})'],
+    ['Коробка с игрушками (по шагам)', [['open', 'Кнопка на телефоне'], ['stepOf', 'Над шагом ({n} — номер, {name} — название шага)'], ['step1', 'Шаг 1'], ['step2', 'Шаг 2'], ['step3', 'Шаг 3'],
+      ['toPaint', 'Кнопка шага 1 «Раскрасить»'], ['next', 'Кнопка «Дальше»'], ['prev', 'Кнопка «Назад»'],
+      ['colorToy', '«Цвет игрушки»'], ['native', 'Кнопка «Как нарисовано»'], ['colorPat', '«Цвет узора»'], ['pattern', '«Узор»'], ['turn', '«Повернуть калейдоскоп»'],
+      ['ribbonQ', 'Шаг 3 — подсказка'], ['ribbonDate', '«Дата рождения»'], ['ribbonGo', 'Кнопка «Привязать»'], ['ribbonNone', 'Кнопка «Без ленточки»'], ['ribbonNote', 'Под датой рождения', 1], ['ribbonBad', 'Если дата не та', 1],
+      ['hang', 'Кнопка «Повесить на ветку»'], ['left', 'Сколько ещё можно ({n})'],
       ['leftNone', 'Если на сегодня всё', 1], ['place', '«Нажми на ветку…» — если крючков нет ({tier} — ярус)'], ['placeHook', '«Выбери крючок…» ({tier} — ярус)'], ['placeHere', '«Повесить здесь»'], ['hung', 'Когда повесил(а)'], ['hungNote', 'Под этим', 1]]],
     ['Звезда и пожелания', [['tabStar', 'Вкладка «Звезда»'], ['starQ', 'Подсказка у звезды', 1], ['starBefore', 'Пока звезда не загорелась ({star} — дата)', 1], ['starGo', 'Кнопка «Отправить к звезде»'],
       ['starDone', 'Когда желание долетело'], ['starSecret', 'Строка «осталось между тобой и звездой»', 1], ['wishAll', 'Ссылка «Повесить для всех»'], ['wishAllQ', 'Над полем пожелания для всех'],
@@ -11658,7 +11661,9 @@
     y.video = y.video || { wide: '', tall: '' }; y.poster = y.poster || { wide: '', tall: '' };
     y.marks = y.marks || clone(D.marks || {}); y.marks.wide = y.marks.wide || clone((D.marks || {}).wide || {}); y.marks.tall = y.marks.tall || clone((D.marks || {}).tall || {});
     y.tiers = y.tiers || clone(D.tiers || {}); ['roots', 'trunk', 'crown'].forEach(function (t) { y.tiers[t] = y.tiers[t] || clone((D.tiers || {})[t] || { q: '' }); });
-    if (!(y.palette || []).length) y.palette = clone(D.palette || []);
+    // старая палитра (до 01.12), если вы её не меняли, — на новую, чистую
+    if (!(y.palette || []).length || y.palette.join() === '#1636b8,#e8d6a8,#ff8a1e,#c33a2b,#f3f6ff,#2f7a5a,#7a3cc8,#2a9fd6,#d4af37,#8fd3ff') { y.palette = clone(D.palette || []); setTimeout(changed, 0); }
+    if (y.toySize == null) y.toySize = D.toySize || 150;
     if (!y.snow) y.snow = D.snow || 'mid';
     y.ray = y.ray || clone(D.ray || {}); if (!(y.ray.colors || []).length) y.ray.colors = clone((D.ray || {}).colors || []);
     if (!(y.oracles || []).length) y.oracles = clone(D.oracles || []);
@@ -11722,7 +11727,7 @@
     YK.srv = d;
     if (!snap) return;
     // копия игрушек в черновик — если сервер когда-то не ответит, ёлка покажет их (после «Опубликовать»)
-    var y = ykRoot(), list = (d.toys || []).filter(function (t) { return !t.hidden; }).map(function (t) { return { id: t.id, t: t.t, tier: t.tier, u: t.u, v: t.v, p: t.p, c1: t.c1, c2: t.c2, ini: t.ini, seal: t.seal, at: t.at }; });
+    var y = ykRoot(), list = (d.toys || []).filter(function (t) { return !t.hidden; }).map(function (t) { return { id: t.id, t: t.t, tier: t.tier, u: t.u, v: t.v, p: t.p, c1: t.c1, c2: t.c2, seal: t.seal, kin: t.kin || 0, at: t.at }; });
     if (JSON.stringify(list) !== JSON.stringify(y.toys || [])) { y.toys = list; changed(); }
   }
   function ykMod(w, status) {
@@ -12093,8 +12098,9 @@
         el('div', { class: 'a-sub', text: 'Корни — ' + ((y.tiers.roots || {}).q || '') }), textIn(y.tiers.roots, 'q', 'Подсказка яруса «Корни»'), toyGrid('roots'),
         el('div', { class: 'a-sub', text: 'Ствол' }), textIn(y.tiers.trunk, 'q', 'Подсказка яруса «Ствол»'), toyGrid('trunk'),
         el('div', { class: 'a-sub', text: 'Крона' }), textIn(y.tiers.crown, 'q', 'Подсказка яруса «Крона»'), toyGrid('crown'),
+        rangeIn(y, 'toySize', 'Размер игрушек на ёлке', { min: 80, max: 250, step: 10, def: 150, unit: ' %', hint: '150 % — так решили 01.12 (было 100 %). На телефоне сайт делает их ещё на 20 % крупнее. Своя игрушка человека — чуть крупнее остальных. Посмотреть — «На сайте» → «Посмотреть» (с датой с 15 декабря).' }),
         el('div', { class: 'a-sub', text: 'Цвета для игрушек' }), palBox,
-        el('p', { class: 'a-hint', text: 'Снятая галочка — игрушки нет в коробке (уже повешенные остаются). Узор у каждой — свой калейдоскоп; человек выбирает два цвета, вид узора (кружки) и поворачивает калейдоскоп.' }),
+        el('p', { class: 'a-hint', text: 'Снятая галочка — игрушки нет в коробке (уже повешенные остаются). Коробка по шагам: 1 — человек выбирает игрушку в ваших родных цветах; 2 — «Раскрась»: цвет игрушки, цвет узора, узор-калейдоскоп (или «Как нарисовано» — без перекраски); 3 — ленточка кина по дате рождения (можно без неё); 4 — крючок на ёлке. Цвет ложится чисто: от картинки берутся только свет, тень и блики.' }),
         el('div', { class: 'a-sub', text: 'Узор внутри игрушек' }), styBox,
         el('p', { class: 'a-hint', text: 'Отмеченные узоры человек выбирает в коробке кружками-образцами (без подписей). Один отмеченный — кружков нет. Сняли галочку — уже повешенные игрушки с этим узором покажутся первым из отмеченных.' }),
         rangeIn(y, 'vivid', 'Ярче и сочнее', { min: 0, max: 200, step: 10, def: 100, unit: ' %', onChange: ykRepaint, hint: '0 — нежный, жемчужный (как было); 100 — яркий, сочный; больше — ещё насыщеннее. Колпачок с петелькой у своих картинок всегда золотой.' }),
