@@ -6,3 +6,9 @@
    9:16 — `bg916b.png`, `fgmask916c.png`, `vign916b.png`, `beam916c.png`.
 3. ffmpeg -i loop.mp4 -loop 1 -i fgmask16d.png -loop 1 -i vign16b.png -loop 1 -i beam16d.png -filter_complex_script g16d.txt -t 10 -an -crf 20 elka2-16x9.mp4
    ffmpeg -i loop.mp4 -loop 1 -i bg916b.png -loop 1 -i fgmask916c.png -loop 1 -i vign916b.png -loop 1 -i beam916c.png -filter_complex_script g916c.txt -t 10 -an -crf 20 elka2-9x16.mp4
+
+# Резкая петля без двоения (01.12, проба `elka4-…-rezkaya.mp4`)
+Причина «дрожит и троится»: в шаге 1 последние 2,5 с петли — наплыв двух разных кусков её ролика; ёлка в них чуть сдвинута,
+и при наплыве видны две ёлки сразу (резкость на 8–9-й секунде падала на ~25 %, 9:16 — так же).
+Исправление: ёлка — один резкий кадр (0,1 с), золотые прожилки «дышат» волной снизу вверх (петля ровно 10 с), фон (туман, снег) — из ролика.
+   python3 -I rezkaya-petlya.py ВИДЕО.mp4 КАДР.png ВЫХОД.mp4 1920 1080 24   (9:16 — 1080 1920 25; кадр: ffmpeg -ss 0.1 -i ВИДЕО.mp4 -frames:v 1 КАДР.png)
