@@ -11667,6 +11667,8 @@
     if (y.bigN == null) y.bigN = D.bigN || 50;
     if (!y.toyImg || typeof y.toyImg !== 'object') y.toyImg = {};
     if (!y.toyName || typeof y.toyName !== 'object') y.toyName = {};
+    // её 27 игрушек (01.12) — в черновик один раз, если своих картинок игрушек ещё нет; дальше она меняет их как обычно
+    if (!y.toyPack && window.M13YK && window.M13YK.usePack && !Object.keys(y.toyImg).some(function (k) { return y.toyImg[k]; })) { window.M13YK.usePack(y); setTimeout(changed, 0); }
     if (!Array.isArray(y.styles)) y.styles = clone(D.styles || ['yolka', 'rose', 'mix', 'mandala']);
     if (y.vivid == null) y.vivid = D.vivid == null ? 100 : D.vivid;
     y.share = y.share || clone(D.share || {}); y.texts = y.texts || {};

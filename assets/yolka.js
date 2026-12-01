@@ -106,6 +106,13 @@
     ['b',0.4417,0.8167,0.3848,0.6907], ['b',0.5156,0.8194,0.558,0.6928], ['a',0.5469,0.8148,0.6312,0.6894], ['a',0.5833,0.8259,0.7165,0.6976], ['a',0.6068,0.8287,0.7714,0.6996], ['b',0.6198,0.8269,0.8019,0.6983]
   ].map(function (a) { return { k: { b: 'ball', h: 'her', a: 'all' }[a[0]], w: [a[1], a[2]], t: [a[3], a[4]] }; });
 
+  /* Её 27 жемчужных игрушек с русскими названиями (прислала 01.12, архив «13mirrors_igrushki_ru»): по 9 на ярус — Прошлое → Корни, Настоящее → Ствол,
+     Будущее → Крона; файлы — assets/yolka/igrushki/ (WebP 512×512). Встают на места яруса по порядку, как «📦 Загрузить пачкой»; 3 лишних места яруса — сняты с коробки.
+     Пока в её черновике нет своих картинок игрушек (и нет отметки toyPack) — берётся этот набор; панель кладёт его в черновик сама (ykRoot). */
+  var TOYPACK = { img: {"horse": "assets/yolka/igrushki/roots-01.webp", "nut": "assets/yolka/igrushki/roots-02.webp", "cone": "assets/yolka/igrushki/roots-03.webp", "apple": "assets/yolka/igrushki/roots-04.webp", "bow": "assets/yolka/igrushki/roots-05.webp", "candle": "assets/yolka/igrushki/roots-06.webp", "pryanik": "assets/yolka/igrushki/roots-07.webp", "matryoshka": "assets/yolka/igrushki/roots-08.webp", "clock": "assets/yolka/igrushki/roots-09.webp", "bell": "assets/yolka/igrushki/trunk-01.webp", "house": "assets/yolka/igrushki/trunk-02.webp", "heart": "assets/yolka/igrushki/trunk-03.webp", "mitten": "assets/yolka/igrushki/trunk-04.webp", "lantern": "assets/yolka/igrushki/trunk-05.webp", "ball": "assets/yolka/igrushki/trunk-06.webp", "cocoa": "assets/yolka/igrushki/trunk-07.webp", "book": "assets/yolka/igrushki/trunk-08.webp", "stocking": "assets/yolka/igrushki/trunk-09.webp", "star": "assets/yolka/igrushki/crown-01.webp", "bird": "assets/yolka/igrushki/crown-02.webp", "fairy": "assets/yolka/igrushki/crown-03.webp", "moon": "assets/yolka/igrushki/crown-04.webp", "icicle": "assets/yolka/igrushki/crown-05.webp", "flake": "assets/yolka/igrushki/crown-06.webp", "balloon": "assets/yolka/igrushki/crown-07.webp", "boat": "assets/yolka/igrushki/crown-08.webp", "feather": "assets/yolka/igrushki/crown-09.webp"},
+    name: {"horse": "Лошадка-качалка", "nut": "Колокольчик", "cone": "Щелкунчик", "apple": "Золочёный орех", "bow": "Матрёшка", "candle": "Грибочек", "pryanik": "Старинный ключ", "matryoshka": "Птичка на прищепке", "clock": "Домик с окошками", "bell": "Тортик", "house": "Леденец-трость", "heart": "Пряничный человечек", "mitten": "Мандарин", "lantern": "Бант", "ball": "Ёлочный шар", "cocoa": "Варежка", "book": "Чашка с блюдцем", "stocking": "Конфета в обёртке", "star": "Ангел", "bird": "Фея", "fairy": "Лунное семя", "moon": "Жар-птица", "icicle": "Единорог", "flake": "Крылатый ключ", "balloon": "Летучий корабль", "boat": "Полумесяц", "feather": "Волшебный фонарь"},
+    off: ["mushroom", "beads", "cockerel", "gift", "kitten", "housekey", "butterfly", "comet", "doorkey"] };
+
   /* ================= Заготовка (её решения; всё правится в панели → «Ёлка») ================= */
   var DEF = {
     on: false,
@@ -734,7 +741,7 @@
     });
   }
 
-  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, ballSpots: ballSpots, canon: canon, HOOKS0: HOOKS0, tierOf: function (v) { return tierOf(v); }, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
+  window.M13YK = { TOYS: TOYS, TOY: TOY, TIERS: TIERS, DEF: DEF, TX: TX, ORACLES: ORACLES, drawToy: drawToy, drawMandarin: drawMandarin, drawBall: drawBall, ballSpots: ballSpots, canon: canon, HOOKS0: HOOKS0, usePack: usePack, tierOf: function (v) { return tierOf(v); }, drawDandelion: drawDandelion, toyImage: toyImage, chime: chime, setLook: setLook, STY: STY, pWith: pWith };
   window.M13_YOLKA_DEFAULT = DEF;
 
   /* ================= Страница ================= */
@@ -777,8 +784,15 @@
     y.texts = d.texts || {};
     y.toyImg = d.toyImg && typeof d.toyImg === 'object' ? d.toyImg : {};
     y.toyName = d.toyName && typeof d.toyName === 'object' ? d.toyName : {};
+    if (!d.toyPack && !Object.keys(y.toyImg).some(function (k) { return y.toyImg[k]; })) usePack(y);
     if (!Array.isArray(y.styles)) y.styles = DEF.styles.slice();
     y.hooks = (Array.isArray(d.hooks) ? d.hooks : DEF.hooks).filter(hookOk);
+    return y;
+  }
+  function usePack(y) {
+    y.toyImg = Object.assign({}, TOYPACK.img); y.toyName = Object.assign({}, y.toyName || {}, TOYPACK.name);
+    y.toysOff = (y.toysOff || []).concat(TOYPACK.off.filter(function (id) { return (y.toysOff || []).indexOf(id) < 0; }));
+    y.toyPack = 1;
     return y;
   }
   function hookOk(h) {
