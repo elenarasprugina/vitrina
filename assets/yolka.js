@@ -124,6 +124,8 @@
     // Чистые цвета (её решение 01.12): сапфир, рубин, изумруд, аметист, бирюза, мандарин, золото, роза, снег, лёд
     palette: ['#1f4fd8', '#c8102e', '#0f9d58', '#8e3fd1', '#12a5b8', '#ff9f1c', '#e3b23c', '#e75a8c', '#f4f7ff', '#7fc8ff'],
     perDay: 3,
+    // Строго по порядку (её решение 01.12): в день — по одной игрушке в каждый ярус, снизу вверх: Корни → Ствол → Крона (тогда «игрушек в день» не действует)
+    order: true,
     // Размер игрушек на ёлке, % (её решение 01.12: крупнее; на телефоне сайт добавляет ещё 20 %)
     toySize: 150,
     ballsN: 13,
@@ -157,18 +159,24 @@
     brand: '13 MIRRORS', title: 'Наряжаем ёлку',
     subBefore: 'Ёлку начнём наряжать {from} ✦', subLive: 'Повесь игрушку и подумай о своём ✦', subNight: 'Ёлка горит — с Новым годом ✦',
     subArchive: 'Ёлка {year} · так мы нарядили её вместе',
-    back: '← Витрина', where: '✦ Где мои?', whereNone: 'Твоих игрушек на этой ёлке пока нет.',
+    back: '← Витрина', where: '✦ Мои игрушки', whereNone: 'Твоих игрушек на этой ёлке пока нет.',
     open: '✦ Повесить игрушку', close: 'Свернуть',
+    // что мы делаем (её просьба 01.12): описание наверху коробки и ярус над вопросом
+    intro: 'Сегодня ты повесишь три игрушки — по одной в каждый ярус, снизу вверх: корни, ствол и крону.',
+    introFree: 'Выбери ярус, игрушку — и повесь её на ёлку.',
+    tierSub_roots: 'Корни · прошлое', tierSub_trunk: 'Ствол · настоящее', tierSub_crown: 'Крона · будущее',
+    orderLock: 'Ярусы наряжаем снизу вверх — сейчас очередь яруса «{tier}» ✦', orderDone: 'В этом ярусе твоя игрушка на сегодня уже висит ✦',
+    hungNext: 'Следующая — в ярус «{tier}».', allDone: 'Сегодня все три яруса наряжены — завтра можно снова ✦',
     tabStar: '✦ Звезда',
     // коробка по шагам (её решение 01.12)
     stepOf: 'Шаг {n} из 4 · {name}', step1: 'Выбери игрушку', step2: 'Раскрась', step3: 'Ленточка кина',
     toPaint: 'Раскрасить →', next: 'Дальше →', prev: '← Назад',
     colorToy: 'Цвет игрушки', colorPat: 'Цвет узора', pattern: 'Узор', native: '✦ Как нарисовано', turn: '↻ Повернуть калейдоскоп',
     ribbonQ: 'Привяжи к игрушке ленточку своего кина', ribbonDate: 'Дата рождения', ribbonGo: 'Привязать', ribbonNone: 'Без ленточки',
-    ribbonNote: 'Дата рождения остаётся на твоём телефоне — на ёлку уходит только кин.', ribbonBad: 'Проверь дату — например, 15.03.1985.',
+    ribbonBad: 'Проверь дату — например, 15.03.1985.',
     hang: 'Повесить на ветку →', left: 'Сегодня можно повесить ещё {n}', leftNone: 'На сегодня игрушки кончились — завтра будут новые ✦',
     place: 'Нажми на ветку в ярусе «{tier}»', placeHook: 'Выбери крючок в ярусе «{tier}»', placeHere: 'Повесить здесь ✓', placeCancel: 'Отмена',
-    hung: 'Твоя игрушка на ветке ✦', hungNote: 'Она светится золотой ниткой — найдёшь её кнопкой «Где мои?».',
+    hung: 'Твоя игрушка на ветке ✦', hungNote: 'Она висит на золотой нитке — найдёшь её кнопкой «Мои игрушки».',
     starQ: 'Загадай желание — и коснись звезды на верхушке', starPh: 'Моё желание…', starGo: 'Отправить к звезде ✦',
     starBefore: 'Звезда загорится {star} — в день зимнего солнцестояния.', starDone: 'Звезда услышала ✦', starSecret: 'Желание осталось между тобой и звездой.',
     wishAll: 'Повесить это желание на ёлку для всех', wishAllQ: 'Пожелание для всех — мандарином на ёлке', wishPh: 'Пожелание всем, кто увидит ёлку…',
@@ -455,7 +463,16 @@
     if (st === 'yolka') { g.save(); g.scale(k, k); g.translate(60, 60); kaleido(g, p, c1, c2); g.restore(); }
     else {
       g.fillStyle = c1; g.fillRect(0, 0, N, N);
-      try { window.M13K.still(g, Math.floor(p / 5), N / 2, N / 2 + 4 * k, 66 * k, st, { glass: [{ c: hexRgb(c1) }, { c: hexRgb(c2) }, { c: hexRgb(c1) }] }); } catch (e) { g.save(); g.scale(k, k); g.translate(60, 60); kaleido(g, p, c1, c2); g.restore(); }
+      try {
+        if (st === 'mandala') {
+          // Мандала (её слова 01.12: «цвет узора не имеет значения»): золотая вязь рисуется отдельно и красится цветом узора; цвет игрушки — фон
+          var mc = document.createElement('canvas'), mg; mc.width = mc.height = N; mg = mc.getContext('2d');
+          window.M13K.still(mg, Math.floor(p / 5), N / 2, N / 2 + 4 * k, 66 * k, st, { glass: [{ c: hexRgb(c2) }, { c: hexRgb(c2) }, { c: hexRgb(c2) }] });
+          var tc = document.createElement('canvas'), tg2; tc.width = tc.height = N; tg2 = tc.getContext('2d');
+          tg2.fillStyle = c2; tg2.fillRect(0, 0, N, N); tg2.globalCompositeOperation = 'destination-in'; tg2.drawImage(mc, 0, 0);
+          g.drawImage(tc, 0, 0); g.drawImage(tc, 0, 0); g.globalAlpha = 0.35; g.drawImage(mc, 0, 0); g.globalAlpha = 1;
+        } else window.M13K.still(g, Math.floor(p / 5), N / 2, N / 2 + 4 * k, 66 * k, st, { glass: [{ c: hexRgb(c1) }, { c: hexRgb(c2) }, { c: hexRgb(c1) }] });
+      } catch (e) { g.save(); g.scale(k, k); g.translate(60, 60); kaleido(g, p, c1, c2); g.restore(); }
     }
     if (b > 0) {
       var t = document.createElement('canvas'), tg; t.width = t.height = N; tg = t.getContext('2d');
@@ -972,7 +989,7 @@
 
   function layout() {
     var r = stage.getBoundingClientRect();
-    W = Math.max(1, r.width); H = Math.max(1, r.height); DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, r.width); H = Math.max(1, r.height); DPR = Math.min(1.5, window.devicePixelRatio || 1);   // 1,5, а не 2: холст на весь экран (её «греется», 01.12)
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     if (pickFmt() !== fmt && !(media && media.tagName === 'VIDEO' && !Y.video[pickFmt()] && !Y.poster[pickFmt()])) setMedia();
     G = geo();
@@ -1210,8 +1227,8 @@
       x.save(); x.globalAlpha = a * (0.35 + 0.4 * (1 - k)); x.strokeStyle = '#ffe7a8'; x.lineWidth = Math.max(1.2, s * 0.09);
       x.beginPath(); x.arc(X - s * 0.13, Y + s * 0.95, rr, 0, 7); x.stroke(); x.restore();
     }
-    x.save(); x.globalAlpha = a; x.strokeStyle = '#f6e6b8'; x.lineWidth = Math.max(1.6, s * 0.15); x.lineCap = 'round';
-    x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 2;
+    // линия — снова тонкая (её слова 01.12: «толстоваты»), заметность — от колечка «сюда»
+    x.save(); x.globalAlpha = a; x.strokeStyle = '#f6e6b8'; x.lineWidth = Math.max(1, s * 0.1); x.lineCap = 'round';
     x.beginPath(); x.moveTo(X, Y - s * 0.15); x.lineTo(X, Y + s * 0.55); x.arc(X - s * 0.26, Y + s * 0.55, s * 0.26, 0, Math.PI * 0.95); x.stroke();
     x.beginPath(); x.arc(X, Y - s * 0.3, s * 0.15, 0, 7); x.stroke();
     x.restore();
@@ -1247,6 +1264,17 @@
       drawToy(x, t.t, c, c, r, t.p, t.c1, t.c2, { mine: mine, rib: false });
       x.save(); x.globalCompositeOperation = 'source-atop'; branchShade(x, c, c, r * 1.1, mine ? 0.55 : 0.8); x.restore();
     });
+  }
+
+  // Ленточка на ёлке — готовой картинкой (рисуется один раз; раньше — в каждом кадре, ~10 % нагрузки при 60 игрушках)
+  function ribbonSprite(x, X, Y, r, kin, seal) {
+    var col = ribbonCol(kin, seal), w = r * 1.2, h = r * 3.2, key = 'rib|' + col[0] + '|' + Math.round(r * 10) + '|' + DPR, c = SPR[key];
+    if (!c) {
+      c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR);
+      var g = c.getContext('2d'); g.scale(DPR, DPR); drawRibbon(g, w / 2, -r * 0.2, r, kin, seal);
+      SPR[key] = c;
+    }
+    x.drawImage(c, X - w / 2, Y + r * 0.2, w, h);
   }
 
   /* ---------- Кадр ---------- */
@@ -1290,14 +1318,17 @@
         x.strokeStyle = it.mine ? '#f3dc9c' : 'rgba(200,190,170,.4)'; x.lineWidth = it.mine ? 1.5 : 0.7;
         if (it.mine) { x.shadowColor = '#ffe7a8'; x.shadowBlur = mineGlow ? 12 : 5; }
         x.beginPath(); x.moveTo(it.x, it.y + dy - it.r * 0.95); x.lineTo(it.x, it.y + dy - it.r * 1.75); x.stroke(); x.shadowBlur = 0;
-        if (it.t.kin || it.t.seal) drawRibbon(x, it.x, it.y + dy, it.r, it.t.kin, it.t.seal);
+        if (it.t.kin || it.t.seal) ribbonSprite(x, it.x, it.y + dy, it.r, it.t.kin, it.t.seal);
         var sp = toySprite(it.t, it.r, it.mine), sz = it.r * 3.2;
-        x.drawImage(sp, it.x - sz / 2, it.y + dy - sz / 2, sz, sz);
-        if (mineGlow) {
-          var k2 = (focusMine - now) / 4000, pr = it.r * (1.6 + 0.4 * Math.sin(t * 5));
-          x.save(); x.globalAlpha = Math.min(1, k2 * 2); x.strokeStyle = '#ffe7a8'; x.lineWidth = 2; x.shadowColor = '#ffe7a8'; x.shadowBlur = 14;
-          x.beginPath(); x.arc(it.x, it.y + dy, pr, 0, 7); x.stroke(); x.restore();
+        // «Мои игрушки» (её решение 01.12): без кружка — свои ярко светятся золотом и пульсируют
+        var mk = mineGlow ? Math.min(1, (focusMine - now) / 1500) * (0.65 + 0.35 * Math.sin(t * 5)) : 0;
+        if (mk > 0) {
+          var hg = x.createRadialGradient(it.x, it.y + dy, it.r * 0.2, it.x, it.y + dy, it.r * 2.3);
+          hg.addColorStop(0, 'rgba(255,236,170,' + (0.75 * mk).toFixed(3) + ')'); hg.addColorStop(0.5, 'rgba(255,214,120,' + (0.35 * mk).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(255,214,120,0)');
+          x.fillStyle = hg; x.beginPath(); x.arc(it.x, it.y + dy, it.r * 2.3, 0, 7); x.fill();
         }
+        x.drawImage(sp, it.x - sz / 2, it.y + dy - sz / 2, sz, sz);
+        if (mk > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.45 * mk; x.drawImage(sp, it.x - sz / 2, it.y + dy - sz / 2, sz, sz); x.restore(); }
       }
       x.restore();
     });
@@ -1333,16 +1364,30 @@
     x.globalAlpha = 1;
     kick();
   }
-  function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+  /* Кадр — не чаще 30 раз в секунду (её «ноутбук греется», 01.12): весь холст поверх видео перерисовывался 60–120 раз в секунду,
+     даже когда двигался только снег. Проверка: нагрузка ~91 % → ~55 % (вместе с чёткостью холста 1,5). */
+  var kT = 0;
+  function kick() {
+    if (raf || document.hidden) return;
+    raf = requestAnimationFrame(function (n) { if (n - kT < 31) { raf = 0; kick(); return; } kT = n; frame(n); });
+  }
 
   /* ---------- Надписи и кнопки ---------- */
   var head, sub, box, bar, toast, modal, placeBar, tools, whereBtn, muteBtn;
   function curToy() { return { t: ST.toy, p: ST.p, c1: ST.native ? NATIVE : ST.c1, c2: ST.native ? NATIVE : ST.c2, kin: ST.kin || 0, seal: ST.kin ? ((ST.kin - 1) % 20) + 1 : 0 }; }
   function nameOf(id) { return String((Y.toyName || {})[id] || '').trim() || (TOY[id] || {}).name || ''; }
   function toysOf(tier) { var off = Y.toysOff || []; return TOYS.filter(function (t) { return t.tier === tier && off.indexOf(t.id) < 0; }); }
+  /* Сколько ещё можно сегодня. Строго по порядку (её решение 01.12, Y.order): по одной в каждый ярус снизу вверх — Корни → Ствол → Крона;
+     иначе — «игрушек в день» (Y.perDay) в любые ярусы. День на телефоне: m13yolka-day = { d, n, t: [ярусы, куда уже повешено] } */
+  var ORD = ['roots', 'trunk', 'crown'];
+  function orderOn() { return Y.order !== false; }
+  function dayRec() { var d = ls('m13yolka-day') || {}; return d.d === today() ? { d: d.d, n: +d.n || 0, t: Array.isArray(d.t) ? d.t : [] } : { d: today(), n: 0, t: [] }; }
+  function nextTier() { var dn = dayRec().t; return ORD.filter(function (t) { return dn.indexOf(t) < 0; })[0] || ''; }
+  function tierName(t) { return (TIERS.filter(function (x) { return x[0] === t; })[0] || [])[1] || ''; }
   function leftToday() {
-    var d = ls('m13yolka-day') || {}, n = Math.max(1, +Y.perDay || 3);
-    return d.d === today() ? Math.max(0, n - (d.n || 0)) : n;
+    var d = dayRec();
+    if (orderOn()) return ORD.filter(function (t) { return d.t.indexOf(t) < 0; }).length;
+    return Math.max(0, Math.max(1, +Y.perDay || 3) - d.n);
   }
   function say(msg, ms) {
     toast.textContent = msg; toast.classList.add('is-on');
@@ -1433,7 +1478,11 @@
   function drawBox() {
     var step = ST.tab === 'star' ? 0 : (ST.step || 1), h = '';
     if (step <= 1) {
-      h += '<div class="yk-tabs">' + TIERS.map(function (t) { return '<button type="button" class="yk-tab' + (ST.tab === t[0] ? ' is-on' : '') + '" data-t="' + t[0] + '">' + esc(tx('tab_' + t[0]) || t[1]) + '</button>'; }).join('') +
+      var dn = dayRec().t, nx = nextTier();
+      h += '<div class="yk-tabs">' + TIERS.map(function (t) {
+        var done = orderOn() && dn.indexOf(t[0]) >= 0, lock = orderOn() && !done && t[0] !== nx;
+        return '<button type="button" class="yk-tab' + (ST.tab === t[0] ? ' is-on' : '') + (done ? ' is-done' : '') + (lock ? ' is-lock' : '') + '" data-t="' + t[0] + '">' + (done ? '✓ ' : '') + esc(tx('tab_' + t[0]) || t[1]) + '</button>';
+      }).join('') +
         '<button type="button" class="yk-tab' + (ST.tab === 'star' ? ' is-on' : '') + '" data-t="star">' + esc(tx('tabStar')) + '</button></div>';
     }
     if (step) h += '<div class="yk-stepbar"><span class="yk-dots" aria-hidden="true">' + [1, 2, 3, 4].map(function (i) { return '<i' + (i <= step ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span>' +
@@ -1442,7 +1491,10 @@
     h += step === 0 ? starHTML() : step === 1 ? step1HTML() : step === 2 ? step2HTML() : step3HTML();
     box.innerHTML = h;
     box.classList.toggle('is-tabs', step <= 1);
-    box.querySelectorAll('.yk-tab').forEach(function (b) { b.onclick = function () { ST.tab = b.getAttribute('data-t'); ST.step = 1; if (ST.tab !== 'star') { ST.tier = ST.tab; pickDefault(); } drawBox(); stageFit(); }; });
+    box.querySelectorAll('.yk-tab').forEach(function (b) { b.onclick = function () {
+      var t = b.getAttribute('data-t');
+      if (t !== 'star' && orderOn() && t !== nextTier() && t !== ST.tab) { say(dayRec().t.indexOf(t) >= 0 ? tx('orderDone') : tx('orderLock', { tier: tierName(nextTier()) })); return; }
+      ST.tab = t; ST.step = 1; if (ST.tab !== 'star') { ST.tier = ST.tab; pickDefault(); } drawBox(); stageFit(); }; });
     var f = box.querySelector('.yk-fold'); if (f) f.onclick = function () { ST.open = false; drawUI(); };
     box.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { ST.step = +b.getAttribute('data-go'); drawBox(); stageFit(); box.scrollTop = 0; }; });
     if (step === 0) bindStar(); else bindToy(step);
@@ -1455,7 +1507,7 @@
   }
   function leftHTML() {
     var n = leftToday();
-    return n ? '<p class="yk-note">' + esc(tx('left', { n: n + ' ' + plural(n, 'игрушку', 'игрушки', 'игрушек') })) + '</p>' : '<p class="yk-note yk-note--done">' + esc(tx('leftNone')) + '</p>';
+    return n ? '<p class="yk-note">' + esc(tx('left', { n: n + ' ' + plural(n, 'игрушку', 'игрушки', 'игрушек') })) + '</p>' : '<p class="yk-note yk-note--done">' + esc(tx(orderOn() ? 'allDone' : 'leftNone')) + '</p>';
   }
   function navHTML(back, fwd, fwdTx, fwdCls) {
     return '<div class="yk-nav">' + (back ? '<button type="button" class="yk-btn yk-btn--ghost" data-go="' + back + '">' + esc(tx('prev')) + '</button>' : '') +
@@ -1463,17 +1515,22 @@
   }
   // Шаг 1: игрушки в родных цветах — человек видит, что выбирает
   function step1HTML() {
-    var list = toysOf(ST.tier);
-    return '<p class="yk-q">' + esc((Y.tiers[ST.tier] || {}).q || '') + '</p>' +
+    var list = toysOf(ST.tier), it = tx(orderOn() ? 'intro' : 'introFree');
+    return (it ? '<p class="yk-note yk-intro">' + esc(it) + '</p>' : '') + qHTML(false) +
       '<div class="yk-grid">' + list.map(function (t) { return '<button type="button" class="yk-cell' + (t.id === ST.toy ? ' is-on' : '') + '" data-id="' + t.id + '" title="' + esc(nameOf(t.id)) + '" aria-label="' + esc(nameOf(t.id)) + '"><canvas></canvas></button>'; }).join('') + '</div>' +
       '<div class="yk-pick"><canvas class="yk-big"></canvas><div class="yk-name">' + esc(nameOf(ST.toy)) + '</div></div>' +
       navHTML(0, 2, tx('toPaint')) + leftHTML();
+  }
+  // Ярус и его вопрос — крупно на шаге 1 (её просьба 01.12: «вопросы должны быть явными»), мелко напоминанием на шагах 2–3
+  function qHTML(small) {
+    var sub = tx('tierSub_' + ST.tier), q = (Y.tiers[ST.tier] || {}).q || '';
+    return '<div class="yk-qbox' + (small ? ' yk-qbox--small' : '') + '">' + (sub ? '<div class="yk-lbl yk-tiersub">' + esc(sub) + '</div>' : '') + (q ? '<p class="yk-q' + (small ? ' yk-q--small' : '') + '">' + esc(q) + '</p>' : '') + '</div>';
   }
   // Шаг 2: цвет игрушки, цвет узора, узор — вместе; крупная игрушка окрашивается сразу
   function step2HTML() {
     var pal = Y.palette;
     function sw(key) { return pal.map(function (c) { return '<button type="button" class="yk-sw' + (!ST.native && ST[key] === c ? ' is-on' : '') + '" data-k="' + key + '" data-c="' + esc(c) + '" style="--c:' + esc(c) + '" aria-label="' + esc(c) + '"></button>'; }).join(''); }
-    return '<div class="yk-paint"><div class="yk-pv"><canvas class="yk-big"></canvas><div class="yk-name">' + esc(nameOf(ST.toy)) + '</div></div>' +
+    return qHTML(true) + '<div class="yk-paint"><div class="yk-pv"><canvas class="yk-big"></canvas><div class="yk-name">' + esc(nameOf(ST.toy)) + '</div></div>' +
       '<div class="yk-opts">' +
       '<div class="yk-row"><span class="yk-lbl">' + esc(tx('colorToy')) + '</span><button type="button" class="yk-chip yk-native' + (ST.native ? ' is-on' : '') + '">' + esc(tx('native')) + '</button></div>' +
       '<div class="yk-sws">' + sw('c1') + '</div>' +
@@ -1486,12 +1543,11 @@
   // Шаг 3: ленточка кина — по дате рождения (дата остаётся в телефоне), можно без неё
   function step3HTML() {
     var nm = kinNameOf(ST.kin);
-    return '<div class="yk-paint yk-rib"><div class="yk-pv"><canvas class="yk-big"></canvas></div><div class="yk-opts">' +
+    return qHTML(true) + '<div class="yk-paint yk-rib"><div class="yk-pv"><canvas class="yk-big"></canvas></div><div class="yk-opts">' +
       '<p class="yk-q yk-q--small">' + esc(tx('ribbonQ')) + '</p>' +
       '<div class="yk-row"><span class="yk-lbl">' + esc(tx('ribbonDate')) + '</span></div>' +
       '<div class="yk-row"><input type="date" class="yk-bd" min="1900-01-01" max="' + today() + '"' + (ST.bd ? ' value="' + esc(ST.bd) + '"' : '') + '><button type="button" class="yk-btn yk-btn--ghost yk-bdgo">' + esc(tx('ribbonGo')) + '</button></div>' +
       (nm ? '<div class="yk-name yk-kin">' + esc(nm) + '</div><div class="yk-row"><span class="yk-note">Kin ' + ST.kin + '</span><button type="button" class="yk-chip yk-nos">' + esc(tx('ribbonNone')) + '</button></div>' : '') +
-      '<p class="yk-note">' + esc(tx('ribbonNote')) + '</p>' +
       '</div></div>' + navHTML(2, -1, tx('hang'), 'yk-hang') + leftHTML();
   }
   function bindToy(step) {
@@ -1536,7 +1592,7 @@
   function drawBig(step) {
     var c = box.querySelector('.yk-big'); if (!c) return;
     var wide = root.classList.contains('is-wide'), dpr = Math.min(2, window.devicePixelRatio || 1), t = curToy();
-    var bw = step === 1 ? (wide ? 110 : 88) : wide ? 170 : 132, bh = step === 3 ? Math.round(bw * 1.9) : bw, s = bw * 0.34;
+    var bw = step === 1 ? (wide ? 110 : 88) : wide ? 210 : 132, bh = step === 3 ? Math.round(bw * 1.9) : bw, s = bw * 0.34;
     c.width = bw * dpr; c.height = bh * dpr; c.style.width = bw + 'px'; c.style.height = bh + 'px';
     var x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, bw, bh);
     if (step === 1) drawToy(x, ST.toy, bw / 2, bw / 2, s * 1.15, 1, NATIVE, NATIVE, { mine: true, glow: 0.5 });
@@ -1546,7 +1602,8 @@
 
   /* ---------- Повесить: выбрать место на ветке ---------- */
   function startPlace() {
-    if (!leftToday()) { say(tx('leftNone')); return; }
+    if (!leftToday()) { say(tx(orderOn() ? 'allDone' : 'leftNone')); return; }
+    if (orderOn() && ST.tier !== nextTier()) { say(tx('orderLock', { tier: tierName(nextTier()) })); return; }
     ST.mode = 'place'; ST.ghost = null; drawUI(); drawPlace(); stageFit();
   }
   function drawPlace() {
@@ -1584,13 +1641,14 @@
       if (!d || !d.ok) { if (btn) btn.disabled = false; say(d && d.why === 'many' ? tx('many') : d && d.why === 'closed' ? tx('closed') : tx('err')); return; }
       var id = String(d.id), mine = ls('m13yolka-mine') || [];
       mine.push(id); ls('m13yolka-mine', mine.slice(-60));
-      var day = ls('m13yolka-day') || {}; if (day.d !== today()) day = { d: today(), n: 0 }; day.n++; ls('m13yolka-day', day);
+      var day = dayRec(); day.n++; if (day.t.indexOf(ST.tier) < 0) day.t.push(ST.tier); ls('m13yolka-day', day);
+      var nx = orderOn() ? nextTier() : '';
       body.id = id; body.at = new Date().toISOString(); delete body.dev;
       toys.push(body); hangAnim[id] = performance.now();
-      ST.mode = ''; ST.ghost = null; ST.p = pWith(styleOf(ST.p)); ST.step = 1; drawPlace(); place(); ring(2);
+      ST.mode = ''; ST.ghost = null; ST.p = pWith(styleOf(ST.p)); ST.step = 1; if (nx) { ST.tab = ST.tier = nx; pickDefault(); } drawPlace(); place(); ring(2);
       ST.open = root.classList.contains('is-wide'); drawUI();
       setTimeout(function () {
-        var c = showModal('<h3 class="yk-h">' + esc(tx('hung')) + '</h3><p class="yk-p">' + esc(tx('hungNote')) + '</p>' +
+        var c = showModal('<h3 class="yk-h">' + esc(tx('hung')) + '</h3><p class="yk-p">' + esc(tx('hungNote')) + (nx ? '<br>' + esc(tx('hungNext', { tier: tierName(nx) })) : '') + '</p>' +
           '<div class="yk-cardbtns"><button type="button" class="yk-btn yk-btn--gold yk-save">' + esc(tx('saveImg')) + '</button><button type="button" class="yk-btn yk-btn--ghost yk-sh">' + esc(tx('share')) + '</button></div>');
         c.querySelector('.yk-save').onclick = saveImage; c.querySelector('.yk-sh').onclick = function () { hideModal(); shareMenu(); };
       }, 900);
@@ -1735,7 +1793,7 @@
     var mine = ls('m13yolka-mine') || [], has = toys.some(function (t) { return mine.indexOf(String(t.id)) >= 0; });
     if (!has) { say(tx('whereNone')); return; }
     if (!root.classList.contains('is-wide')) { ST.open = false; drawUI(); }
-    focusMine = performance.now() + 4000; ring(); kick();
+    focusMine = performance.now() + 5000; ring(); kick();
   }
 
   /* ---------- Поделиться и картинка ---------- */
@@ -1823,7 +1881,7 @@
     // свои картинки игрушек: загрузились — перерисовать ёлку и коробку
     Object.keys(Y.toyImg).forEach(function (id) { if (TOY[id] && Y.toyImg[id]) toyImage(id, img(Y.toyImg[id]), function () { SPR = {}; if (box && !box.hidden && ST.tab !== 'star') drawBox(); kick(); }); });
     toys = sanitizeToys(Y.toys);
-    ST.tab = 'roots'; ST.tier = 'roots'; pickDefault();
+    ST.tab = ST.tier = (orderOn() && nextTier()) || 'roots'; pickDefault();
     build();
     if (window.M13 && window.M13.applyTypo) { root.classList.add('m13-standalone'); try { window.M13.applyTypo(root, settings); } catch (e) {} }
     if (document.fonts && document.fonts.load) document.fonts.load('700 40px "Cormorant Garamond"', 'Кин').then(function () { if (box && !box.hidden && ST.step === 3) drawBig(3); });

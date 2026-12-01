@@ -43,15 +43,28 @@ body.yk-body { color: #e8d6a8; font-family: 'Cormorant Garamond', Georgia, serif
 .yk-box { position: absolute; box-sizing: border-box; background: linear-gradient(180deg, rgba(14,28,84,.95), rgba(6,12,40,.97)); border: 1px solid rgba(209,185,136,.55);
   border-radius: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,240,200,.15); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px;
   overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.yk.is-wide .yk-box { right: 22px; top: 64px; width: 410px; max-height: calc(100% - 86px); }
+/* компьютер (её просьба 01.12): окно не шире, а длиннее — на всю высоту, всё крупнее, «Назад / Дальше» внизу */
+.yk.is-wide .yk-box { right: 22px; top: 64px; width: 410px; height: calc(100% - 86px); gap: 12px; }
+.yk.is-wide .yk-nav { margin-top: auto; }
+.yk.is-wide .yk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.yk.is-wide .yk-sw { width: 30px; height: 30px; }
+.yk.is-wide .yk-sws { gap: 8px; }
+.yk.is-wide .yk-sty { width: 44px; height: 44px; }
 .yk:not(.is-wide) .yk-box { left: 8px; right: 8px; bottom: 8px; max-height: 66%; padding: 12px 12px 10px; }
 .yk-tabs { display: flex; gap: 6px; padding-right: 0; }
 .yk:not(.is-wide) .yk-tabs { padding-right: 34px; }
 .yk-tab { flex: 1; font: inherit; font-size: 16px; color: var(--yk-gold); background: none; border: 1px solid rgba(209,185,136,.35); border-radius: 999px; padding: 5px 0; opacity: .7; cursor: pointer; white-space: nowrap; }
 .yk-tab.is-on { opacity: 1; background: rgba(209,185,136,.16); border-color: var(--yk-gold); font-weight: 700; }
 .yk-fold { position: absolute; right: 12px; top: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(209,185,136,.45); background: none; color: var(--yk-gold); font-size: 18px; line-height: 1; cursor: pointer; }
-.yk-q { margin: 2px 0 0; font-style: italic; font-size: 19px; text-align: center; line-height: 1.25; }
-.yk-q--small { font-size: 17px; margin-top: 6px; }
+/* ярус и его вопрос — явно (её просьба 01.12) */
+.yk-qbox { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 8px 10px; border-radius: 14px; background: rgba(232,214,168,.07); border: 1px solid rgba(232,214,168,.2); }
+.yk-qbox--small { padding: 4px 10px; background: none; border: 0; }
+.yk-tiersub { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+.yk-q { margin: 0; font-size: 22px; font-weight: 600; text-align: center; line-height: 1.2; color: #fff1cc; }
+.yk-intro { font-size: 15px; line-height: 1.35; }
+.yk-tab.is-done { opacity: .55; }
+.yk-tab.is-lock { opacity: .4; }
+.yk-q--small { font-size: 16px; font-weight: 500; opacity: .9; }
 /* Коробка по шагам (её решение 01.12): точки шагов, игрушки крупнее, «Назад / Дальше» */
 .yk-stepbar { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .yk:not(.is-wide) .yk-box:not(.is-tabs) .yk-stepbar { padding-right: 34px; }
