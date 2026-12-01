@@ -72,6 +72,11 @@
       return new Promise(function (ok) { setTimeout(ok, [0, 1500, 4000][n]); }).then(function () { return getJSON(url, n + 1); });
     });
   }
+  // Страница кина: месяц по календарю (как основной адрес витрины) — его карточки маршрутов и цвета/материал колеса (её «сейф бронзовый», 01.12)
+  function kinPick(P) {
+    var KM = P.kinMonths, id = KM && M13.monthPick ? M13.monthPick(P.settings, Object.keys(KM)) : null, m = id && KM[id];
+    return m ? { cards: m.cards || null, look: m.look || null } : { cards: P.kinCards || null, look: P.kinMonth || null };
+  }
   M13.load = function (base, showcaseId) {
     if (window.M13_DATA) {
       var P = window.M13_DATA;
@@ -79,7 +84,7 @@
       return Promise.resolve({
         settings: P.settings, routes: P.routes, formats: P.formats, index: P.index,
         sandbox: P.sandbox, reflection: P.reflection, events: P.events || null, journeys: P.journeys || null, showcase: (P.showcases || {})[id] || null,
-        kinCards: P.kinCards || null, kinMonth: P.kinMonth || null, yolka: P.yolka || null
+        kinCards: kinPick(P).cards, kinMonth: kinPick(P).look, yolka: P.yolka || null
       });
     }
     var d = base + 'data/';
@@ -4910,15 +4915,17 @@
     for (var j = 0; j < bars; j++) out += '<rect x="7" y="' + (y + j * 9) + '" width="34" height="5.4" rx="2.7"/>';
     return '<svg class="m13-kin-tone" viewBox="0 0 48 ' + Math.max(h, 20) + '" aria-hidden="true">' + out + '</svg>';
   }
+  /* Кружок цвета печати с номером КИНА (её решение 01.12: номер печати в кружке и тон чёрточками путали — «кин 33, а печать 13»).
+     Рядом словами — печать и тон; знака печати и чёрточек тона здесь больше нет. */
   function sealHTML(I) {
-    var img = (kinCfg().sealImg || {})[I.sealN], c = KIN_COL[I.color];
-    return '<span class="m13-kin-seal' + (I.color === 1 ? ' m13-kin-seal--w' : '') + '" style="--kc:' + c + '">' + (img ? '<img src="' + esc(media(img)) + '" alt="">' : '<b>' + I.sealN + '</b>') + '</span>';
+    var c = KIN_COL[I.color];
+    return '<span class="m13-kin-seal' + (I.color === 1 ? ' m13-kin-seal--w' : '') + '" style="--kc:' + c + '" title="Kin ' + I.kin + '"><b>' + I.kin + '</b></span>';
   }
   // Карточка кина; ниже в ней же — строки про архетип (её правка 19.10: не висят отдельно на картинке страницы)
   function kinSigHTML(I, cap) {
     return '<div class="m13-kin-sig"><div class="m13-kin-sigr">' + sealHTML(I) + '<div class="m13-kin-sigt">' + (cap ? '<small>' + txt(cap) + '</small>' : '') +
       '<em>Kin ' + I.kin + '</em><strong>' + txt(I.kinName) + '</strong>' +
-      '<span>Печать — ' + txt(I.seal) + ' · Тон ' + I.toneN + ' — ' + txt(I.tone) + '</span></div>' + toneSVG(I.toneN) + '</div>' + kinArchHTML(I) + '</div>';
+      '<span>Печать — ' + txt(I.seal) + ' · Тон ' + I.toneN + ' — ' + txt(I.tone) + '</span></div></div>' + kinArchHTML(I) + '</div>';
   }
   function kinArchHTML(I) {
     var a = (kinCfg().arch || {})[I.sealN], name = a && String(a.name || '').trim();
@@ -4966,7 +4973,7 @@
     String(kinT('archNote') || '').split('\n').forEach(function (x) { if (x.trim()) r += '<p class="m13-kin-arch-n">' + esc(x.trim()) + '</p>'; });
     r += '<button type="button" class="m13-kin-link" data-m13-kin-again>' + txt(kinT('wAgain')) + '</button>';
     var bd = next ? (next === t ? kinT('birthToday') : kinFill(kinT('birthT'), { 'дата': kinNb(kinDay(next)), 'через': kinNb(kinIn(Math.round((parseDate(next) - parseDate(t)) / 864e5))) })) : '';
-    return '<div class="m13-km-panel m13-kin-ans"><div class="m13-kin-ans-l"><div class="m13-kin-ans-g">' + sealHTML(I) + toneSVG(I.toneN) + '</div><div class="m13-kin-ans-t">' +
+    return '<div class="m13-km-panel m13-kin-ans"><div class="m13-kin-ans-l"><div class="m13-kin-ans-g">' + sealHTML(I) + '</div><div class="m13-kin-ans-t">' +
       (date && kinT('born') ? '<span class="m13-kin-born">' + txt(kinFill(kinT('born'), { 'дата': kinNb(kinDay(date)) })) + '</span>' : '') +
       (kinT('yourKin') ? '<span class="m13-kin-yk">' + txt(kinFill(kinT('yourKin'), { 'кин': String(I.kin) })) + '</span>' : '') +
       '<strong class="m13-kin-nm">' + txt(I.kinName) + '</strong>' +

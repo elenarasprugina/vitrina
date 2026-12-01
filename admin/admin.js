@@ -2537,13 +2537,20 @@
     var yk = D.yolka || {};
     if (yk.on) P.yolka = { on: true, from: yk.from || '', to: yk.to || '' };
     if (sc) { P.showcases[sc.id] = sc; P.journeys = dayCards(D.journeys); }
-    // Страница кина: «Открыть маршрут» — на какую карточку текущей витрины ведёт маршрут ({ routeId: cardId })
+    // Страница кина: «Открыть маршрут» — на какую карточку витрины ведёт маршрут ({ routeId: cardId }) и цвета/материал колеса —
+    // у каждого опубликованного месяца (kinMonths); страница сама берёт месяц по календарю, как основной адрес витрины (её «сейф бронзовый», 01.12:
+    // раньше бралась витрина, отмеченная основной в настройках). Нет месяца по календарю — как раньше, основная из настроек.
     if (kin) {
-      P.kinCards = {};
-      ((D.showcases[D.settings.currentShowcase] || {}).cards || []).forEach(function (c) { var r = c && c.visible !== false && c.back && c.back.routeId; if (r && !P.kinCards[r]) P.kinCards[r] = c.id; });
-      // цвета колеса — того же месяца (и то из его оформления, что нужно набору «как у витрины месяца»)
-      var ms = D.showcases[D.settings.currentShowcase];
-      if (ms && ms.kinLook) P.kinMonth = { kinLook: ms.kinLook, cardStyle: ms.cardStyle || {}, background: { color: (ms.background || {}).color || '' }, head: { color: (ms.head || {}).color || '' } };
+      var kinOf = function (ms) {
+        var o = { cards: {} };
+        ((ms && ms.cards) || []).forEach(function (c) { var r = c && c.visible !== false && c.back && c.back.routeId; if (r && !o.cards[r]) o.cards[r] = c.id; });
+        if (ms && ms.kinLook) o.look = { kinLook: ms.kinLook, cardStyle: ms.cardStyle || {}, background: { color: (ms.background || {}).color || '' }, head: { color: (ms.head || {}).color || '' } };
+        return o;
+      };
+      var k0 = kinOf(D.showcases[D.settings.currentShowcase]);
+      P.kinCards = k0.cards; if (k0.look) P.kinMonth = k0.look;
+      P.kinMonths = {};
+      publishedIds(D).forEach(function (id) { P.kinMonths[id] = kinOf(D.showcases[id]); });
     }
     return '<script>window.M13_DATA=' + JSON.stringify(P).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ';</script>\n';
   }
@@ -11626,7 +11633,7 @@
   /* ================= ЁЛКА-ФЛЕШМОБ «Наряжаем ёлку» (её решения 29–30.11; docs/yolka.md) =================
      DATA.yolka — как M13_YOLKA_DEFAULT (assets/yolka.js): on, даты (from, star, balls, night, to), video/poster {wide, tall}, marks {wide, tall: {tx, ty, lx, ly, rx, ry}},
      tiers {roots|trunk|crown: {q}}, toysOff [id], palette, perDay, ballsN, oracles [108], her [{text, sign}], herSign, wishes [{id, text, sign, u, v}],
-     toys (копия с сервера — если сервер не ответит; игрушка {t, u, v, p, c1, c2, seal, kin}, c1 = c2 = '#000000' — «как нарисовано»), toySize (%, 01.12), bigN (крупно — последние N, старше — огоньки), toyImg {id: своя картинка игрушки}, toyName {id: своё название},
+     order (строго по порядку ярусов, 01.12), toys (копия с сервера — если сервер не ответит; игрушка {t, u, v, p, c1, c2, seal, kin}, c1 = c2 = '#000000' — «как нарисовано»), toySize (%, 01.12), bigN (крупно — последние N, старше — огоньки), toyImg {id: своя картинка игрушки}, toyName {id: своё название},
      styles [стили узора в коробке: yolka|rose|mix|mandala|gems], vivid (ярче и сочнее, %),
      sound, snow (few|mid|many), ray {colors [красный, белый, синий, жёлтый], power, weak, width},
      share {title, text, image}, texts {ключ: надпись}.
@@ -11634,11 +11641,13 @@
   var YK = { srv: null, busy: false, err: '', fmt: 'wide', pt: 'tx', den: '' };
   var YK_TEXTS = [
     ['Шапка', [['brand', 'Строчка над названием'], ['title', 'Название'], ['subBefore', 'Под названием — до начала ({from} — дата)'], ['subLive', 'Под названием — пока наряжаем'],
-      ['subNight', 'Под названием — с ночи 31.12'], ['subArchive', 'Под названием — в архиве ({year} — год)'], ['back', 'Ссылка на витрину'], ['share', 'Кнопка «Поделиться»'], ['where', 'Кнопка «Где мои?»']]],
-    ['Коробка с игрушками (по шагам)', [['open', 'Кнопка на телефоне'], ['stepOf', 'Над шагом ({n} — номер, {name} — название шага)'], ['step1', 'Шаг 1'], ['step2', 'Шаг 2'], ['step3', 'Шаг 3'],
+      ['subNight', 'Под названием — с ночи 31.12'], ['subArchive', 'Под названием — в архиве ({year} — год)'], ['back', 'Ссылка на витрину'], ['share', 'Кнопка «Поделиться»'], ['where', 'Кнопка «Мои игрушки»']]],
+    ['Коробка с игрушками (по шагам)', [['open', 'Кнопка на телефоне'], ['intro', 'Наверху коробки — что мы делаем (строго по порядку)', 1], ['introFree', 'Наверху коробки — если не по порядку', 1],
+      ['tierSub_roots', 'Над вопросом яруса «Корни»'], ['tierSub_trunk', 'Над вопросом яруса «Ствол»'], ['tierSub_crown', 'Над вопросом яруса «Крона»'],
+      ['orderLock', 'Нажали на ярус не по порядку ({tier} — чей черёд)', 1], ['orderDone', 'Нажали на ярус, где игрушка уже висит', 1], ['hungNext', 'После «Повесить» — следующий ярус ({tier})'], ['allDone', 'Когда все три яруса наряжены', 1], ['stepOf', 'Над шагом ({n} — номер, {name} — название шага)'], ['step1', 'Шаг 1'], ['step2', 'Шаг 2'], ['step3', 'Шаг 3'],
       ['toPaint', 'Кнопка шага 1 «Раскрасить»'], ['next', 'Кнопка «Дальше»'], ['prev', 'Кнопка «Назад»'],
       ['colorToy', '«Цвет игрушки»'], ['native', 'Кнопка «Как нарисовано»'], ['colorPat', '«Цвет узора»'], ['pattern', '«Узор»'], ['turn', '«Повернуть калейдоскоп»'],
-      ['ribbonQ', 'Шаг 3 — подсказка'], ['ribbonDate', '«Дата рождения»'], ['ribbonGo', 'Кнопка «Привязать»'], ['ribbonNone', 'Кнопка «Без ленточки»'], ['ribbonNote', 'Под датой рождения', 1], ['ribbonBad', 'Если дата не та', 1],
+      ['ribbonQ', 'Шаг 3 — подсказка'], ['ribbonDate', '«Дата рождения»'], ['ribbonGo', 'Кнопка «Привязать»'], ['ribbonNone', 'Кнопка «Без ленточки»'], ['ribbonBad', 'Если дата не та', 1],
       ['hang', 'Кнопка «Повесить на ветку»'], ['left', 'Сколько ещё можно ({n})'],
       ['leftNone', 'Если на сегодня всё', 1], ['place', '«Нажми на ветку…» — если крючков нет ({tier} — ярус)'], ['placeHook', '«Выбери крючок…» ({tier} — ярус)'], ['placeHere', '«Повесить здесь»'], ['hung', 'Когда повесил(а)'], ['hungNote', 'Под этим', 1]]],
     ['Звезда и пожелания', [['tabStar', 'Вкладка «Звезда»'], ['starQ', 'Подсказка у звезды', 1], ['starBefore', 'Пока звезда не загорелась ({star} — дата)', 1], ['starGo', 'Кнопка «Отправить к звезде»'],
@@ -11654,6 +11663,7 @@
     ['from', 'star', 'balls', 'night', 'to', 'herSign', 'sound'].forEach(function (k) { if (y[k] == null) y[k] = D[k] || ''; });
     if (y.on == null) y.on = false;
     if (y.perDay == null) y.perDay = D.perDay || 3;
+    if (y.order == null) y.order = D.order !== false;
     if (y.ballsN == null) y.ballsN = D.ballsN || 13;
     if (y.ballSize == null) y.ballSize = D.ballSize || 80;
     if (y.mandSize == null) y.mandSize = D.mandSize || 60;
@@ -11779,9 +11789,9 @@
         }))]) : null,
       el('div', { class: 'a-yk-h', text: 'Сервер ёлки' }),
       el('p', { class: 'a-hint', text: 'Сейчас на сервере: ' + (set.open ? 'принимает игрушки и пожелания' : 'закрыт') + (set.until ? ', до ' + set.until.split('-').reverse().join('.') + ' включительно' : '') + ', в день с телефона — ' + (set.perDay || 3) + '.' }),
-      el('button', { type: 'button', class: 'a-btn', text: 'Сохранить на сервере: ' + (y.on ? 'принимать до ' + (y.to || '—') + ', по ' + (y.perDay || 3) + ' в день' : 'закрыть ёлку'), onclick: function () {
+      el('button', { type: 'button', class: 'a-btn', text: 'Сохранить на сервере: ' + (y.on ? 'принимать до ' + (y.to || '—') + ', по ' + (y.order !== false ? Math.max(3, +y.perDay || 3) : y.perDay || 3) + ' в день' : 'закрыть ёлку'), onclick: function () {
         busy('Сохраняем на сервере ёлки…');
-        zpCall('yolka_save', { settings: { open: !!y.on, until: y.to || '', perDay: +y.perDay || 3 } }).then(function (d) { busy(null); ykTake(d); ykDrawSrv(); toast('Сервер ёлки: сохранено.'); })
+        zpCall('yolka_save', { settings: { open: !!y.on, until: y.to || '', perDay: y.order !== false ? Math.max(3, +y.perDay || 3) : +y.perDay || 3 } }).then(function (d) { busy(null); ykTake(d); ykDrawSrv(); toast('Сервер ёлки: сохранено.'); })
           .catch(function (e) { busy(null); toast(e.message, true); });
       } }),
       el('p', { class: 'a-hint', text: 'Даты и «Показывать на сайте» сайт берёт из черновика после «Опубликовать», а сервер — только по этой кнопке (чтобы после 3 января ёлка перестала принимать игрушки, даже если сайт не обновлён).' })
@@ -12052,7 +12062,8 @@
         switchIn(y, 'on', 'Показывать на сайте', { hint: 'Включено — страница ёлки открыта, а ёлочка 31.12 в календаре месяца ведёт на неё. Изменения появятся после «Опубликовать».' }),
         el('div', { class: 'a-row3' }, dates.map(function (d) { return textIn(y, d[0], d[1], { type: 'date' }); })),
         el('p', { class: 'a-hint', text: 'До первого дня — «Ёлку начнём наряжать …», игрушек вешать нельзя. После последнего — архив: ёлка со всеми игрушками и мандаринами, читать и гадать можно, вешать нельзя.' }),
-        rangeIn(y, 'perDay', 'Игрушек в день с одного телефона', { min: 1, max: 10, def: 3 }),
+        switchIn(y, 'order', 'Строго по порядку: по одной игрушке в каждый ярус — Корни → Ствол → Крона', { hint: 'Включено (так решили 01.12) — в день человек вешает три игрушки снизу вверх: в корни (прошлое), в ствол (настоящее), в крону (будущее); следующий ярус открывается сам, пройденные отмечены ✓. «Игрушек в день» тогда не действует. Выключено — сколько игрушек в день и в любые ярусы, по ползунку ниже.' }),
+        rangeIn(y, 'perDay', 'Игрушек в день с одного телефона (когда не по порядку)', { min: 1, max: 10, def: 3 }),
         el('div', { class: 'a-row3' }, [textIn(denSel, 'v', 'Посмотреть как будто сегодня', { type: 'date', onInput: function (v) { YK.den = v; }, hint: 'Пусто — сегодня. Можно посмотреть ёлку «до начала», «звезда загорелась», «архив».' })]),
         el('div', { class: 'a-pp-row' }, [
           el('button', { type: 'button', class: 'a-btn a-btn--dark', text: 'Посмотреть', onclick: function () { ykPreview(false); } }),
