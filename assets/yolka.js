@@ -912,9 +912,24 @@
   var Y, T, ST = { tier: 'roots', toy: '', p: 1, c1: '', c2: '', kin: 0, native: false, step: 1, open: false, mode: '', ghost: null },
     toys = [], items = [], settings = {};
 
+  /* Проба (просмотр в панели, ?local=1): игрушки никуда не уходят и после закрытия просмотра пропадают — значит, и «свои» с «повешено сегодня»
+     живут только, пока открыт просмотр (её слова 02.12, вечер: «Мои игрушки — твоих игрушек нет», «корни и ствол как будто заняты»).
+     Было: проба писала их в память браузера — общую с настоящей ёлкой; игрушки пропадали, а «сегодня уже повешено в корни и ствол» оставалось. */
+  var PROBA = PANEL || !!QS.local, MEM = {};
   function ls(k, v) {
+    if (PROBA && (k === 'm13yolka-mine' || k === 'm13yolka-day')) { if (v === undefined) return MEM[k] ? JSON.parse(MEM[k]) : null; MEM[k] = JSON.stringify(v); return; }
     try { if (v === undefined) { var s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
   }
+  // Убрать следы старых проб из памяти браузера: номера «local-…» и запись дня, сделанную вместе с ними
+  (function () {
+    try {
+      var m = JSON.parse(localStorage.getItem('m13yolka-mine') || 'null');
+      if (!Array.isArray(m)) return;
+      var real = m.filter(function (id) { return !/^local-/.test(String(id)); });
+      if (real.length === m.length) return;
+      localStorage.setItem('m13yolka-mine', JSON.stringify(real)); localStorage.removeItem('m13yolka-day');
+    } catch (e) {}
+  })();
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function el(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
   function today() { if (/^\d{4}-\d\d-\d\d$/.test(QS.den || '')) return QS.den; return new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); }
@@ -1118,18 +1133,23 @@
   // Ширина луча: у макушки и наверху экрана (сужается кверху), g — где ёлка
   function rayW(g) { var hb = (g.rx - g.lx) / 2, k = Math.max(0.3, (+Y.ray.width || 100) / 100); return { w1: hb * 0.46 * k, w0: hb * 0.24 * k }; }
   // Луч — в маленьком холсте (¼ размера; при растяжении он становится мягким, без краёв)
+  /* Луч светит в одуванчик (её слова 02.12, вечер: «не подсвечивается звезда-одуванчик, подсвечивается ёлка, и снова полоса»).
+     Было: сияние стояло на кончике ёлки (ниже одуванчика) и было шириной с полъёлки — светилась верхушка ёлки, а сам холст луча
+     кончался ровной чертой, где сияние ещё не погасло (горизонтальная полоса). Теперь: столб луча доходит до серединки одуванчика,
+     сияние — вокруг одуванчика (по его размеру), ниже — короткий хвост, и всё гаснет до нуля раньше края холста. */
   function rayImage(w, h, g, col, pw) {
-    var s = 4, bw = Math.ceil(w / s), tail = (((g.ly + g.ry) / 2) - g.ty) * 0.35, bh = Math.max(2, Math.ceil((g.ty + tail) / s) + 2), ww = rayW(g);
+    var th = ((g.ly + g.ry) / 2) - g.ty, sR = Math.max(14, th * 0.052) * (nightOn() ? 1.15 : 1), sy = g.ty - sR * 0.8;   // как starR() / starXY()
+    var tail = sR * 2.4, rh = sR * 1.8, ww = rayW(g), s = 4, bw = Math.ceil(w / s), bh = Math.max(2, Math.ceil((sy + Math.max(tail, rh * 2.7)) / s) + 2);
     var c = document.createElement('canvas'); c.width = bw; c.height = bh;
-    var x = c.getContext('2d'), im = x.createImageData(bw, bh), D = im.data, A = 0.42 * pw, rh = ww.w1 * 1.5;
+    var x = c.getContext('2d'), im = x.createImageData(bw, bh), D = im.data, A = 0.42 * pw, w1 = ww.w0 + (ww.w1 - ww.w0) * 0.85;
     var r = parseInt(col.substr(1, 2), 16), gg = parseInt(col.substr(3, 2), 16), b = parseInt(col.substr(5, 2), 16), X, Y0;
     for (Y0 = 0; Y0 < bh; Y0++) {
-      var y = Y0 * s, f = Math.min(1, y / Math.max(1, g.ty)), hw = ww.w0 + (ww.w1 - ww.w0) * f, ay;
-      if (y <= g.ty) ay = A * (0.16 + 0.84 * Math.pow(f, 0.9));
-      // ниже макушки луч гаснет плавно с той же яркости (её «полоса», 02.12: было A·0,7 — скачок на треть ровно на высоте макушки, горизонтальный край)
-      else { var e = Math.max(0, 1 - (y - g.ty) / Math.max(1, tail)); ay = A * e * e * (0.7 + 0.3 * e); hw = ww.w1 * (1 + (y - g.ty) / Math.max(1, tail) * 0.6); }
+      var y = Y0 * s, f = Math.min(1, y / Math.max(1, sy)), hw = ww.w0 + (w1 - ww.w0) * f, ay;
+      if (y <= sy) ay = A * (0.16 + 0.84 * Math.pow(f, 0.9));
+      // ниже серединки одуванчика — короткий хвост, гаснет плавно с той же яркости и сужается (ёлку почти не задевает)
+      else { var e = Math.max(0, 1 - (y - sy) / tail); ay = A * e * e * (3 - 2 * e) * 0.85; hw = w1 * (1 - (y - sy) / tail * 0.35); }
       for (X = 0; X < bw; X++) {
-        var dx = X * s - g.tx, a1 = ay * Math.exp(-(dx / hw) * (dx / hw)), dd = Math.hypot(dx, y - g.ty), a2 = A * 0.75 * Math.exp(-(dd / rh) * (dd / rh));
+        var dx = X * s - g.tx, a1 = ay * Math.exp(-(dx / hw) * (dx / hw)), dd = Math.hypot(dx, y - sy), a2 = A * 0.9 * Math.exp(-(dd / rh) * (dd / rh));
         var a = 1 - (1 - a1) * (1 - a2), o = (Y0 * bw + X) * 4;
         D[o] = r; D[o + 1] = gg; D[o + 2] = b; D[o + 3] = Math.min(255, Math.round(a * 255));
       }
@@ -1946,6 +1966,6 @@
     build();
     if (window.M13 && window.M13.applyTypo) { root.classList.add('m13-standalone'); try { window.M13.applyTypo(root, settings); } catch (e) {} }
     if (document.fonts && document.fonts.load) document.fonts.load('700 40px "Cormorant Garamond"', 'Кин').then(function () { if (box && !box.hidden && ST.step === 3) drawBig(3); });
-    fetchToys().then(function (list) { if (list) { toys = sanitizeToys(list); place(); stageFit(); kick(); } });
+    fetchToys().then(function (list) { if (list) { toys = sanitizeToys(list).concat(toys.filter(function (t) { return /^local-/.test(t.id); })); place(); stageFit(); kick(); } });   // пробные (local-) не теряются, если сервер ответил позже
   });
 })();
