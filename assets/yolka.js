@@ -518,42 +518,101 @@
   var RIB = [['#c4262e', '#ffe6a6'], ['#f1ece0', '#6a4a12'], ['#2552c4', '#ffe6a6'], ['#e3ad2a', '#5a3a08']];
   function kinNameOf(k) { try { return k && window.M13KIN ? window.M13KIN.kinName(k) : ''; } catch (e) { return ''; } }
   function ribbonCol(kin, seal) { var sl = kin ? ((kin - 1) % 20) + 1 : seal; return RIB[((sl || 1) - 1) % 4]; }
+  /* Ленточка — мягкая, тканевая (её слова 02.12: «чтобы не была такой деревянной»; было — ровный прямоугольник).
+     Лента идёт по средней линии с мягкой волной (у каждого кина — своя), чуть поворачивается (то шире, то уже),
+     блик атласа скользит поперёк при повороте; у узелка и у бусины ткань собрана складками; надпись — по изгибу ленты
+     и сжимается вместе с ней. Низ ленты свободный — бусина и кисточка висят от её конца. */
   function drawRibbon(x, X, Y, s, kin, seal, o) {
     o = o || {};
-    var col = ribbonCol(kin, seal), w = s * (o.ribW || 0.34), y0 = Y + s * 0.8, L = s * (o.ribL || 1.1), y1 = y0 + L, gold = '#f0d48c', lw = Math.max(0.6, w * 0.07);
+    var col = ribbonCol(kin, seal), w = s * (o.ribW || 0.34), y0 = Y + s * 0.8, L = s * (o.ribL || 1.1), gold = '#f0d48c', lw = Math.max(0.6, w * 0.07);
+    var ph = ((kin || seal || 1) % 5) * 1.25, nw = Math.max(1, L / (w * 3.2)), tw = o.ribText ? 0.12 : 0.32;   // с надписью — поворачивается меньше, чтобы буквы не уходили за край
+    var N = Math.max(18, Math.min(64, Math.round(L / 1.5))), P = [], i, u;
+    function sm(v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
+    for (i = 0; i <= N; i++) {
+      u = i / N;
+      var tp = u * nw * 2 * Math.PI + ph * 1.7,
+        f = 1 - tw * (0.5 + 0.5 * Math.cos(tp)),                                   // поворот ленты: 1 — лицом к нам
+        ga = (0.5 + 0.5 * sm(u / 0.13)) * (0.55 + 0.45 * sm((1 - u) / 0.1)),      // собрано у узелка и у бусины
+        cx = X + Math.sin(u * nw * 1.5 * Math.PI + ph) * w * 0.24 * sm(u / 0.25);   // мягкая волна, у узелка — ровно
+      P.push({ x: cx, y: y0 + u * L, f: f * ga, h: w / 2 * f * ga, sh: 0.5 + 0.34 * Math.sin(tp), b: (f - (1 - tw / 2)) * 1.3 });
+    }
+    // касательная и нормаль (влево), края ленты
+    for (i = 0; i <= N; i++) {
+      var pa = P[Math.max(0, i - 1)], pb = P[Math.min(N, i + 1)], dx = pb.x - pa.x, dy = pb.y - pa.y, dl = Math.sqrt(dx * dx + dy * dy) || 1, q = P[i];
+      q.tx = dx / dl; q.ty = dy / dl; q.nx = -q.ty; q.ny = q.tx;
+      q.lx = q.x + q.nx * q.h; q.ly = q.y + q.ny * q.h; q.rx = q.x - q.nx * q.h; q.ry = q.y - q.ny * q.h;
+    }
     x.save(); x.lineJoin = 'round'; x.lineCap = 'round';
-    // лента: шёлк — светлее посередине, золотые кромки, низ ласточкиным хвостом не режем — к низу бусина и кисточка
-    var gr = x.createLinearGradient(X - w / 2, 0, X + w / 2, 0);
-    gr.addColorStop(0, ribShade(col[0], -0.28)); gr.addColorStop(0.45, ribShade(col[0], 0.12)); gr.addColorStop(1, ribShade(col[0], -0.2));
+    var shp = new Path2D();
+    shp.moveTo(P[0].lx, P[0].ly); for (i = 1; i <= N; i++) shp.lineTo(P[i].lx, P[i].ly);
+    for (i = N; i >= 0; i--) shp.lineTo(P[i].rx, P[i].ry); shp.closePath();
     x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = Math.max(1, w * 0.3);
-    x.fillStyle = gr; x.fillRect(X - w / 2, y0, w, L); x.shadowBlur = 0;
-    x.strokeStyle = gold; x.lineWidth = lw;
-    x.beginPath(); x.moveTo(X - w / 2 + lw * 1.4, y0 + w * 0.2); x.lineTo(X - w / 2 + lw * 1.4, y1 - w * 0.12);
-    x.moveTo(X + w / 2 - lw * 1.4, y0 + w * 0.2); x.lineTo(X + w / 2 - lw * 1.4, y1 - w * 0.12); x.stroke();
-    // надпись кина — сверху вниз
+    x.fillStyle = col[0]; x.fill(shp); x.shadowBlur = 0;
+    // атлас: поперёк — темнее у краёв, блик там, куда повернулась ткань; вдоль — светлее, где лента лицом к нам
+    x.save(); x.clip(shp);
+    for (i = 0; i < N; i++) {
+      var A = P[i], B = P[Math.min(N, i + 2)], m = P[i + 1] || A, g = x.createLinearGradient(m.lx, m.ly, m.rx, m.ry), sp = Math.max(0.15, Math.min(0.85, (A.sh + m.sh) / 2)), bb = (A.b + m.b) / 2;
+      g.addColorStop(0, ribShade(col[0], Math.max(-1, -0.34 + bb)));
+      g.addColorStop(Math.max(0.05, sp - 0.3), ribShade(col[0], Math.max(-1, -0.08 + bb)));
+      g.addColorStop(sp, ribShade(col[0], Math.min(1, 0.22 + bb * 1.4)));
+      g.addColorStop(Math.min(0.95, sp + 0.3), ribShade(col[0], Math.max(-1, -0.06 + bb)));
+      g.addColorStop(1, ribShade(col[0], Math.max(-1, -0.3 + bb)));
+      x.fillStyle = g; x.beginPath(); x.moveTo(A.lx - A.nx, A.ly - A.ny); x.lineTo(B.lx - B.nx, B.ly - B.ny); x.lineTo(B.rx + B.nx, B.ry + B.ny); x.lineTo(A.rx + A.nx, A.ry + A.ny); x.fill();
+    }
+    // складки у узелка и у бусины — тонкие тени, сходятся к собранному месту
+    x.strokeStyle = ribShade(col[0], -0.5); x.globalAlpha = 0.45; x.lineWidth = Math.max(0.4, lw * 0.8);
+    var top = P[Math.round(N * 0.2)], bot = P[Math.round(N * 0.82)], E = P[N];
+    [-0.5, 0, 0.5].forEach(function (k) {
+      x.beginPath(); x.moveTo(P[0].x + k * P[0].h * 0.4, P[0].y); x.quadraticCurveTo(top.x + k * top.h * 0.6, (P[0].y + top.y) / 2, top.x + k * top.h * 0.9, top.y); x.stroke();
+      x.beginPath(); x.moveTo(bot.x + k * bot.h * 0.9, bot.y); x.quadraticCurveTo(E.x + k * E.h * 0.9, (bot.y + E.y) / 2 + w * 0.05, E.x + k * E.h * 0.4, E.y); x.stroke();
+    });
+    x.globalAlpha = 1; x.restore();
+    // золотые кромки — по изгибу ленты
+    x.strokeStyle = 'rgba(240,212,140,.92)'; x.lineWidth = lw;
+    [1, -1].forEach(function (sd) {
+      x.beginPath();
+      for (i = Math.round(N * 0.07); i <= Math.round(N * 0.94); i++) {
+        var q = P[i], d = Math.max(0, q.h - lw * 1.4 * q.f);
+        x[i === Math.round(N * 0.07) ? 'moveTo' : 'lineTo'](q.x + sd * q.nx * d, q.y + sd * q.ny * d);
+      }
+      x.stroke();
+    });
+    // надпись кина — сверху вниз, по изгибу ленты, сжимается там, где лента повернулась
     var nm = o.ribText ? kinNameOf(kin) : '';
     if (nm) {
-      x.save(); x.translate(X, y0 + w * 0.35); x.rotate(Math.PI / 2);
+      var S = [0]; for (i = 1; i <= N; i++) S.push(S[i - 1] + Math.sqrt(Math.pow(P[i].x - P[i - 1].x, 2) + Math.pow(P[i].y - P[i - 1].y, 2)));
+      var Lt = S[N], d0 = Math.max(w * 0.35, Lt * 0.16), room = Lt * 0.86 - d0;   // от складок у узелка и бусины — в сторону
+      var at = function (d) {
+        var j = 1; while (j < N && S[j] < d) j++;
+        var p0 = P[j - 1], p1 = P[j], k2 = (d - S[j - 1]) / ((S[j] - S[j - 1]) || 1);
+        return { x: p0.x + (p1.x - p0.x) * k2, y: p0.y + (p1.y - p0.y) * k2, a: Math.atan2(p0.ty + (p1.ty - p0.ty) * k2, p0.tx + (p1.tx - p0.tx) * k2), f: p0.f + (p1.f - p0.f) * k2 };
+      };
       x.font = '700 100px "Cormorant Garamond",Georgia,serif';
       // одной строкой или двумя (слова делятся поровну) — что крупнее
-      var room = L - w * 0.6, ws = nm.split(' '), best = null, j;
-      function fit(lines) { var mw = 1; lines.forEach(function (l) { mw = Math.max(mw, x.measureText(l).width); }); return Math.min(w * (lines.length > 1 ? 0.4 : 0.66), 100 * room / mw); }
+      var ws = nm.split(' '), best = null, j;
+      function fit(lines) { var mw = 1; lines.forEach(function (l) { mw = Math.max(mw, x.measureText(l).width); }); return Math.min(w * (lines.length > 1 ? 0.32 : 0.6), 100 * room / mw); }
       best = { l: [nm], f: fit([nm]) };
       for (j = 1; j < ws.length; j++) { var two = [ws.slice(0, j).join(' '), ws.slice(j).join(' ')], f2 = fit(two); if (f2 > best.f) best = { l: two, f: f2 }; }
       if (best.f >= 6) {
         x.font = '700 ' + best.f.toFixed(1) + 'px "Cormorant Garamond",Georgia,serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col[1];
-        best.l.forEach(function (l, i) { x.fillText(l, room / 2, (i - (best.l.length - 1) / 2) * best.f * 1.02); });
+        best.l.forEach(function (l, li) {
+          var off = ((li - (best.l.length - 1) / 2) * 0.98 - 0.08) * best.f, d = d0 + (room - x.measureText(l).width) / 2, ch, cw, q;
+          for (j = 0; j < l.length; j++) {
+            ch = l.charAt(j); cw = x.measureText(ch).width; q = at(d + cw / 2);
+            if (ch !== ' ') { x.save(); x.translate(q.x, q.y); x.rotate(q.a); x.scale(1, q.f); x.fillText(ch, 0, off); x.restore(); }
+            d += cw;
+          }
+        });
       }
-      x.restore();
     }
     // узелок наверху
     x.fillStyle = gold; x.beginPath(); x.ellipse(X, y0 + w * 0.05, w * 0.42, w * 0.24, 0, 0, 7); x.fill();
-    // бусина и кисточка
-    var by = y1 + w * 0.28, br = w * 0.3, tl = s * (o.tassel || 0.45), i, n = 9;
-    x.fillStyle = gold; x.beginPath(); x.arc(X, by, br, 0, 7); x.fill();
+    // бусина у конца ленты и кисточка (висит отвесно)
+    var bx = E.x + E.tx * w * 0.2, by = E.y + E.ty * w * 0.2 + w * 0.08, br = w * 0.3, tl = s * (o.tassel || 0.45), n = 9;
+    x.fillStyle = gold; x.beginPath(); x.arc(bx, by, br, 0, 7); x.fill();
     x.strokeStyle = ribShade(col[0], -0.1); x.lineWidth = Math.max(0.5, w * 0.09);
-    for (i = 0; i < n; i++) { var f = (i / (n - 1) - 0.5); x.beginPath(); x.moveTo(X + f * w * 0.45, by + br * 0.6); x.quadraticCurveTo(X + f * w * 0.6, by + tl * 0.55, X + f * w * 0.95, by + tl); x.stroke(); }
-    x.fillStyle = gold; x.fillRect(X - w * 0.32, by + br * 0.7, w * 0.64, Math.max(1, w * 0.16));
+    for (i = 0; i < n; i++) { var fq = (i / (n - 1) - 0.5); x.beginPath(); x.moveTo(bx + fq * w * 0.45, by + br * 0.6); x.quadraticCurveTo(bx + fq * w * 0.6, by + tl * 0.55, bx + fq * w * 0.95, by + tl); x.stroke(); }
+    x.fillStyle = gold; x.fillRect(bx - w * 0.32, by + br * 0.7, w * 0.64, Math.max(1, w * 0.16));
     x.restore();
   }
   function ribShade(hex, k) {
@@ -1269,7 +1328,7 @@
 
   // Ленточка на ёлке — готовой картинкой (рисуется один раз; раньше — в каждом кадре, ~10 % нагрузки при 60 игрушках)
   function ribbonSprite(x, X, Y, r, kin, seal) {
-    var col = ribbonCol(kin, seal), w = r * 1.2, h = r * 3.2, key = 'rib|' + col[0] + '|' + Math.round(r * 10) + '|' + DPR, c = SPR[key];
+    var col = ribbonCol(kin, seal), w = r * 1.2, h = r * 3.2, key = 'rib|' + col[0] + '|' + ((kin || seal || 1) % 5) + '|' + Math.round(r * 10) + '|' + DPR, c = SPR[key];
     if (!c) {
       c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR);
       var g = c.getContext('2d'); g.scale(DPR, DPR); drawRibbon(g, w / 2, -r * 0.2, r, kin, seal);
