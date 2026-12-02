@@ -83,8 +83,9 @@ body.yk-body { color: #e8d6a8; font-family: 'Cormorant Garamond', Georgia, serif
 .yk-paint { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .yk-pv { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .yk-opts { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.yk-rib { flex-direction: row; align-items: center; gap: 12px; }
-.yk-rib .yk-opts { flex: 1; }
+/* шаг 3 (её просьба 02.12): игрушка сверху, под ней подсказка, дата и кнопка — во всю ширину окна */
+.yk-rib .yk-opts { align-items: center; text-align: center; }
+.yk-rib .yk-row { justify-content: center; }
 .yk-kin { font-size: 20px; }
 .yk-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; }
 .yk-lbl { font-weight: 600; font-size: 16px; }
