@@ -1067,7 +1067,8 @@
     for (Y0 = 0; Y0 < bh; Y0++) {
       var y = Y0 * s, f = Math.min(1, y / Math.max(1, g.ty)), hw = ww.w0 + (ww.w1 - ww.w0) * f, ay;
       if (y <= g.ty) ay = A * (0.16 + 0.84 * Math.pow(f, 0.9));
-      else { var e = Math.max(0, 1 - (y - g.ty) / Math.max(1, tail)); ay = A * 0.7 * e * e; hw = ww.w1 * (1 + (y - g.ty) / Math.max(1, tail) * 0.6); }
+      // ниже макушки луч гаснет плавно с той же яркости (её «полоса», 02.12: было A·0,7 — скачок на треть ровно на высоте макушки, горизонтальный край)
+      else { var e = Math.max(0, 1 - (y - g.ty) / Math.max(1, tail)); ay = A * e * e * (0.7 + 0.3 * e); hw = ww.w1 * (1 + (y - g.ty) / Math.max(1, tail) * 0.6); }
       for (X = 0; X < bw; X++) {
         var dx = X * s - g.tx, a1 = ay * Math.exp(-(dx / hw) * (dx / hw)), dd = Math.hypot(dx, y - g.ty), a2 = A * 0.75 * Math.exp(-(dd / rh) * (dd / rh));
         var a = 1 - (1 - a1) * (1 - a2), o = (Y0 * bw + X) * 4;
@@ -1592,11 +1593,12 @@
   function drawBig(step) {
     var c = box.querySelector('.yk-big'); if (!c) return;
     var wide = root.classList.contains('is-wide'), dpr = Math.min(2, window.devicePixelRatio || 1), t = curToy();
-    var bw = step === 1 ? (wide ? 110 : 88) : wide ? 210 : 132, bh = step === 3 ? Math.round(bw * 1.9) : bw, s = bw * 0.34;
+    // шаг 3 (её просьба 02.12): игрушка — как на шаге 2, нормального размера; с ленточкой холст длиннее вниз, текст и дата — под игрушкой
+    var rib = step === 3 && t.kin, bw = step === 1 ? (wide ? 110 : 88) : wide ? 210 : 132, bh = rib ? Math.round(bw * 1.75) : bw, s = bw * 0.34;
     c.width = bw * dpr; c.height = bh * dpr; c.style.width = bw + 'px'; c.style.height = bh + 'px';
     var x = c.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, bw, bh);
     if (step === 1) drawToy(x, ST.toy, bw / 2, bw / 2, s * 1.15, 1, NATIVE, NATIVE, { mine: true, glow: 0.5 });
-    else if (step === 3) drawToy(x, ST.toy, bw / 2, bw * 0.42, s, t.p, t.c1, t.c2, { mine: true, glow: 0.5, kin: t.kin, ribText: true, ribL: (bh - bw * 0.42 - s * 1.6) / s, ribW: 0.66, tassel: 0.5 });
+    else if (rib) drawToy(x, ST.toy, bw / 2, bw * 0.42, s, t.p, t.c1, t.c2, { mine: true, glow: 0.5, kin: t.kin, ribText: true, ribL: (bh - bw * 0.42 - s * 1.6) / s, ribW: 0.66, tassel: 0.5 });
     else drawToy(x, ST.toy, bw / 2, bw / 2, s * 1.2, t.p, t.c1, t.c2, { mine: true, glow: 0.5 });
   }
 
