@@ -2589,7 +2589,8 @@
   // Снежок в экран (её «делаем» 03.12 (7): «ёлка бросила снежок, он от неё летит… размывается о экран, с водой»). Только большая ёлка в окошке
   // «Ёлку уже несут»; маленькие в календаре не бросают (их не нагружаем). Снежок вылетает из лапы, растёт — летит прямо в зрителя, шлёпается
   // о «стекло»: снежная каша тает, остаётся вода — мокрое пятно с бликом, брызги, 2–3 струйки стекают вниз; потом всё высыхает.
-  // Попадает мимо вопроса, текста и кнопки. Всё нарисовано заранее (SVG без размытия) — браузер только двигает и растворяет; на стекле — не больше двух пятен.
+  // Попадает мимо вопроса, текста и кнопки. Всё нарисовано заранее (SVG без размытия) — браузер только двигает и растворяет; на стекле — не больше трёх пятен,
+  // каждое держится 12 с (её «делаем оба» 03.12 (8): «будто ёлка обстреливает окошко»).
   var YKB = 0;
   function ykRd(v) { return Math.round(v * 10) / 10; }
   function ykBlob(n, r, jit, cx, cy, fr) {   // гладкое неровное пятно: n точек по кругу, радиус r ± jit (fr — своя форма: множитель радиуса по углу)
@@ -2609,10 +2610,16 @@
       D = Math.round(Math.max(110, Math.min(250, Math.min(W, H) * 0.36))), R = D * 0.5, V = D * 0.9, id = 'ykb' + (++YKB), i, tx, ty, n;
     // куда попадёт: мимо вопроса, текста и кнопки (пятно с брызгами — круг ~1,3 R)
     var keep = ['.m13-ykt-q', '.m13-ykt-text', '.m13-ykt-btn'].map(function (c) { var b = m.querySelector(c).getBoundingClientRect(); return [b.left - mr.left - 8, b.top - mr.top - 8, b.right - mr.left + 8, b.bottom - mr.top + 8]; });
-    for (n = 0; n < 30; n++) {
-      tx = R * 1.1 + Math.random() * Math.max(1, W - R * 2.2); ty = R * 1.1 + Math.random() * Math.max(1, H * 0.72 - R * 1.1);
-      if (!keep.some(function (b) { return tx + R * 1.3 > b[0] && tx - R * 1.3 < b[2] && ty + R * 1.3 > b[1] && ty - R * 1.3 < b[3]; })) break;
+    // и каждый раз в новое место (её «делаем оба» 03.12 (8)): из 40 мест наугад — то, что дальше всех от трёх прошлых пятен
+    var prev = S.ykbPrev || (S.ykbPrev = []), best = -1, cx, cy, sc;
+    for (n = 0; n < 40; n++) {
+      cx = R * 1.1 + Math.random() * Math.max(1, W - R * 2.2); cy = R * 1.1 + Math.random() * Math.max(1, H * 0.72 - R * 1.1);
+      if (keep.some(function (b) { return cx + R * 1.3 > b[0] && cx - R * 1.3 < b[2] && cy + R * 1.3 > b[1] && cy - R * 1.3 < b[3]; })) continue;
+      sc = prev.reduce(function (mn, q) { return Math.min(mn, Math.sqrt(Math.pow(cx - q[0] * W, 2) + Math.pow(cy - q[1] * H, 2))); }, 1e9) + Math.random() * R * 0.5;
+      if (sc > best) { best = sc; tx = cx; ty = cy; }
     }
+    if (best < 0) { tx = cx; ty = cy; }
+    prev.push([tx / W, ty / H]); if (prev.length > 3) prev.shift();
     // снежок летит: из лапы, по небольшой дуге, растёт от крошки до полного — к зрителю
     var ball = document.createElement('i'), mx = sx + (tx - sx) * 0.45, my = Math.min(sy, ty) - H * 0.05, s0 = Math.max(0.04, hr.width * 1.4 / D);
     ball.className = 'm13-ykt-ball'; ball.style.width = ball.style.height = D + 'px'; gl.appendChild(ball);
@@ -2624,7 +2631,7 @@
   }
   function ykSplat(gl, id, tx, ty, D, R, V, H, keep) {
     var hits = gl.querySelectorAll('.m13-ykt-hit'), i, n, w = '', sl = '', dr = '', heads = [];
-    if (hits.length > 1) gl.removeChild(hits[0]);
+    if (hits.length > 2) gl.removeChild(hits[0]);
     // форма шлепка: неровный край волнами + «пальцы» брызг во все стороны + внизу, где начинаются струйки, вода собирается каплей
     var ph1 = Math.random() * 6.3, ph2 = Math.random() * 6.3, sp = [], nd = 2 + (Math.random() < 0.5 ? 1 : 0), da = [];
     for (i = 0, n = 6 + Math.floor(Math.random() * 4); i < n; i++) sp.push([Math.random() * Math.PI * 2, 0.18 + Math.random() * 0.4, 0.006 + Math.random() * 0.01]);
@@ -2686,7 +2693,7 @@
         p.animate(h.cum.map(function (c, j) { return { strokeDashoffset: 1 - c, offset: h.off[j], easing: 'ease-in-out' }; }), o);
       });
     });
-    hit.animate([{ opacity: 1 }, { opacity: 1, offset: 0.72 }, { opacity: 0 }], { duration: 7600, easing: 'ease-in' }).onfinish = function () { if (hit.parentNode) hit.parentNode.removeChild(hit); };
+    hit.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0.75, offset: 0.8 }, { opacity: 0 }], { duration: 12000, easing: 'ease-in' }).onfinish = function () { if (hit.parentNode) hit.parentNode.removeChild(hit); };
   }
   function ttStart() {
     if (S.ttOn || ttQuiet()) return;
