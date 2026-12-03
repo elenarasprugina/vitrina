@@ -2331,22 +2331,30 @@
         ' C' + f(x - w * 0.12) + ' ' + f(y + h * 0.95) + ' ' + f(x - w * 0.3) + ' ' + f(y + h * 0.4) + ' ' + f(a) + ' ' + f(y + h * 0.5) + 'Z');
     }
     var TRUNK = '<path d="M10.9 21 L13.1 21 L13.6 26.6 L10.4 26.6 Z" fill="#8b5a2e"/><path d="M8.6 26.6 h6.8" stroke="#6b4422" stroke-width=".9" stroke-linecap="round"/>';
-    var ground = '';
+    var ground = '', spit = '';
     if (kind === 'tree-f') {
-      // Пушистая ёлка (её картинка 03.12 из GPT; цвет — её фильтр SUN1 чуть светлее; золотые дуги по бокам сняты). Снег — с её первой картинки,
-      // отдельным слоем (комья переложены на лапы этой ёлки); слой нарезан на комья: каждый ком — своя группа .m13-tt-s, слетает сам, когда ёлка
-      // отряхивается; ряды --i — ярусы снизу вверх (снег подпрыгивает волной). Сугроб внизу стоит. Файлы — assets/yolka/elka-pushistaya*.webp.
-      var src = ASSET_DIR + 'yolka/elka-pushistaya', sz = /m13-tt--solo/.test(extra || '') ? '.webp' : '-s.webp', IMG = ' x="1.31" y="0" width="21.68" height="27.25" preserveAspectRatio="none"';
-      base = '<image href="' + src + sz + '"' + IMG + '/>';
-      var dx = '<image id="' + k + 'sn" href="' + src + '-sneg' + sz + '"' + IMG + '/>';
+      // Пушистая ёлка (её картинка 03.12 (6) из GPT — прежняя «напоминала собаку»). Снег — комья с её первой картинки, отдельным слоем
+      // (разложены по лапам этой ёлки); слой нарезан на комья: каждый ком — своя группа .m13-tt-s, слетает сам, когда ёлка отряхивается;
+      // ряды --i — ярусы снизу вверх (снег подпрыгивает волной). Сугроб внизу стоит. Правая лапа среднего яруса вырезана отдельно (.m13-tt-arm):
+      // ёлка ею машет и жеманно прикрывается. Файлы — assets/yolka/elka-nova*.webp.
+      var src = ASSET_DIR + 'yolka/elka-nova', sz = /m13-tt--solo/.test(extra || '') ? '.webp' : '-s.webp', IMG = ' x="1.31" y="0" width="21.68" height="27.25" preserveAspectRatio="none"';
+      var ARM = 'M15.51 15.16 L16.02 14.45 L17.96 13.7 L19.51 13.47 L20.2 14.2 L19.51 14.84 L18.34 15.29 L16.92 15.55 L15.63 15.68 Z',
+        CUT = 'M16.6 14.26 L17.96 13.7 L19.51 13.47 L20.2 14.2 L19.51 14.84 L18.34 15.29 L16.92 15.55 L16.6 15.58 Z';
+      var dx = '<image id="' + k + 'el" href="' + src + sz + '"' + IMG + '/><image id="' + k + 'sn" href="' + src + '-sneg' + sz + '"' + IMG + '/>' +
+        '<clipPath id="' + k + 'cut"><path clip-rule="evenodd" d="M-6 -6 H30 V34 H-6 Z ' + CUT + '"/></clipPath>' +
+        '<linearGradient id="' + k + 'ag" gradientUnits="userSpaceOnUse" x1="15.5" y1="0" x2="16.7" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>' +
+        '<mask id="' + k + 'am" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="40"><path d="' + ARM + '" fill="url(#' + k + 'ag)"/></mask>';
+      base = '<use href="#' + k + 'el" clip-path="url(#' + k + 'cut)"/><g class="m13-tt-arm" style="transform-origin:16.22px 15.18px"><use href="#' + k + 'el" mask="url(#' + k + 'am)"/></g>';
       // [ярус снизу, середина кома по x, прямоугольники кома: x, y, ширина, высота]
-      [[0,14.38,[[14.16,22.45,0.44,0.38]]],[0,17.56,[[21.2,21.9,0.5,0.5],[19.31,22.24,2.05,1.01],[14.89,22.36,5.14,1.93],[14.56,23.01,0.63,0.5],[13.42,23.14,2.33,1.45]]],[1,2.5,[[2.27,20.04,0.46,0.57]]],[1,5.98,[[6.32,20.42,0.42,0.4],[2.78,20.58,4.38,1.99],[5.84,21.27,3.35,1.82],[4.29,22.09,0.46,0.36],[5.54,22.24,0.46,0.38],[5.04,22.36,0.69,0.59]]],[1,6.24,[[6.01,19.95,0.46,0.44]]],[1,16.55,[[14.64,18.3,0.92,0.69],[14.87,18.32,5.11,1.61],[13.11,19.09,2.62,1.32]]],[2,7.5,[[7.95,16.58,0.4,0.34],[5.86,16.83,3.29,1.53],[6.07,17.35,0.4,0.38],[7.28,17.77,0.5,0.4]]],[2,7.9,[[7.66,15.85,0.48,0.46]]],[2,15.13,[[14.03,15.62,1.99,1.13],[15.33,16.56,0.9,0.4]]],[3,5.88,[[5.44,12.3,0.88,0.86]]],[3,7.27,[[6.95,13.44,0.65,0.54]]],[3,8.46,[[8.39,13.71,0.67,0.36],[7.85,13.75,0.61,0.29]]],[3,11.4,[[12.92,13.92,0.52,0.54],[9.36,14.27,4.09,1.93]]],[3,17.67,[[13.89,11.82,7.9,3.33],[14.33,11.63,0.42,0.4],[21.31,12.41,0.63,0.31],[13.4,12.37,0.5,0.42],[16.76,14.82,0.94,0.48]]],[4,3.8,[[3.34,10.58,0.92,0.44]]],[4,9.57,[[7.49,10.33,4.15,1.61],[10.83,10.38,0.52,0.52]]],[4,15.9,[[14.18,9.6,3.44,1.43]]],[5,9.98,[[8.5,7.52,2.49,1.15],[10.74,7.67,0.52,0.4],[8.33,7.84,0.59,0.4],[11.25,7.99,0.38,0.36]]],[5,14.13,[[13.7,6.77,2.16,1.53],[12.4,6.41,0.46,0.42],[12.44,6.81,2.83,2.28]]]].forEach(function (q, n) {
+      [[5,11.45,[[10.99,5.61,0.93,0.43]]],[4,9.9,[[9.25,7.08,1.35,0.62]]],[4,14.2,[[13.35,7.12,1.66,0.58]]],[4,8.86,[[7.66,8.98,2.36,0.77]]],[4,15.56,[[14.63,8.87,1.94,0.81]]],[4,12.3,[[11.84,9.56,0.93,0.43]]],[3,7.5,[[6.03,10.88,2.83,1.12]]],[3,16.72,[[15.01,10.84,3.37,0.97]]],[2,11.45,[[10.87,12.47,1.16,0.66]]],[2,6.15,[[4.52,13.59,3.37,1.51]]],[2,14.55,[[12.92,12.97,3.21,1.08]]],[1,5.18,[[3.21,17.19,3.99,1.2]]],[1,19.04,[[17.14,16.72,3.68,1.63]]],[1,12.92,[[11.88,15.83,2.09,0.81]]],[1,4.1,[[2.01,20.17,4.18,1.43]]],[1,20.36,[[18.85,20.17,3.02,1.2]]],[1,10.29,[[9.29,18.89,2.05,1.05]]],[0,3.71,[[1.93,23.07,3.68,1.63]]],[0,20.59,[[18.65,23.38,3.87,1.28]]],[0,13.31,[[11.92,22.38,2.79,1.24]]]].forEach(function (q, n) {
         var c = k + 'c' + n, r = q[2], cy = 0, ys = 0;
         dx += '<clipPath id="' + c + '">' + r.map(function (b) { cy += (b[1] + b[3] / 2) * b[2] * b[3]; ys += b[2] * b[3]; return '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '"/>'; }).join('') + '</clipPath>';
         put(q[0], '<g class="m13-tt-s" style="--sx:' + (q[1] < 12 ? -1 : 1) + ';transform-origin:' + q[1] + 'px ' + f(cy / ys) + 'px"><use href="#' + k + 'sn" clip-path="url(#' + c + ')"/></g>');
       });
       s = s.replace('</defs>', dx + '<clipPath id="' + k + 'cg"><rect x="0" y="24.9" width="24" height="3.1"/></clipPath></defs>');
       ground = '<use href="#' + k + 'sn" clip-path="url(#' + k + 'cg)"/>';
+      // «Тьфу» (её «дерзкая» 03.12 (6)): снежный плевок летит дугой из-под звезды
+      spit = '<g transform="translate(12 6.2)"><g class="m13-tt-px"><g class="m13-tt-py"><ellipse rx=".62" ry=".5" fill="#f7faff"/><circle cx="-.18" cy="-.16" r=".17" fill="#fff"/></g></g></g>';
     } else if (kind === 'tree-b') {   // мандаринки 3–2–1 со стволом и веточками
       base = TRUNK;
       [[3.2, 20.6, 1.05], [20.8, 20.6, -0.05], [6, 15.2, 1.1], [18, 15.2, -0.1]].forEach(function (q) {
@@ -2393,7 +2401,7 @@
     // мандаринка, которой ёлочка швыряется (её просьба 03.12): летит дугой — X ровно, Y вверх-вниз, сама кувыркается
     var mand = '<g transform="translate(12 10)"><g class="m13-tt-mx"><g class="m13-tt-my"><g class="m13-tt-mr">' + ball(0, 0, 2.3) +
       '<path d="M0 -2.2 C.3 -3.4 1.6 -3.9 2.7 -3.6 C2.3 -2.5 1.2 -2 0 -2.2 Z" fill="#5f9a3a"/></g></g></g></g>';
-    return s + '<g class="m13-tt-b">' + body + '</g>' + ground + '<g class="m13-tt-f">' + fl + '</g>' + mand + '</svg>';
+    return s + '<g class="m13-tt-b">' + body + '</g>' + ground + '<g class="m13-tt-f">' + fl + '</g>' + mand + spit + '</svg>';
   }
   function calModel(cal) {
     var ym = calYM(), n = new Date(ym.y, ym.m, 0).getDate(), days = {}, routes = [], dated = {}, i;
@@ -2535,7 +2543,7 @@
       m.addEventListener('click', function (e) { if (e.target === m || e.target.classList.contains('m13-ykt-in')) closeTop(); });
       m.querySelector('.m13-ykt-x').addEventListener('click', closeTop);
       m.querySelector('.m13-ykt-btn').addEventListener('click', closeTop);
-      m.querySelector('.m13-ykt-tree').addEventListener('click', function () { var e = m.querySelector('.m13-tt'); if (e) ttPlay([e], S.ttSoloLast = ttNext(S.ttSoloLast)); });
+      m.querySelector('.m13-ykt-tree').addEventListener('click', function () { var e = m.querySelector('.m13-tt'); if (e) ttPlay([e], S.ttSoloLast = ttNext(S.ttSoloLast, true)); });
     }
     function fill(s) { return txt(String(s).replace(/\{from\}/g, ykFrom()).replace(/ (13) MIRRORS/g, '\u00a0$1\u00a0MIRRORS')); }
     var hd = S.root.querySelector('.m13-header');   // шрифт — как у названия месяца (если в «Шрифтах и надписях» не задан свой)
@@ -2548,7 +2556,7 @@
     var was = document.body.classList.contains('m13-locked'), tree = m.querySelector('.m13-tt'), tm = 0;
     m.classList.add('is-open'); lock(true);
     if (!ttQuiet()) (function go(first) {
-      tm = setTimeout(function () { ttPlay([tree], S.ttSoloLast = ttNext(S.ttSoloLast)); go(false); }, first ? 450 : 6000 + Math.random() * 2000);
+      tm = setTimeout(function () { ttPlay([tree], S.ttSoloLast = ttNext(S.ttSoloLast, true)); go(false); }, first ? 450 : 6000 + Math.random() * 2000);
     })(true);
     setTimeout(function () { var b = m.querySelector('.m13-ykt-btn'); if (b && m.classList.contains('is-open')) b.focus({ preventScroll: true }); }, 60);
     pushLayer('ykt', function () { clearTimeout(tm); m.classList.remove('is-open'); lock(was); });
@@ -2556,13 +2564,15 @@
   // Ёлочка пляшет (её «делаем» 03.12): раз в 6–8 с одно из четырёх движений вразнобой (не два одинаковых подряд) — отряхнулась и стряхнула снег,
   // танцует, мандаринки подпрыгивают волной снизу вверх, швыряется мандарином. Только CSS-движение маленькой картинки — ноутбук не греется. Не пляшет: «уменьшить движение»,
   // вкладка скрыта, в панели «Ёлка» → «На сайте» снята галочка «Ёлочка в календаре пляшет» (yolka.dance === false).
-  var TT_MOVES = ['is-shake', 'is-dance', 'is-hop', 'is-throw'], TT_LEN = { 'is-shake': 5400, 'is-dance': 2600, 'is-hop': 1500, 'is-throw': 2000 };
+  // У пушистой ёлки в окошке ещё три (её «чтобы была живее» 03.12 (6)): машет лапой, как рукой; «тьфу» — дерзко плюётся снежком и отворачивается; жеманничает.
+  var TT_MOVES = ['is-shake', 'is-dance', 'is-hop', 'is-throw'], TT_MORE = ['is-wave', 'is-spit', 'is-coy'], TT_ALL = TT_MOVES.concat(TT_MORE),
+    TT_LEN = { 'is-shake': 5400, 'is-dance': 2600, 'is-hop': 1500, 'is-throw': 2000, 'is-wave': 2500, 'is-spit': 2500, 'is-coy': 2800 };
   function ttQuiet() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || ((S.D && S.D.yolka) || {}).dance === false; }
-  function ttNext(last) { var a = TT_MOVES.filter(function (x) { return x !== last; }); return a[Math.floor(Math.random() * a.length)]; }
+  function ttNext(last, more) { var a = (more ? TT_ALL : TT_MOVES).filter(function (x) { return x !== last; }); return a[Math.floor(Math.random() * a.length)]; }
   function ttPlay(els, mv) {
     els.forEach(function (e) {
-      clearTimeout(e._tt); TT_MOVES.forEach(function (x) { e.classList.remove(x); });
-      if (mv === 'is-throw') e.style.setProperty('--td', Math.random() < 0.5 ? -1 : 1);   // куда швырнёт — влево или вправо
+      clearTimeout(e._tt); TT_ALL.forEach(function (x) { e.classList.remove(x); });
+      if (mv === 'is-throw' || mv === 'is-spit') e.style.setProperty('--td', Math.random() < 0.5 ? -1 : 1);   // куда швырнёт (плюнет) — влево или вправо
       void e.getBoundingClientRect(); e.classList.add(mv);
       e._tt = setTimeout(function () { e.classList.remove(mv); }, TT_LEN[mv]);
     });
@@ -2575,7 +2585,7 @@
         if (!document.hidden) {
           // ёлочка, которая ещё пляшет (например, от приветственного блика), — пропускаем до следующего раза
           var els = [].filter.call(document.querySelectorAll('.m13-tt:not(.m13-tt--solo)'), function (e) {
-            var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && !TT_MOVES.some(function (x) { return e.classList.contains(x); });
+            var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && !TT_ALL.some(function (x) { return e.classList.contains(x); });
           });
           if (els.length) ttPlay(els, S.ttLast = ttNext(S.ttLast));
         }
