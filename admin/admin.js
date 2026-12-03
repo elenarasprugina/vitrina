@@ -2531,11 +2531,19 @@
         doors: j.scene === 'doors' ? coverDoors(j.doors) : undefined };
     }) };
   }
+  // Что витрина знает о ёлке (календарь месяца): включена ли (ёлочка ведёт на yolka/), даты, dance: false — ёлочка не пляшет,
+  // tease — окошко до первого дня (её «делаем» 03.12; пустые тексты — по умолчанию в vitrina.js, YKT0). Ничего из этого — null.
+  function ykShow(y) {
+    y = y || {}; var t = y.tease || {}, o = { on: !!y.on, from: y.from || '', to: y.to || '' };
+    if (y.dance === false) o.dance = false;
+    if (t.on !== false && o.from) o.tease = { q: t.q || '', text: t.text || '', btn: t.btn || '' };
+    return o.on || o.tease || o.dance === false ? o : null;
+  }
   function pageData(sc, D, kin) {
     var P = { settings: D.settings, routes: D.routes, formats: D.formats, index: D.index, sandbox: D.sandbox, reflection: D.reflection, events: D.events || null, showcases: {} };
-    // Ёлка: календарю месяца — только включена ли и даты (ёлочка у особого дня ведёт на yolka/)
-    var yk = D.yolka || {};
-    if (yk.on) P.yolka = { on: true, from: yk.from || '', to: yk.to || '' };
+    // Ёлка: календарю месяца — включена ли, даты, пляшет ли ёлочка и окошко «ёлку уже несут» до первого дня (ykShow)
+    var yk = ykShow(D.yolka);
+    if (yk) P.yolka = yk;
     if (sc) { P.showcases[sc.id] = sc; P.journeys = dayCards(D.journeys); }
     // Страница кина: «Открыть маршрут» — на какую карточку витрины ведёт маршрут ({ routeId: cardId }) и цвета/материал колеса —
     // у каждого опубликованного месяца (kinMonths); страница сама берёт месяц по календарю, как основной адрес витрины (её «сейф бронзовый», 01.12:
@@ -11700,6 +11708,7 @@
     if (!Array.isArray(y.styles)) y.styles = clone(D.styles || ['yolka', 'rose', 'mix', 'mandala']);
     if (y.vivid == null) y.vivid = D.vivid == null ? 100 : D.vivid;
     y.share = y.share || clone(D.share || {}); y.texts = y.texts || {};
+    if (!y.tease || typeof y.tease !== 'object') y.tease = {};
     return y;
   }
   window.M13_YK_DRAFT = function () { return { yolka: ykRoot(), settings: DATA.settings, sealImg: ((DATA.reflection || {}).kin || {}).sealImg || {} }; };
@@ -12081,7 +12090,14 @@
         el('div', { class: 'a-pp-row' }, [
           el('button', { type: 'button', class: 'a-btn a-btn--dark', text: 'Посмотреть', onclick: function () { ykPreview(false); } }),
           el('button', { type: 'button', class: 'a-btn', text: '📱 Как на телефоне', onclick: function () { ykPreview(true); } })]),
-        el('p', { class: 'a-hint', text: 'В просмотре игрушки и пожелания никуда не уходят — только проверка.' })
+        el('p', { class: 'a-hint', text: 'В просмотре игрушки и пожелания никуда не уходят — только проверка.' }),
+        el('div', { class: 'a-sub', text: 'Мандариновая ёлочка в календаре месяца' }),
+        switchIn(y, 'dance', 'Ёлочка пляшет', { defTrue: true, hint: 'Раз в 6–8 секунд, вразнобой: отряхивается и стряхивает снег, танцует, мандаринки подпрыгивают, швыряется мандарином. У кого в телефоне включено «уменьшить движение» — стоит спокойно.' }),
+        switchIn(y.tease, 'on', 'До первого дня ёлки — окошко «Ёлку уже несут»', { defTrue: true, hint: 'Нажали на ёлочку раньше первого дня (' + (y.from ? y.from.split('-').reverse().join('.') : 'дата выше') + ') — поверх витрины открывается окошко: большая ёлочка пляшет на тёмно-синем, вопрос и приглашение. С первого дня ёлочка ведёт на страницу ёлки (если включено «Показывать на сайте»). Окошко работает и при выключенном «Показывать на сайте».' }),
+        textIn(y.tease, 'q', 'Окошко: вопрос', { ph: 'А ты будешь наряжать ёлку в 13 MIRRORS?' }),
+        textIn(y.tease, 'text', 'Окошко: приглашение', { ph: 'Ёлку уже несут ✦ Приходи наряжать {from}', hint: '{from} — первый день ёлки словами («15 декабря»).' }),
+        textIn(y.tease, 'btn', 'Окошко: кнопка (закрывает окошко)', { ph: 'Жду ✦' }),
+        el('p', { class: 'a-hint', text: 'Пусто — надпись по умолчанию (видна серым). Шрифт и размер: «Шрифты и надписи» — вопрос как «Заголовки», приглашение — «Основной текст», кнопка — «Кнопки». Посмотреть: «Витрины» → декабрь → «Посмотреть», нажать на ёлочку. Появится на сайте после «Опубликовать».' })
       ]),
       block('Ёлка: видео и первый кадр', [
         el('p', { class: 'a-hint', text: 'Условия к видео: камера неподвижна; ёлка без игрушек (их кладёт сайт, чтобы нажимались); петля 6–10 секунд; до 8 МБ. Два варианта: 16:9 (компьютер) и 9:16 (телефон). «Первый кадр» — картинкой: он виден, пока видео грузится, и у тех, кто выключил движение. Ничего нет — ёлка рисуется кодом.' }),
@@ -13026,7 +13042,7 @@
   function canPhone() { return window.innerWidth >= 600; }
   function previewData(showcaseId) {
     return { settings: DATA.settings, routes: DATA.routes, formats: DATA.formats, sandbox: DATA.sandbox, reflection: DATA.reflection, events: DATA.events,
-      journeys: DATA.journeys, index: DATA.index, showcase: DATA.showcases[showcaseId], yolka: DATA.yolka && DATA.yolka.on ? { on: true, from: DATA.yolka.from, to: DATA.yolka.to } : null };
+      journeys: DATA.journeys, index: DATA.index, showcase: DATA.showcases[showcaseId], yolka: ykShow(DATA.yolka) };
   }
   // Окно-«телефон»: пишем в пустой iframe страницу с тем же рендерером и ждём, пока он загрузится.
   // Вызывать, когда iframe уже вставлен в страницу.
