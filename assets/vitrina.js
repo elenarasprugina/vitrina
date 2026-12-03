@@ -2164,6 +2164,7 @@
     S.acts = [];
     var backc = S.root.querySelector('#m13-backc'), isCal = isCalCard(c);
     backc.innerHTML = isCal ? calHTML(c) : backHTML(c);
+    stage.classList.toggle('m13-st-side', !!backc.querySelector('.m13-side'));
     bindActs(backc);
     kaskFill(backc);
     if (backc.querySelector('[data-m13-kin],[data-m13-kin-go],[data-m13-kin-wheel]')) kinBind(backc);
@@ -2784,6 +2785,10 @@
     var stub = (c.back || {}).stub;
     if (stub && stub.on) return stubHTML(c, r, kin, stub);
     var h = headHTML(c, kin ? [kin] : []), btnRun = [], runPush = false;
+    // Картинки рядом с текстом на компьютере (её «делаем» 03.12): блок «Картинки» с side 'left'|'right' — колонка картинки,
+    // рядом колонка: блоки до картинок (A) и после (B); на телефоне — всё столбиком в порядке блоков
+    var sideX = null, sidePic = '', headLen = h.length, cut = -1;
+    list.forEach(function (x) { if (!sideX && x.kind === 'images' && (x.side === 'left' || x.side === 'right') && (x.images || []).some(function (m) { return m && m.visible !== false && m.src; })) sideX = x; });
     // «Как идти по маршруту» — справа в строке «Сегодня день …» (её просьба 06.10: под форматами появлялась прокрутка);
     // счётчика дня нет (маршрут ещё не начался или уже прошёл) — отдельной строкой справа над форматами
     var how = howtoLink(c), howAtDay = !!how && list.some(function (x) { return x.kind === 'day' && dayCounter(r); });
@@ -2812,6 +2817,7 @@
       else if (x.kind === 'images') {
         var imgs = (x.images || []).filter(function (m) { return m && m.visible !== false && m.src; });
         if (imgs.length) html = backGalleryHTML(imgs, x);
+        if (x === sideX) { sidePic = html; html = ''; cut = h.length; }
       }
       else if (x.kind === 'price') {
         var pv = String(x.value || '').trim();
@@ -2860,6 +2866,11 @@
       h += html;
     });
     h += flushBtns();
+    if (sidePic) {
+      var sa = h.slice(headLen, cut), sb = h.slice(cut);
+      h = h.slice(0, headLen) + '<div class="m13-side m13-side--' + sideX.side + '">' + (sa ? '<div class="m13-side-a">' + sa + '</div>' : '') +
+        '<div class="m13-side-pic">' + sidePic + '</div>' + (sb ? '<div class="m13-side-b">' + sb + '</div>' : '') + '</div>';
+    }
     return h;
   }
 
@@ -3701,12 +3712,16 @@
   // 'slider' (галерея: одна большая, листается пальцем и стрелками, точки снизу) | 'feature' (первая крупно, остальные квадратиками под ней);
   // x.shape 'auto' (по умолч.: как первая картинка; одна в «крупно» — целиком) | 'square' | 'card' (4:5) | 'wide' (4:3);
   // x.last — последняя в «крупно» при нечётном числе: 'center' (по умолч.) | 'wide' (во всю ширину). Нажатие — картинка целиком в просмотрщике.
+  // Высота крупных картинок (её «делаем» 03.12): x.h — доля окошка карточки, % (пусто — 55); обёртка .m13-galbox, размер — в vitrina.css
   function backGalleryHTML(imgs, x) {
     var v = x.view || 'row';
-    if (v === 'feature') return galleryHTML(imgs, 'feature', null, true);
-    if (v !== 'big' && v !== 'slider') return galleryHTML(imgs, 'row');
+    if (v !== 'big' && v !== 'slider' && v !== 'feature') return galleryHTML(imgs, 'row');
+    var hu = +x.h > 0 ? Math.max(15, Math.min(100, +x.h)) : 0;
+    return '<div class="m13-galbox"' + (hu ? ' style="--gal-hu:' + hu + '"' : '') + '>' + (v === 'feature' ? galleryHTML(imgs, 'feature', null, true) : bigGalHTML(imgs, x, v)) + '</div>';
+  }
+  function bigGalHTML(imgs, x, v) {
     imgs = imgs.slice(0, 10);
-    var n = imgs.length, shp = { square: 1, card: 1, wide: 1 }[x.shape] ? x.shape : n === 1 && v === 'big' ? 'nat' : 'auto';
+    var n = imgs.length, shp = { square: 1, card: 1, wide: 1 }[x.shape] ? x.shape : 'auto';
     var g = S.lb.push(imgs.map(function (m) { return { src: media(m.src), caption: String(m.caption || '').trim(), gl: '' }; })) - 1;
     var figs = imgs.map(function (m, k) {
       var c = String(m.caption || '').trim(), wide = v === 'big' && n > 1 && n % 2 && k === n - 1 && x.last === 'wide';
