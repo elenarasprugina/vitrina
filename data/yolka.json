@@ -51,16 +51,16 @@
     }
   },
   "palette": [
-    "#1636b8",
-    "#e8d6a8",
-    "#ff8a1e",
-    "#c33a2b",
-    "#f3f6ff",
-    "#2f7a5a",
-    "#7a3cc8",
-    "#2a9fd6",
-    "#d4af37",
-    "#8fd3ff"
+    "#1f4fd8",
+    "#c8102e",
+    "#0f9d58",
+    "#8e3fd1",
+    "#12a5b8",
+    "#ff9f1c",
+    "#e3b23c",
+    "#e75a8c",
+    "#f4f7ff",
+    "#7fc8ff"
   ],
   "snow": "few",
   "ray": {
@@ -190,11 +190,49 @@
       "sign": ""
     }
   ],
-  "toysOff": [],
+  "toysOff": [
+    "mushroom",
+    "beads",
+    "cockerel",
+    "gift",
+    "kitten",
+    "housekey",
+    "butterfly",
+    "comet",
+    "doorkey"
+  ],
   "wishes": [],
   "toys": [],
   "bigN": 50,
-  "toyImg": {},
+  "toyImg": {
+    "horse": "assets/yolka/igrushki/roots-01.webp",
+    "nut": "assets/yolka/igrushki/roots-02.webp",
+    "cone": "assets/yolka/igrushki/roots-03.webp",
+    "apple": "assets/yolka/igrushki/roots-04.webp",
+    "bow": "assets/yolka/igrushki/roots-05.webp",
+    "candle": "assets/yolka/igrushki/roots-06.webp",
+    "pryanik": "assets/yolka/igrushki/roots-07.webp",
+    "matryoshka": "assets/yolka/igrushki/roots-08.webp",
+    "clock": "assets/yolka/igrushki/roots-09.webp",
+    "bell": "assets/yolka/igrushki/trunk-01.webp",
+    "house": "assets/yolka/igrushki/trunk-02.webp",
+    "heart": "assets/yolka/igrushki/trunk-03.webp",
+    "mitten": "assets/yolka/igrushki/trunk-04.webp",
+    "lantern": "assets/yolka/igrushki/trunk-05.webp",
+    "ball": "assets/yolka/igrushki/trunk-06.webp",
+    "cocoa": "assets/yolka/igrushki/trunk-07.webp",
+    "book": "assets/yolka/igrushki/trunk-08.webp",
+    "stocking": "assets/yolka/igrushki/trunk-09.webp",
+    "star": "assets/yolka/igrushki/crown-01.webp",
+    "bird": "assets/yolka/igrushki/crown-02.webp",
+    "fairy": "assets/yolka/igrushki/crown-03.webp",
+    "moon": "assets/yolka/igrushki/crown-04.webp",
+    "icicle": "assets/yolka/igrushki/crown-05.webp",
+    "flake": "assets/yolka/igrushki/crown-06.webp",
+    "balloon": "assets/yolka/igrushki/crown-07.webp",
+    "boat": "assets/yolka/igrushki/crown-08.webp",
+    "feather": "assets/yolka/igrushki/crown-09.webp"
+  },
   "share": {
     "image": "",
     "title": "Я наряжаю ёлку в 13 MIRRORS",
@@ -202,7 +240,33 @@
   },
   "texts": {},
   "toyName": {
-    "horse": "лошадка"
+    "horse": "Лошадка-качалка",
+    "nut": "Колокольчик",
+    "cone": "Щелкунчик",
+    "apple": "Золочёный орех",
+    "bow": "Матрёшка",
+    "candle": "Грибочек",
+    "pryanik": "Старинный ключ",
+    "matryoshka": "Птичка на прищепке",
+    "clock": "Домик с окошками",
+    "bell": "Тортик",
+    "house": "Леденец-трость",
+    "heart": "Пряничный человечек",
+    "mitten": "Мандарин",
+    "lantern": "Бант",
+    "ball": "Ёлочный шар",
+    "cocoa": "Варежка",
+    "book": "Чашка с блюдцем",
+    "stocking": "Конфета в обёртке",
+    "star": "Ангел",
+    "bird": "Фея",
+    "fairy": "Лунное семя",
+    "moon": "Жар-птица",
+    "icicle": "Единорог",
+    "flake": "Крылатый ключ",
+    "balloon": "Летучий корабль",
+    "boat": "Полумесяц",
+    "feather": "Волшебный фонарь"
   },
   "styles": [
     "yolka",
@@ -1193,5 +1257,12 @@
         0.3876
       ]
     }
-  ]
+  ],
+  "order": true,
+  "toySize": 150,
+  "toyPack": 1,
+  "tease": {
+    "q": "Приходи наряжать ёлку в 13MIRRORS!",
+    "text": "Тсс... Ёлку уже несут..."
+  }
 }

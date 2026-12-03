@@ -820,7 +820,38 @@
             "id": "b-e5adg",
             "kind": "desc",
             "visible": true,
-            "text": "Свечи создаются вручную в галактические портальные дни — дни, когда, по Dreamspell, граница между мирами становится тоньше. Каждая хранит энергию своего дня. Зажги её, когда хочешь вернуться к себе."
+            "text": "Свечи создаются вручную в галактические портальные дни — дни, когда, по Dreamspell, граница между мирами становится тоньше. \nКаждая свеча хранит энергию своего дня.\nЗажги её, когда хочешь вернуться к себе.✶"
+          },
+          {
+            "id": "b-56ffs",
+            "kind": "images",
+            "visible": true,
+            "images": [
+              {
+                "id": "img-pz8hz",
+                "src": "media/67d6720568ffac37d769.webp",
+                "caption": "",
+                "visible": true,
+                "order": 1
+              },
+              {
+                "id": "img-tp1h7",
+                "src": "media/f91b337446efc5f142fb.webp",
+                "caption": "",
+                "visible": true,
+                "order": 2
+              },
+              {
+                "id": "img-qfvbb",
+                "src": "media/d9cb7299ba90b8691721.webp",
+                "caption": "",
+                "visible": true,
+                "order": 3
+              }
+            ],
+            "view": "slider",
+            "last": "wide",
+            "h": 40
           },
           {
             "id": "b-iydep",
