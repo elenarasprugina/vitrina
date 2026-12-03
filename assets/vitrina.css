@@ -1069,6 +1069,41 @@ body.m13-locked{overflow:hidden}
 .m13-gallery--sq .m13-gallery-item{width:100%}
 .m13-gallery--sq .m13-gallery-item img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 @media (min-width:700px){ .m13-gallery--sq{grid-template-columns:repeat(6,minmax(0,1fr))} }
+/* Блок «Картинки» на обороте: крупно и галерея-листалка (backGalleryHTML в vitrina.js, 03.12) */
+.m13-gal{flex-shrink:0;position:relative}
+.m13-gal-fig{margin:0;min-width:0}
+.m13-gal-img{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:12px;overflow:hidden}
+.m13-gal-img img{display:block;width:100%;height:100%;object-fit:cover}
+.m13-gal--auto .m13-gal-img{aspect-ratio:var(--gal-ar,4 / 5)}
+.m13-gal--square .m13-gal-img{aspect-ratio:1}
+.m13-gal--card .m13-gal-img{aspect-ratio:4 / 5}
+.m13-gal--wide .m13-gal-img{aspect-ratio:4 / 3}
+.m13-gal--nat .m13-gal-img img{height:auto;max-height:560px;object-fit:contain}
+.m13-gal--big{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.m13-gal--big .m13-gal-fig{width:100%}
+.m13-gal--big.m13-gal--n2 .m13-gal-fig{width:calc(50% - 5px)}
+.m13-gal--big.m13-gal--n2 .m13-gal-fig--wide{width:100%}
+.m13-gal--big.m13-gal--n2 .m13-cap{font-size:11.5px;margin-top:5px}
+/* в «крупно» последняя во всю ширину — не выше 380 px (середина картинки, целиком — по нажатию) */
+.m13-gal--big .m13-gal-fig--wide .m13-gal-img{max-height:380px}
+.m13-gal--slider .m13-gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border-radius:12px}
+.m13-gal--slider .m13-gal-track::-webkit-scrollbar{display:none}
+.m13-gal--slider .m13-gal-fig{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+.m13-gal--slider.m13-gal--auto .m13-gal-img img{object-fit:contain}
+/* листалка не выше окна карточки: на компьютере карточка широкая — картинка целиком помещается в просмотре */
+.m13-gal--slider .m13-gal-img{max-height:min(60vh,500px)}
+.m13-gal-win{position:relative}
+.m13-gal-arr{position:absolute;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.55);cursor:pointer;
+  background:rgba(20,18,16,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:0}
+.m13-gal-arr::before{content:'';width:9px;height:9px;border:solid #fff;border-width:0 0 2px 2px;transform:translateX(2px) rotate(45deg)}
+.m13-gal-arr--prev{left:8px}
+.m13-gal-arr--next{right:8px}
+.m13-gal-arr--next::before{transform:translateX(-2px) rotate(-135deg)}
+.m13-gal-dots{display:flex;justify-content:center;gap:6px;margin-top:9px}
+.m13-gal-dots span{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.22;transition:opacity .3s,transform .3s}
+.m13-gal-dots span.on{opacity:.7;transform:scale(1.25)}
+.m13-gal--slider .m13-cap{text-align:center}
+@media (hover:none){ .m13-gal-arr{width:30px;height:30px;margin-top:-15px} }
 .m13-lb-cap{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 24px);transform:translateX(-50%);max-width:min(680px,90vw);
   color:rgba(255,255,255,.82);font-size:13.5px;line-height:1.45;text-align:center;font-style:italic}
 .m13-lb-cap:empty{display:none}

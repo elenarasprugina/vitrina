@@ -2174,6 +2174,7 @@
         e.stopPropagation(); var p = b.getAttribute('data-m13-lb').split(':'); openLightbox(+p[0], +p[1]);
       });
     });
+    bindGalleries(backc);
 
     // Календарь месяца открывается сразу сеткой (без лицевой стороны и переворота)
     big.classList.toggle('m13-calmode', isCal);
@@ -2810,7 +2811,7 @@
       else if (x.kind === 'heading') { var t = String(x.text || '').trim(); if (t) html = '<div class="m13-block-title">' + txt(t) + '</div>'; }
       else if (x.kind === 'images') {
         var imgs = (x.images || []).filter(function (m) { return m && m.visible !== false && m.src; });
-        if (imgs.length) html = galleryHTML(imgs, 'row');
+        if (imgs.length) html = backGalleryHTML(imgs, x);
       }
       else if (x.kind === 'price') {
         var pv = String(x.value || '').trim();
@@ -3695,11 +3696,55 @@
     }
     return '<div class="m13-gallery">' + imgs.map(function (m, k) { return btn(m, k, 'm13-gallery-item'); }).join('') + '</div>';
   }
+  // Блок «Картинки» на обороте карточки (её просьба 03.12: свечи — крупно, а не мелкими):
+  // x.view 'row' (по умолч., ряд маленьких) | 'big' (крупно: одна — во всю ширину, несколько — по две в ряд) |
+  // 'slider' (галерея: одна большая, листается пальцем и стрелками, точки снизу) | 'feature' (первая крупно, остальные квадратиками под ней);
+  // x.shape 'auto' (по умолч.: как первая картинка; одна в «крупно» — целиком) | 'square' | 'card' (4:5) | 'wide' (4:3);
+  // x.last — последняя в «крупно» при нечётном числе: 'center' (по умолч.) | 'wide' (во всю ширину). Нажатие — картинка целиком в просмотрщике.
+  function backGalleryHTML(imgs, x) {
+    var v = x.view || 'row';
+    if (v === 'feature') return galleryHTML(imgs, 'feature', null, true);
+    if (v !== 'big' && v !== 'slider') return galleryHTML(imgs, 'row');
+    imgs = imgs.slice(0, 10);
+    var n = imgs.length, shp = { square: 1, card: 1, wide: 1 }[x.shape] ? x.shape : n === 1 && v === 'big' ? 'nat' : 'auto';
+    var g = S.lb.push(imgs.map(function (m) { return { src: media(m.src), caption: String(m.caption || '').trim(), gl: '' }; })) - 1;
+    var figs = imgs.map(function (m, k) {
+      var c = String(m.caption || '').trim(), wide = v === 'big' && n > 1 && n % 2 && k === n - 1 && x.last === 'wide';
+      return '<figure class="m13-gal-fig' + (wide ? ' m13-gal-fig--wide' : '') + '"><button type="button" class="m13-gal-img" data-m13-lb="' + g + ':' + k + '" aria-label="Открыть картинку крупно">' +
+        '<img src="' + esc(media(m.src)) + '" alt="' + esc(c) + '"' + (k ? ' loading="lazy"' : '') + '></button>' + (c ? '<figcaption class="m13-cap">' + txt(c) + '</figcaption>' : '') + '</figure>';
+    }).join('');
+    var cls = 'm13-gal m13-gal--' + v + ' m13-gal--' + shp + (v === 'big' ? ' m13-gal--n' + Math.min(n, 2) : '');
+    if (v === 'big') return '<div class="' + cls + '">' + figs + '</div>';
+    var dots = '';
+    for (var i = 0; i < n; i++) dots += '<span' + (i ? '' : ' class="on"') + '></span>';
+    return '<div class="' + cls + '" data-m13-sl><div class="m13-gal-win"><div class="m13-gal-track">' + figs + '</div>' + (n > 1 ?
+      '<button type="button" class="m13-gal-arr m13-gal-arr--prev" aria-label="Предыдущая картинка"></button><button type="button" class="m13-gal-arr m13-gal-arr--next" aria-label="Следующая картинка"></button></div>' +
+      '<div class="m13-gal-dots" aria-hidden="true">' + dots + '</div>' : '</div>') + '</div>';
+  }
+  // Форма «как первая картинка» — рамкам всех картинок блока пропорции первой; галерея листается пальцем (прокрутка с защёлкой) и стрелками
+  function bindGalleries(scope) {
+    scope.querySelectorAll('.m13-gal--auto').forEach(function (b) {
+      var im = b.querySelector('img'); if (!im || b._ar) return; b._ar = 1;
+      function set() { if (im.naturalWidth && im.naturalHeight) b.style.setProperty('--gal-ar', im.naturalWidth + ' / ' + im.naturalHeight); }
+      if (im.complete) set(); else im.addEventListener('load', set);
+    });
+    scope.querySelectorAll('[data-m13-sl]').forEach(function (b) {
+      if (b._sl) return; b._sl = 1;
+      var tr = b.querySelector('.m13-gal-track'), dots = b.querySelectorAll('.m13-gal-dots span'), n = dots.length, cur = 0;
+      if (!tr || n < 2) return;
+      function at() { var w = tr.clientWidth || 1; return Math.max(0, Math.min(n - 1, Math.round(tr.scrollLeft / w))); }
+      function mark() { var i = at(); if (i === cur) return; cur = i; for (var k = 0; k < n; k++) dots[k].className = k === i ? 'on' : ''; }
+      function go(d) { var i = (at() + d + n) % n; tr.scrollTo({ left: i * tr.clientWidth, behavior: 'smooth' }); }
+      tr.addEventListener('scroll', mark, { passive: true });
+      b.querySelector('.m13-gal-arr--prev').addEventListener('click', function (e) { e.stopPropagation(); go(-1); });
+      b.querySelector('.m13-gal-arr--next').addEventListener('click', function (e) { e.stopPropagation(); go(1); });
+    });
+  }
   function bindLightbox(scope) {
     scope.querySelectorAll('[data-m13-lb]').forEach(function (b) {
       b.addEventListener('click', function (e) { e.stopPropagation(); var p = b.getAttribute('data-m13-lb').split(':'); openLightbox(+p[0], +p[1]); });
     });
-    bindRings(scope);
+    bindRings(scope); bindGalleries(scope);
   }
   function lbDraw() {
     var q = function (id) { return S.root.querySelector(id); }, n = LB.list.length, it = LB.list[LB.i];
