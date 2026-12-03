@@ -2344,7 +2344,8 @@
         '<clipPath id="' + k + 'cut"><path clip-rule="evenodd" d="M-6 -6 H30 V34 H-6 Z ' + CUT + '"/></clipPath>' +
         '<linearGradient id="' + k + 'ag" gradientUnits="userSpaceOnUse" x1="15.5" y1="0" x2="16.7" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>' +
         '<mask id="' + k + 'am" maskUnits="userSpaceOnUse" x="-6" y="-6" width="36" height="40"><path d="' + ARM + '" fill="url(#' + k + 'ag)"/></mask>';
-      base = '<use href="#' + k + 'el" clip-path="url(#' + k + 'cut)"/><g class="m13-tt-arm" style="transform-origin:16.22px 15.18px"><use href="#' + k + 'el" mask="url(#' + k + 'am)"/></g>';
+      base = '<use href="#' + k + 'el" clip-path="url(#' + k + 'cut)"/><g class="m13-tt-arm" style="transform-origin:16.22px 15.18px"><use href="#' + k + 'el" mask="url(#' + k + 'am)"/>' +
+        '<g class="m13-tt-hb"><circle cx="19.75" cy="13.3" r=".66" fill="#eef4ff"/><circle cx="19.55" cy="13.1" r=".36" fill="#fff"/></g></g>';
       // [ярус снизу, середина кома по x, прямоугольники кома: x, y, ширина, высота]
       [[5,11.45,[[10.99,5.61,0.93,0.43]]],[4,9.9,[[9.25,7.08,1.35,0.62]]],[4,14.2,[[13.35,7.12,1.66,0.58]]],[4,8.86,[[7.66,8.98,2.36,0.77]]],[4,15.56,[[14.63,8.87,1.94,0.81]]],[4,12.3,[[11.84,9.56,0.93,0.43]]],[3,7.5,[[6.03,10.88,2.83,1.12]]],[3,16.72,[[15.01,10.84,3.37,0.97]]],[2,11.45,[[10.87,12.47,1.16,0.66]]],[2,6.15,[[4.52,13.59,3.37,1.51]]],[2,14.55,[[12.92,12.97,3.21,1.08]]],[1,5.18,[[3.21,17.19,3.99,1.2]]],[1,19.04,[[17.14,16.72,3.68,1.63]]],[1,12.92,[[11.88,15.83,2.09,0.81]]],[1,4.1,[[2.01,20.17,4.18,1.43]]],[1,20.36,[[18.85,20.17,3.02,1.2]]],[1,10.29,[[9.29,18.89,2.05,1.05]]],[0,3.71,[[1.93,23.07,3.68,1.63]]],[0,20.59,[[18.65,23.38,3.87,1.28]]],[0,13.31,[[11.92,22.38,2.79,1.24]]]].forEach(function (q, n) {
         var c = k + 'c' + n, r = q[2], cy = 0, ys = 0;
@@ -2538,7 +2539,8 @@
         (Math.random() * 17).toFixed(1) + 's;--w:' + Math.round(Math.random() * 50 - 25) + 'px;--o:' + (0.45 + Math.random() * 0.5).toFixed(2) + '"></i>';
       S.root.insertAdjacentHTML('beforeend', '<div class="m13-ykt" id="m13-ykt" role="dialog" aria-modal="true" aria-labelledby="m13-ykt-q"><div class="m13-ykt-snow" aria-hidden="true">' + sn + '</div>' +
         '<button type="button" class="m13-ykt-x" aria-label="' + esc(T('close') || 'Закрыть') + '">×</button>' +
-        '<div class="m13-ykt-in"><div class="m13-ykt-tree"></div><h3 class="m13-ykt-q" id="m13-ykt-q"></h3><p class="m13-ykt-text"></p><button type="button" class="m13-ykt-btn"></button></div></div>');
+        '<div class="m13-ykt-in"><div class="m13-ykt-tree"></div><h3 class="m13-ykt-q" id="m13-ykt-q"></h3><p class="m13-ykt-text"></p><button type="button" class="m13-ykt-btn"></button></div>' +
+        '<div class="m13-ykt-glass" aria-hidden="true"></div></div>');
       m = S.root.querySelector('#m13-ykt');
       m.addEventListener('click', function (e) { if (e.target === m || e.target.classList.contains('m13-ykt-in')) closeTop(); });
       m.querySelector('.m13-ykt-x').addEventListener('click', closeTop);
@@ -2553,20 +2555,26 @@
     m.querySelector('.m13-ykt-q').innerHTML = fill(t.q || YKT0.q);
     m.querySelector('.m13-ykt-text').innerHTML = fill(t.text || YKT0.text);
     m.querySelector('.m13-ykt-btn').innerHTML = fill(t.btn || YKT0.btn);
-    var was = document.body.classList.contains('m13-locked'), tree = m.querySelector('.m13-tt'), tm = 0;
+    var was = document.body.classList.contains('m13-locked'), tree = m.querySelector('.m13-tt'), tm = 0, turn = 0;
     m.classList.add('is-open'); lock(true);
-    if (!ttQuiet()) (function go(first) {
-      tm = setTimeout(function () { ttPlay([tree], S.ttSoloLast = ttNext(S.ttSoloLast, true)); go(false); }, first ? 450 : 6000 + Math.random() * 2000);
-    })(true);
+    // через раз — снежок в экран, между ними — прежние движения вразнобой; следующее — когда это закончилось (после снежка — дать досмотреть, как стекает)
+    if (!ttQuiet()) (function go(wait) {
+      tm = setTimeout(function () {
+        var mv = 'is-ball';
+        if (!(turn++ % 2)) do { mv = ttNext(S.ttSoloLast, true); } while (mv === 'is-ball');
+        ttPlay([tree], S.ttSoloLast = mv); go(TT_LEN[mv] + (mv === 'is-ball' ? 2600 : 1000) + Math.random() * 1000);
+      }, wait);
+    })(450);
     setTimeout(function () { var b = m.querySelector('.m13-ykt-btn'); if (b && m.classList.contains('is-open')) b.focus({ preventScroll: true }); }, 60);
-    pushLayer('ykt', function () { clearTimeout(tm); m.classList.remove('is-open'); lock(was); });
+    pushLayer('ykt', function () { clearTimeout(tm); clearTimeout(tree._tb); m.classList.remove('is-open'); m.querySelector('.m13-ykt-glass').innerHTML = ''; lock(was); });
   }
   // Ёлочка пляшет (её «делаем» 03.12): раз в 6–8 с одно из четырёх движений вразнобой (не два одинаковых подряд) — отряхнулась и стряхнула снег,
   // танцует, мандаринки подпрыгивают волной снизу вверх, швыряется мандарином. Только CSS-движение маленькой картинки — ноутбук не греется. Не пляшет: «уменьшить движение»,
   // вкладка скрыта, в панели «Ёлка» → «На сайте» снята галочка «Ёлочка в календаре пляшет» (yolka.dance === false).
   // У пушистой ёлки в окошке ещё три (её «чтобы была живее» 03.12 (6)): машет лапой, как рукой; «тьфу» — дерзко плюётся снежком и отворачивается; жеманничает.
-  var TT_MOVES = ['is-shake', 'is-dance', 'is-hop', 'is-throw'], TT_MORE = ['is-wave', 'is-spit', 'is-coy'], TT_ALL = TT_MOVES.concat(TT_MORE),
-    TT_LEN = { 'is-shake': 5400, 'is-dance': 2600, 'is-hop': 1500, 'is-throw': 2000, 'is-wave': 2500, 'is-spit': 2500, 'is-coy': 2800 };
+  // И бросает снежок в экран (её «делаем» 03.12 (7)) — is-ball, только она, через раз с другими движениями (ykBall).
+  var TT_MOVES = ['is-shake', 'is-dance', 'is-hop', 'is-throw'], TT_MORE = ['is-wave', 'is-spit', 'is-coy', 'is-ball'], TT_ALL = TT_MOVES.concat(TT_MORE),
+    TT_LEN = { 'is-shake': 5400, 'is-dance': 2600, 'is-hop': 1500, 'is-throw': 2000, 'is-wave': 2500, 'is-spit': 2500, 'is-coy': 2800, 'is-ball': 1700 };
   function ttQuiet() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || ((S.D && S.D.yolka) || {}).dance === false; }
   function ttNext(last, more) { var a = (more ? TT_ALL : TT_MOVES).filter(function (x) { return x !== last; }); return a[Math.floor(Math.random() * a.length)]; }
   function ttPlay(els, mv) {
@@ -2575,7 +2583,117 @@
       if (mv === 'is-throw' || mv === 'is-spit') e.style.setProperty('--td', Math.random() < 0.5 ? -1 : 1);   // куда швырнёт (плюнет) — влево или вправо
       void e.getBoundingClientRect(); e.classList.add(mv);
       e._tt = setTimeout(function () { e.classList.remove(mv); }, TT_LEN[mv]);
+      clearTimeout(e._tb); if (mv === 'is-ball') e._tb = setTimeout(function () { ykBall(e); }, 520);   // лапа на взмахе — снежок отрывается
     });
+  }
+  // Снежок в экран (её «делаем» 03.12 (7): «ёлка бросила снежок, он от неё летит… размывается о экран, с водой»). Только большая ёлка в окошке
+  // «Ёлку уже несут»; маленькие в календаре не бросают (их не нагружаем). Снежок вылетает из лапы, растёт — летит прямо в зрителя, шлёпается
+  // о «стекло»: снежная каша тает, остаётся вода — мокрое пятно с бликом, брызги, 2–3 струйки стекают вниз; потом всё высыхает.
+  // Попадает мимо вопроса, текста и кнопки. Всё нарисовано заранее (SVG без размытия) — браузер только двигает и растворяет; на стекле — не больше трёх пятен,
+  // каждое держится 12 с (её «делаем оба» 03.12 (8): «будто ёлка обстреливает окошко»).
+  var YKB = 0;
+  function ykRd(v) { return Math.round(v * 10) / 10; }
+  function ykBlob(n, r, jit, cx, cy, fr) {   // гладкое неровное пятно: n точек по кругу, радиус r ± jit (fr — своя форма: множитель радиуса по углу)
+    var p = [], i, q, d = '';
+    for (i = 0; i < n; i++) { q = r * (fr ? fr(i / n * Math.PI * 2) : 1) * (1 + (Math.random() - 0.5) * jit); p.push([(cx || 0) + Math.cos(i / n * Math.PI * 2) * q, (cy || 0) + Math.sin(i / n * Math.PI * 2) * q]); }
+    for (i = 0; i < n; i++) {
+      var a = p[(i + n - 1) % n], c = p[i], b = p[(i + 1) % n];
+      d += (i ? ' ' : 'M' + ykRd((a[0] + c[0]) / 2) + ' ' + ykRd((a[1] + c[1]) / 2)) + ' Q' + ykRd(c[0]) + ' ' + ykRd(c[1]) + ' ' + ykRd((c[0] + b[0]) / 2) + ' ' + ykRd((c[1] + b[1]) / 2);
+    }
+    return d + 'Z';
+  }
+  function ykBall(tree) {
+    var m = S.root.querySelector('#m13-ykt'), gl = m && m.querySelector('.m13-ykt-glass'), hb = tree.querySelector('.m13-tt-hb');
+    if (!gl || !hb || !m.classList.contains('is-open') || ttQuiet() || !gl.animate) return;
+    var mr = m.getBoundingClientRect(), W = mr.width, H = mr.height, hr = hb.getBoundingClientRect(),
+      sx = hr.left + hr.width / 2 - mr.left, sy = hr.top + hr.height / 2 - mr.top,
+      D = Math.round(Math.max(110, Math.min(250, Math.min(W, H) * 0.36))), R = D * 0.5, V = D * 0.9, id = 'ykb' + (++YKB), i, tx, ty, n;
+    // куда попадёт: мимо вопроса, текста и кнопки (пятно с брызгами — круг ~1,3 R)
+    var keep = ['.m13-ykt-q', '.m13-ykt-text', '.m13-ykt-btn'].map(function (c) { var b = m.querySelector(c).getBoundingClientRect(); return [b.left - mr.left - 8, b.top - mr.top - 8, b.right - mr.left + 8, b.bottom - mr.top + 8]; });
+    // и каждый раз в новое место (её «делаем оба» 03.12 (8)): из 40 мест наугад — то, что дальше всех от трёх прошлых пятен
+    var prev = S.ykbPrev || (S.ykbPrev = []), best = -1, cx, cy, sc;
+    for (n = 0; n < 40; n++) {
+      cx = R * 1.1 + Math.random() * Math.max(1, W - R * 2.2); cy = R * 1.1 + Math.random() * Math.max(1, H * 0.72 - R * 1.1);
+      if (keep.some(function (b) { return cx + R * 1.3 > b[0] && cx - R * 1.3 < b[2] && cy + R * 1.3 > b[1] && cy - R * 1.3 < b[3]; })) continue;
+      sc = prev.reduce(function (mn, q) { return Math.min(mn, Math.sqrt(Math.pow(cx - q[0] * W, 2) + Math.pow(cy - q[1] * H, 2))); }, 1e9) + Math.random() * R * 0.5;
+      if (sc > best) { best = sc; tx = cx; ty = cy; }
+    }
+    if (best < 0) { tx = cx; ty = cy; }
+    prev.push([tx / W, ty / H]); if (prev.length > 3) prev.shift();
+    // снежок летит: из лапы, по небольшой дуге, растёт от крошки до полного — к зрителю
+    var ball = document.createElement('i'), mx = sx + (tx - sx) * 0.45, my = Math.min(sy, ty) - H * 0.05, s0 = Math.max(0.04, hr.width * 1.4 / D);
+    ball.className = 'm13-ykt-ball'; ball.style.width = ball.style.height = D + 'px'; gl.appendChild(ball);
+    function at(x, y, sc, r) { return { transform: 'translate(' + ykRd(x - D / 2) + 'px,' + ykRd(y - D / 2) + 'px) scale(' + sc + ') rotate(' + r + 'deg)' }; }
+    ball.animate([at(sx, sy, s0, 0), at(mx, my, 0.22, 150), at(tx, ty, 1, 250)], { duration: 640, easing: 'cubic-bezier(.5,0,.9,.7)', fill: 'forwards' }).onfinish = function () {
+      if (ball.parentNode) gl.removeChild(ball);
+      if (m.classList.contains('is-open')) ykSplat(gl, id, tx, ty, D, R, V, H, keep);
+    };
+  }
+  function ykSplat(gl, id, tx, ty, D, R, V, H, keep) {
+    var hits = gl.querySelectorAll('.m13-ykt-hit'), i, n, w = '', sl = '', dr = '', heads = [];
+    if (hits.length > 2) gl.removeChild(hits[0]);
+    // форма шлепка: неровный край волнами + «пальцы» брызг во все стороны + внизу, где начинаются струйки, вода собирается каплей
+    var ph1 = Math.random() * 6.3, ph2 = Math.random() * 6.3, sp = [], nd = 2 + (Math.random() < 0.5 ? 1 : 0), da = [];
+    for (i = 0, n = 6 + Math.floor(Math.random() * 4); i < n; i++) sp.push([Math.random() * Math.PI * 2, 0.18 + Math.random() * 0.4, 0.006 + Math.random() * 0.01]);
+    for (i = 0; i < nd; i++) { da.push(Math.PI / 2 + (i - (nd - 1) / 2) * 0.6 + (Math.random() - 0.5) * 0.25); sp.push([da[i], 0.16, 0.03]); }
+    function fr(a) {
+      var v = 1 + 0.1 * Math.sin(3 * a + ph1) + 0.07 * Math.sin(5 * a + ph2);
+      sp.forEach(function (q) { var d = Math.abs((a - q[0] + 3 * Math.PI) % (2 * Math.PI) - Math.PI); v += q[1] * Math.exp(-d * d / q[2]); });
+      return v;
+    }
+    // вода: мокрое пятно (тонкая тёмная кромка, светлый край снизу, блики) и брызги вокруг — вытянуты от центра
+    var body = ykBlob(72, R * 0.8, 0.05, 0, 0, fr);
+    w = '<defs><radialGradient id="' + id + 'w" cx="42%" cy="38%" r="65%"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".05"/><stop offset=".7" stop-color="#b4ccff" stop-opacity=".12"/>' +
+      '<stop offset="1" stop-color="#e6efff" stop-opacity=".24"/></radialGradient><clipPath id="' + id + 'lo"><rect x="' + ykRd(-V) + '" y="' + ykRd(R * 0.1) + '" width="' + ykRd(2 * V) + '" height="' + ykRd(V) + '"/></clipPath></defs>' +
+      '<path d="' + body + '" fill="url(#' + id + 'w)" stroke="#040a2a" stroke-opacity=".38" stroke-width="' + ykRd(Math.max(1.2, R * 0.035)) + '"/>' +
+      '<path d="' + body + '" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="' + ykRd(Math.max(1, R * 0.022)) + '" clip-path="url(#' + id + 'lo)" transform="translate(0 ' + ykRd(-R * 0.03) + ') scale(.95)"/>' +
+      '<path d="' + ykBlob(9, R * 0.5, 0.3, R * 0.06, R * 0.16) + '" fill="#cfe0ff" fill-opacity=".07"/>' +
+      '<ellipse cx="' + ykRd(-R * 0.36) + '" cy="' + ykRd(-R * 0.4) + '" rx="' + ykRd(R * 0.17) + '" ry="' + ykRd(R * 0.08) + '" transform="rotate(-35 ' + ykRd(-R * 0.36) + ' ' + ykRd(-R * 0.4) + ')" fill="#fff" fill-opacity=".75"/>' +
+      '<circle cx="' + ykRd(-R * 0.12) + '" cy="' + ykRd(-R * 0.56) + '" r="' + ykRd(R * 0.04) + '" fill="#fff" fill-opacity=".7"/>';
+    for (i = 0, n = 7 + Math.floor(Math.random() * 5); i < n; i++) {
+      var a = Math.random() * Math.PI * 2, dd = R * (1.05 + Math.random() * 0.6), s = R * (0.025 + Math.random() * 0.06), x = Math.cos(a) * dd, y = Math.sin(a) * dd;
+      w += '<g transform="translate(' + ykRd(x) + ' ' + ykRd(y) + ') rotate(' + Math.round(a * 180 / Math.PI) + ')"><ellipse rx="' + ykRd(s * (1.2 + Math.random())) + '" ry="' + ykRd(s) + '" fill="#cfe0ff" fill-opacity=".16" stroke="#040a2a" stroke-opacity=".3" stroke-width="' + ykRd(Math.max(0.7, s * 0.2)) + '"/></g>' +
+        '<circle cx="' + ykRd(x - s * 0.3) + '" cy="' + ykRd(y - s * 0.35) + '" r="' + ykRd(Math.max(0.7, s * 0.3)) + '" fill="#fff" fill-opacity=".75"/>';
+    }
+    // снежная каша поверх воды — тает
+    sl = '<defs><radialGradient id="' + id + 's" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef4ff"/><stop offset="1" stop-color="#bccbea"/></radialGradient></defs>' +
+      '<path d="' + ykBlob(56, R * 0.74, 0.16, 0, 0, fr) + '" fill="url(#' + id + 's)" fill-opacity=".96"/>';
+    for (i = 0; i < 7; i++) { var la = Math.random() * Math.PI * 2, ld = Math.random() * R * 0.55; sl += '<path d="' + ykBlob(7, R * (0.1 + Math.random() * 0.14), 0.4, Math.cos(la) * ld, Math.sin(la) * ld) + '" fill="#fff" fill-opacity=".85"/>'; }
+    for (i = 0; i < 9; i++) { var ca = Math.random() * Math.PI * 2, cd = R * (0.95 + Math.random() * 0.5); sl += '<circle cx="' + ykRd(Math.cos(ca) * cd) + '" cy="' + ykRd(Math.sin(ca) * cd) + '" r="' + ykRd(R * (0.03 + Math.random() * 0.06)) + '" fill="#f4f8ff"/>'; }
+    // струйки: 2–3, каждая стекает рывками, за каплей — мокрый след
+    var room = Math.max(R, H - ty - R * 1.2 - 10);
+    for (i = 0; i < nd; i++) {
+      var rr = R * 0.8 * fr(da[i]) * 0.97, x0 = Math.cos(da[i]) * rr, y0 = Math.sin(da[i]) * rr, hs = Math.max(8, Math.min(18, R * (0.14 + Math.random() * 0.06))), L = D * (0.7 + Math.random() * 0.9), k = 8, pts = [[x0, y0]], j, pd = 'M' + ykRd(x0) + ' ' + ykRd(y0), cum = [0], tot = 0, ws = [0], wt = 0;
+      // струйка не заходит на вопрос, текст и кнопку — останавливается над ними
+      keep.forEach(function (b) { if (tx + x0 + hs > b[0] && tx + x0 - hs < b[2] && b[1] > ty + y0) L = Math.min(L, b[1] - ty - y0 - hs); });
+      L = Math.max(hs * 1.5, Math.min(L, room + R * 0.5));
+      for (j = 1; j <= k; j++) { var px = pts[j - 1][0] + (Math.random() - 0.5) * hs * 0.9, py = y0 + L * j / k; tot += Math.sqrt(Math.pow(px - pts[j - 1][0], 2) + Math.pow(py - pts[j - 1][1], 2)); pts.push([px, py]); cum.push(tot); pd += ' L' + ykRd(px) + ' ' + ykRd(py); }
+      for (j = 1; j <= k; j++) { wt += 0.5 + Math.random() * 1.3; ws.push(wt); }   // рывками: где-то капля замирает, где-то бежит
+      dr += '<g class="m13-ykt-run" data-n="' + i + '"><path d="' + pd + '" stroke="#040a2a" stroke-opacity=".28" stroke-width="' + ykRd(hs * 0.72 + 1.6) + '"/>' +
+        '<path d="' + pd + '" stroke="#c8dbff" stroke-opacity=".2" stroke-width="' + ykRd(hs * 0.72) + '"/>' +
+        '<path d="' + pd + '" stroke="#fff" stroke-opacity=".38" stroke-width="1" transform="translate(' + ykRd(-hs * 0.16) + ' 0)"/></g>';
+      heads.push({ hs: hs, pts: pts, off: ws.map(function (v) { return v / wt; }), cum: cum.map(function (v) { return v / tot; }), dur: 2000 + Math.random() * 1500, delay: 650 + i * 320 + Math.random() * 300 });
+    }
+    var hit = document.createElement('div'), sz = ykRd(2 * V);
+    function svg(cls, inner, ov) { return '<svg class="' + cls + '" width="' + sz + '" height="' + (ov ? ykRd(V + room + R) : sz) + '" viewBox="' + ykRd(-V) + ' ' + ykRd(-V) + ' ' + sz + ' ' + (ov ? ykRd(V + room + R) : sz) + '" aria-hidden="true">' + inner + '</svg>'; }
+    hit.className = 'm13-ykt-hit';
+    hit.style.transform = 'translate(' + ykRd(tx - V) + 'px,' + ykRd(ty - V) + 'px)'; hit.style.transformOrigin = V + 'px ' + V + 'px';
+    hit.innerHTML = svg('m13-ykt-runs', dr, true) + svg('m13-ykt-water', w) + svg('m13-ykt-slush', sl);
+    gl.appendChild(hit);
+    var base = hit.style.transform;
+    hit.animate([{ transform: base + ' scale(.5,.45)' }, { transform: base + ' scale(1.08,1.02)', offset: 0.45 }, { transform: base + ' scale(.97,1)', offset: 0.75 }, { transform: base }], { duration: 260, easing: 'ease-out' });
+    hit.querySelector('.m13-ykt-slush').animate([{ opacity: 1, transform: 'none' }, { opacity: 0.95, offset: 0.15 }, { opacity: 0, transform: 'translateY(' + ykRd(R * 0.12) + 'px) scale(.86)' }], { duration: 2100, easing: 'ease-in', fill: 'forwards' });
+    heads.forEach(function (h, i) {
+      var g = hit.querySelectorAll('.m13-ykt-run')[i], dot = document.createElement('i'), o = { duration: h.dur, delay: h.delay, easing: 'linear', fill: 'both' };
+      dot.className = 'm13-ykt-drop'; dot.style.width = dot.style.height = ykRd(h.hs) + 'px';
+      dot.style.left = ykRd(V + h.pts[0][0] - h.hs / 2) + 'px'; dot.style.top = ykRd(V + h.pts[0][1] - h.hs / 2) + 'px'; hit.appendChild(dot);
+      dot.animate(h.pts.map(function (p, j) { return { transform: 'translate(' + ykRd(p[0] - h.pts[0][0]) + 'px,' + ykRd(p[1] - h.pts[0][1]) + 'px) scale(' + (1 - j / h.pts.length * 0.35) + ')', offset: h.off[j], easing: 'ease-in-out' }; }), o);
+      [].forEach.call(g.querySelectorAll('path'), function (p) {
+        p.setAttribute('pathLength', '1'); p.setAttribute('stroke-dasharray', '1 2'); p.setAttribute('stroke-dashoffset', '1');
+        p.animate(h.cum.map(function (c, j) { return { strokeDashoffset: 1 - c, offset: h.off[j], easing: 'ease-in-out' }; }), o);
+      });
+    });
+    hit.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0.75, offset: 0.8 }, { opacity: 0 }], { duration: 12000, easing: 'ease-in' }).onfinish = function () { if (hit.parentNode) hit.parentNode.removeChild(hit); };
   }
   function ttStart() {
     if (S.ttOn || ttQuiet()) return;
