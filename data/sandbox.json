@@ -48,7 +48,7 @@
         }
       ],
       "cover": "media/33775564c97b1749cc77.webp",
-      "shareImage": "media/56f13f73b2856383d287.jpg"
+      "shareImage": "media/67fedf9dd96267ad5a57.jpg"
     },
     {
       "id": "d-white-wizard-7",
@@ -95,7 +95,7 @@
         }
       ],
       "cover": "media/fc02ad728ab05b4c6490.webp",
-      "shareImage": "media/92a1c54b28292cf180c3.jpg"
+      "shareImage": "media/aafd58567c7cab137e2f.jpg"
     },
     {
       "id": "d-red-dragon-1",
@@ -138,7 +138,7 @@
         }
       ],
       "cover": "media/a8a178b0984740eec714.webp",
-      "shareImage": "media/51bdc9916c1ceb8afabc.jpg"
+      "shareImage": "media/9222669b6ca585dd8916.jpg"
     },
     {
       "id": "d-03gd9",
@@ -181,7 +181,7 @@
         }
       ],
       "cover": "media/89d3a6a5da24c36da7ee.webp",
-      "shareImage": "media/cb31dac077534d283410.jpg"
+      "shareImage": "media/64096b7e22b460afed5a.jpg"
     },
     {
       "id": "d-3bp34",
@@ -209,7 +209,7 @@
       ],
       "order": 5,
       "cover": "media/8392362a0783ab1c601e.webp",
-      "shareImage": "media/c9cf89ae3ecb2e58be6d.jpg"
+      "shareImage": "media/1355d3e7e72af2440d45.jpg"
     },
     {
       "id": "d-zpdr9",
@@ -236,7 +236,7 @@
       ],
       "order": 6,
       "cover": "media/f961aa3d7fa1990e9bd9.webp",
-      "shareImage": "media/b869d3bba3b9ec736318.jpg"
+      "shareImage": "media/151565631da8ea9820f8.jpg"
     },
     {
       "id": "d-yellow-sun-5",
@@ -274,7 +274,7 @@
         }
       ],
       "cover": "media/8312b04c18e3ee77e1e7.webp",
-      "shareImage": "media/6fbd55ec4d4cd1069b34.jpg"
+      "shareImage": "media/306a1c6506946a84b753.jpg"
     },
     {
       "id": "d-red-skywalker-1",
@@ -305,7 +305,7 @@
         }
       ],
       "cover": "media/022417f9acb3aa338394.webp",
-      "shareImage": "media/ba2ac25286d61200accb.jpg"
+      "shareImage": "media/a06ff76dc0c0ad8de2ed.jpg"
     },
     {
       "id": "d-white-worldbridger-1",
@@ -336,7 +336,7 @@
         }
       ],
       "cover": "media/6c129ecfa7061cfda1dd.webp",
-      "shareImage": "media/9d00a65b814671b4ba3d.jpg"
+      "shareImage": "media/24fbce107f4f5301897b.jpg"
     }
   ],
   "chronicles": [
@@ -356,7 +356,7 @@
           "collapse": true
         }
       ],
-      "shareImage": "media/35fef6fd96a9b9363647.jpg"
+      "shareImage": "media/0f3f24f71e41ce9e4654.jpg"
     },
     {
       "id": "c-white-wizard-2",
@@ -374,7 +374,7 @@
           "collapse": true
         }
       ],
-      "shareImage": "media/7c5d7b42ae337d0b4daa.jpg"
+      "shareImage": "media/003394f3de6719ccb6ca.jpg"
     },
     {
       "id": "c-qv86w",
@@ -392,7 +392,7 @@
         }
       ],
       "order": 3,
-      "shareImage": "media/c69e4981c44b22dbaba4.jpg"
+      "shareImage": "media/db6ebeea31e75025a419.jpg"
     }
   ],
   "reviews": [
@@ -451,19 +451,20 @@
   },
   "look": {
     "background": {
-      "color": "#f9f5f5",
-      "contrast": 125,
+      "color": "#0d0a07",
+      "contrast": 115,
       "sat": 100,
-      "bright": 95,
-      "image": "media/06c49b30b3282d8a9899.webp",
-      "imageTall": "media/228a3201407a5619044d.webp",
-      "dim": 5
+      "bright": 90,
+      "image": "media/e884eacb46f97f7d45a7.webp",
+      "imageTall": "media/3c6ec323c8f1c7eac793.webp",
+      "dim": 0,
+      "blur": 0
     },
     "font": "Cormorant Garamond",
-    "textColor": "#573a05",
-    "headColor": "#452e02",
-    "accent": "#7a0a12",
-    "panelBg": "#f7f1f1",
+    "textColor": "#f6e7c4",
+    "headColor": "#e8d6a8",
+    "accent": "#d1b988",
+    "panelBg": "#13205a",
     "glass": 25,
     "glassBlur": 8,
     "imgGlass": {

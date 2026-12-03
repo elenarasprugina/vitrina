@@ -808,7 +808,8 @@
           "show": true
         },
         "style": {
-          "patternColor": "#cfe0ff"
+          "patternColor": "#cfe0ff",
+          "lid": {}
         }
       },
       "back": {
