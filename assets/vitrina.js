@@ -1244,6 +1244,7 @@
     if (!src) { var all = document.getElementsByTagName('script'); for (var i = 0; i < all.length; i++) if (/assets\/vitrina\.js/.test(all[i].src)) src = all[i].src; }
     return src ? src.replace(/vitrina\.js(\?.*)?$/, 'fonts/') : 'assets/fonts/';
   })();
+  var ASSET_DIR = FONT_DIR.replace(/fonts\/$/, '');   // папка assets/ (картинка пушистой ёлочки — assets/yolka/)
   M13.FONTS = Object.keys(FONTS);
   // Что умеет шрифт: толщины (300 тонкая, 400 обычная, 600 полужирная, 700 жирная) и курсив. Пусто (обычный шрифт устройства) — всё.
   M13.FONT_CAPS = {
@@ -2299,7 +2300,7 @@
     return /син/.test(t) ? '#4f7fd0' : /желт/.test(t) ? '#e3b53a' : /красн/.test(t) ? '#d25a45' : /бел/.test(t) ? '#f3efe6' : '#9a8fb8';
   }
   M13.routeTone = routeTone;
-  var CAL_DAY_LOOK = { sun: 1, tree: 1, 'tree-v': 1, 'tree-b': 1, 'tree-bt': 1 };
+  var CAL_DAY_LOOK = { sun: 1, tree: 1, 'tree-v': 1, 'tree-b': 1, 'tree-bt': 1, 'tree-f': 1 };
   // Мандариновая ёлочка (её слово 28.11: «мандаринового цвета, прям под мандарин фактурой»): ярусы цвета мандарина, поры кожуры, блик, листик на макушке
   var treeN = 0;
   // Мандариновая ёлочка (её выбор 28.11 — «берём все»): 'tree' — дольки остриём вверх (сама стоит), 'tree-v' — дольки полукругом,
@@ -2330,7 +2331,23 @@
         ' C' + f(x - w * 0.12) + ' ' + f(y + h * 0.95) + ' ' + f(x - w * 0.3) + ' ' + f(y + h * 0.4) + ' ' + f(a) + ' ' + f(y + h * 0.5) + 'Z');
     }
     var TRUNK = '<path d="M10.9 21 L13.1 21 L13.6 26.6 L10.4 26.6 Z" fill="#8b5a2e"/><path d="M8.6 26.6 h6.8" stroke="#6b4422" stroke-width=".9" stroke-linecap="round"/>';
-    if (kind === 'tree-b') {   // мандаринки 3–2–1 со стволом и веточками
+    var ground = '';
+    if (kind === 'tree-f') {
+      // Пушистая ёлка (её картинка 03.12 из GPT; цвет — её фильтр SUN1 чуть светлее; золотые дуги по бокам сняты). Снег — с её первой картинки,
+      // отдельным слоем (комья переложены на лапы этой ёлки); слой нарезан на комья: каждый ком — своя группа .m13-tt-s, слетает сам, когда ёлка
+      // отряхивается; ряды --i — ярусы снизу вверх (снег подпрыгивает волной). Сугроб внизу стоит. Файлы — assets/yolka/elka-pushistaya*.webp.
+      var src = ASSET_DIR + 'yolka/elka-pushistaya', sz = /m13-tt--solo/.test(extra || '') ? '.webp' : '-s.webp', IMG = ' x="1.31" y="0" width="21.68" height="27.25" preserveAspectRatio="none"';
+      base = '<image href="' + src + sz + '"' + IMG + '/>';
+      var dx = '<image id="' + k + 'sn" href="' + src + '-sneg' + sz + '"' + IMG + '/>';
+      // [ярус снизу, середина кома по x, прямоугольники кома: x, y, ширина, высота]
+      [[0,14.38,[[14.16,22.45,0.44,0.38]]],[0,17.56,[[21.2,21.9,0.5,0.5],[19.31,22.24,2.05,1.01],[14.89,22.36,5.14,1.93],[14.56,23.01,0.63,0.5],[13.42,23.14,2.33,1.45]]],[1,2.5,[[2.27,20.04,0.46,0.57]]],[1,5.98,[[6.32,20.42,0.42,0.4],[2.78,20.58,4.38,1.99],[5.84,21.27,3.35,1.82],[4.29,22.09,0.46,0.36],[5.54,22.24,0.46,0.38],[5.04,22.36,0.69,0.59]]],[1,6.24,[[6.01,19.95,0.46,0.44]]],[1,16.55,[[14.64,18.3,0.92,0.69],[14.87,18.32,5.11,1.61],[13.11,19.09,2.62,1.32]]],[2,7.5,[[7.95,16.58,0.4,0.34],[5.86,16.83,3.29,1.53],[6.07,17.35,0.4,0.38],[7.28,17.77,0.5,0.4]]],[2,7.9,[[7.66,15.85,0.48,0.46]]],[2,15.13,[[14.03,15.62,1.99,1.13],[15.33,16.56,0.9,0.4]]],[3,5.88,[[5.44,12.3,0.88,0.86]]],[3,7.27,[[6.95,13.44,0.65,0.54]]],[3,8.46,[[8.39,13.71,0.67,0.36],[7.85,13.75,0.61,0.29]]],[3,11.4,[[12.92,13.92,0.52,0.54],[9.36,14.27,4.09,1.93]]],[3,17.67,[[13.89,11.82,7.9,3.33],[14.33,11.63,0.42,0.4],[21.31,12.41,0.63,0.31],[13.4,12.37,0.5,0.42],[16.76,14.82,0.94,0.48]]],[4,3.8,[[3.34,10.58,0.92,0.44]]],[4,9.57,[[7.49,10.33,4.15,1.61],[10.83,10.38,0.52,0.52]]],[4,15.9,[[14.18,9.6,3.44,1.43]]],[5,9.98,[[8.5,7.52,2.49,1.15],[10.74,7.67,0.52,0.4],[8.33,7.84,0.59,0.4],[11.25,7.99,0.38,0.36]]],[5,14.13,[[13.7,6.77,2.16,1.53],[12.4,6.41,0.46,0.42],[12.44,6.81,2.83,2.28]]]].forEach(function (q, n) {
+        var c = k + 'c' + n, r = q[2], cy = 0, ys = 0;
+        dx += '<clipPath id="' + c + '">' + r.map(function (b) { cy += (b[1] + b[3] / 2) * b[2] * b[3]; ys += b[2] * b[3]; return '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '"/>'; }).join('') + '</clipPath>';
+        put(q[0], '<g class="m13-tt-s" style="--sx:' + (q[1] < 12 ? -1 : 1) + ';transform-origin:' + q[1] + 'px ' + f(cy / ys) + 'px"><use href="#' + k + 'sn" clip-path="url(#' + c + ')"/></g>');
+      });
+      s = s.replace('</defs>', dx + '<clipPath id="' + k + 'cg"><rect x="0" y="24.9" width="24" height="3.1"/></clipPath></defs>');
+      ground = '<use href="#' + k + 'sn" clip-path="url(#' + k + 'cg)"/>';
+    } else if (kind === 'tree-b') {   // мандаринки 3–2–1 со стволом и веточками
       base = TRUNK;
       [[3.2, 20.6, 1.05], [20.8, 20.6, -0.05], [6, 15.2, 1.1], [18, 15.2, -0.1]].forEach(function (q) {
         var a = Math.PI * q[2];
@@ -2376,7 +2393,7 @@
     // мандаринка, которой ёлочка швыряется (её просьба 03.12): летит дугой — X ровно, Y вверх-вниз, сама кувыркается
     var mand = '<g transform="translate(12 10)"><g class="m13-tt-mx"><g class="m13-tt-my"><g class="m13-tt-mr">' + ball(0, 0, 2.3) +
       '<path d="M0 -2.2 C.3 -3.4 1.6 -3.9 2.7 -3.6 C2.3 -2.5 1.2 -2 0 -2.2 Z" fill="#5f9a3a"/></g></g></g></g>';
-    return s + '<g class="m13-tt-b">' + body + '</g><g class="m13-tt-f">' + fl + '</g>' + mand + '</svg>';
+    return s + '<g class="m13-tt-b">' + body + '</g>' + ground + '<g class="m13-tt-f">' + fl + '</g>' + mand + '</svg>';
   }
   function calModel(cal) {
     var ym = calYM(), n = new Date(ym.y, ym.m, 0).getDate(), days = {}, routes = [], dated = {}, i;
@@ -2523,7 +2540,8 @@
     function fill(s) { return txt(String(s).replace(/\{from\}/g, ykFrom()).replace(/ (13) MIRRORS/g, '\u00a0$1\u00a0MIRRORS')); }
     var hd = S.root.querySelector('.m13-header');   // шрифт — как у названия месяца (если в «Шрифтах и надписях» не задан свой)
     m.style.setProperty('--ykt-font', (hd && hd.style.getPropertyValue('--m13-hfont')) || '"Cormorant Garamond", Georgia, serif');
-    m.querySelector('.m13-ykt-tree').innerHTML = calTreeSVG(isTreeLook(kind) ? kind : 'tree', 'm13-tt--solo');
+    // в окошке — всегда пушистая ёлка (её решение 03.12: в клеточке календаря она мелкая и «нагромождение», там — мандариновая)
+    m.querySelector('.m13-ykt-tree').innerHTML = calTreeSVG('tree-f', 'm13-tt--solo');
     m.querySelector('.m13-ykt-q').innerHTML = fill(t.q || YKT0.q);
     m.querySelector('.m13-ykt-text').innerHTML = fill(t.text || YKT0.text);
     m.querySelector('.m13-ykt-btn').innerHTML = fill(t.btn || YKT0.btn);

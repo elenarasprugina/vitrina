@@ -1411,6 +1411,12 @@ body.m13-locked{overflow:hidden}
   80%{transform:scale(1.04,.94)}90%{transform:rotate(-2deg)}100%{transform:none}}
 @keyframes m13ttBob{0%,100%{transform:none}50%{transform:translateY(-.9px)}}
 @keyframes m13ttHop{0%{transform:none}40%{transform:translateY(-2.3px) scale(1.05)}72%{transform:translateY(.3px) scale(1.05,.93)}100%{transform:none}}
+/* Пушистая ёлочка (картинка, её 03.12): отряхивается — гнётся от основания, лапы «машут» (наклон, не поворот); снег подпрыгивает — ёлка пружинит вместе с ним */
+.m13-tt[data-k="tree-f"].is-shake .m13-tt-b{animation:m13ttShakeF 1.15s cubic-bezier(.36,.07,.19,.97)}
+.m13-tt[data-k="tree-f"].is-hop .m13-tt-b{animation:m13ttSpring 1.2s ease-in-out}
+@keyframes m13ttShakeF{0%{transform:none}8%{transform:scale(1.04,.93)}17%{transform:skewX(-13deg) scale(1.02,.98)}28%{transform:skewX(12deg) scale(.98,1.02)}
+  39%{transform:skewX(-9deg)}50%{transform:skewX(7deg)}61%{transform:skewX(-5deg)}72%{transform:skewX(3deg)}84%{transform:skewX(-1.5deg)}100%{transform:none}}
+@keyframes m13ttSpring{0%,100%{transform:none}15%{transform:scale(1.04,.94)}32%{transform:scale(.98,1.04)}50%{transform:scale(1.03,.96)}68%{transform:scale(.99,1.02)}84%{transform:scale(1.01,.99)}}
 @media (prefers-reduced-motion:reduce){.m13-tt *{animation:none!important}}
 .m13-calmini .m13-cal-day.m13-cal-yolka{cursor:pointer}
 
