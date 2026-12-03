@@ -849,6 +849,9 @@
       S.wakeT.push(setTimeout(function () { n.remove(); }, delay + (conf ? CONFETTI_MS + 1600 : run) + 200));
       // Обложка раскрывается, когда блик почти прошёл, и после паузы
       if (o.lid) S.wakeT.push(setTimeout(function () { lidOpen(o.lid); }, delay + Math.round(run * 0.7) + (+o.lid.getAttribute('data-pause') || 0)));
+      // Ёлочка в календаре (её слово 03.12): первое движение — когда до её карточки доходит приветственный блик: отряхивается, снег летит
+      var tt = !onlyLids && o.t.querySelector('.m13-tt');
+      if (tt && !ttQuiet()) S.wakeT.push(setTimeout(function () { ttPlay([tt], S.ttLast = 'is-shake'); }, delay + Math.round(run * 0.35)));
     });
   }
 
@@ -2549,12 +2552,14 @@
   function ttStart() {
     if (S.ttOn || ttQuiet()) return;
     S.ttOn = true;
-    var last = '';
     (function tick() {
       setTimeout(function () {
         if (!document.hidden) {
-          var els = [].filter.call(document.querySelectorAll('.m13-tt:not(.m13-tt--solo)'), function (e) { var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
-          if (els.length) ttPlay(els, last = ttNext(last));
+          // ёлочка, которая ещё пляшет (например, от приветственного блика), — пропускаем до следующего раза
+          var els = [].filter.call(document.querySelectorAll('.m13-tt:not(.m13-tt--solo)'), function (e) {
+            var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && !TT_MOVES.some(function (x) { return e.classList.contains(x); });
+          });
+          if (els.length) ttPlay(els, S.ttLast = ttNext(S.ttLast));
         }
         tick();
       }, 6000 + Math.random() * 2000);
