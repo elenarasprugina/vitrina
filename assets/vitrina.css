@@ -1443,6 +1443,14 @@ body.m13-locked{overflow:hidden}
   70%{transform:rotate(5deg) skewX(-4deg)}86%{transform:rotate(1.5deg)}100%{transform:none}}
 @keyframes m13ttArmCoy{0%{transform:none}12%{transform:rotate(-24deg)}20%{transform:rotate(-13deg)}28%{transform:rotate(-25deg)}36%{transform:rotate(-13deg)}
   50%{transform:rotate(-20deg)}70%{transform:rotate(-4deg)}100%{transform:none}}
+/* is-ball — бросает снежок в экран (её «делаем» 03.12 (7)): снежок появляется в лапе, замах назад-вверх, бросок; сам полёт и шлепок — в .m13-ykt-glass */
+.m13-tt-hb{opacity:0}
+.m13-tt.is-ball .m13-tt-b{animation:m13ttBallB 1.6s ease-in-out}
+.m13-tt.is-ball .m13-tt-arm{animation:m13ttBallA 1.6s ease-in-out}
+.m13-tt.is-ball .m13-tt-hb{animation:m13ttHb 1.6s both}
+@keyframes m13ttBallB{0%{transform:none}24%{transform:rotate(-4deg) scale(.98,1.03)}36%{transform:rotate(3deg) scale(1.06,.97)}50%{transform:rotate(-1deg)}66%{transform:rotate(.8deg)}100%{transform:none}}
+@keyframes m13ttBallA{0%{transform:none}12%{transform:rotate(-28deg)}27%{transform:rotate(-60deg)}35%{transform:rotate(20deg)}48%{transform:rotate(4deg)}62%{transform:rotate(-8deg)}100%{transform:none}}
+@keyframes m13ttHb{0%{opacity:0}8%,32%{opacity:1}33.5%,100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.m13-tt *{animation:none!important}}
 .m13-calmini .m13-cal-day.m13-cal-yolka{cursor:pointer}
 
@@ -1468,7 +1476,18 @@ body.m13-locked{overflow:hidden}
 .m13-ykt-x{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;z-index:1;width:40px;height:40px;border:0;border-radius:50%;background:none;color:#f6ecd4;
   font-size:28px;line-height:1;opacity:.75;cursor:pointer}
 .m13-ykt-x:hover{opacity:1}
-@media (prefers-reduced-motion:reduce){.m13-ykt-snow{display:none}.m13-ykt.is-open{animation:none}}
+/* «Стекло» окошка: снежок летит в зрителя и шлёпается — вода, брызги, струйки (ykBall/ykSplat; её «делаем» 03.12 (7)). Всё двигается
+   только transform/opacity, без размытия. Поверх текста и кнопки, но мимо них попадает; нажатия проходят насквозь. */
+.m13-ykt-glass{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.m13-ykt-glass>*{position:absolute;left:0;top:0}
+.m13-ykt-ball{border-radius:53% 47% 51% 46%/48% 54% 46% 52%;will-change:transform;
+  background:radial-gradient(circle at 34% 30%,#fff 0,#f6f9ff 30%,#dde6f7 58%,#adbee0 86%,#8597c6 100%)}
+.m13-ykt-hit svg{position:absolute;left:0;top:0;overflow:visible}
+.m13-ykt-runs path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.m13-ykt-drop{position:absolute;border-radius:50% 50% 48% 48%/42% 42% 58% 58%;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.9) 0,rgba(255,255,255,.9) 14%,rgba(200,220,255,.16) 30%,rgba(150,180,240,.12) 70%,rgba(230,240,255,.4) 100%);
+  box-shadow:0 0 0 1px rgba(4,10,42,.45),inset 0 -1px 1px rgba(255,255,255,.45)}
+@media (prefers-reduced-motion:reduce){.m13-ykt-snow,.m13-ykt-glass{display:none}.m13-ykt.is-open{animation:none}}
 .m13-cal-lk-tree.is-past .m13-cal-tree,.m13-cal-lk-sun.is-past .m13-cal-n{filter:none}
 .m13-cal-yklink{color:inherit;text-decoration:none;cursor:pointer}.m13-cal-yklink>span:last-child{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .m13-cal-day.m13-cal-yolka{cursor:pointer}
