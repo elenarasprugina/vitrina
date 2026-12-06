@@ -70,7 +70,7 @@
       "finalVideo": "media/c87a12c89fae5ad03ff6.mp4",
       "finalVideoName": "glaz-buri-final.mp4",
       "filmSeed": 1,
-      "shareImage": "media/f78b5de35adf0068fbfb.jpg"
+      "shareImage": "media/6aaa68a585ada2155ffd.jpg"
     },
     {
       "id": "yellow-human",
@@ -125,7 +125,7 @@
       "finalVideo": "media/1c1dc448b1b9c5941395.mp4",
       "finalVideoName": "koster-final.mp4",
       "filmSeed": 1,
-      "shareImage": "media/0bb4ce7640ef6d32da75.jpg"
+      "shareImage": "media/8945f5ff47e1a73a5ff3.jpg"
     },
     {
       "id": "red-skywalker",
@@ -148,7 +148,7 @@
         "show": true
       },
       "archive": true,
-      "shareImage": "media/d3806d6ebd60250979b1.jpg"
+      "shareImage": "media/797a13fc537ee077dc23.jpg"
     },
     {
       "id": "yellow-sun",
@@ -183,7 +183,7 @@
       ],
       "archiveActions": [],
       "filmSeed": 1,
-      "shareImage": "media/403f779dbe32b4bdec61.jpg"
+      "shareImage": "media/29d00d3846b3233fa91f.jpg"
     },
     {
       "id": "blue-hand",
@@ -226,7 +226,7 @@
         "value": "Увидимся за поворотом…",
         "show": true
       },
-      "shareImage": "media/8379855f1093fc3cedf3.jpg"
+      "shareImage": "media/01eb64e61f93fb5774cd.jpg"
     },
     {
       "id": "white-wizard",
@@ -243,7 +243,7 @@
       "image": "media/ce901059109a44cf25f5.webp",
       "routeUrl": "",
       "archive": true,
-      "shareImage": "media/8188c545ee09070f3dd6.jpg"
+      "shareImage": "media/91bfbe1d1c821e767b5e.jpg"
     },
     {
       "id": "red-dragon",
@@ -260,7 +260,7 @@
       "image": "media/1199c536752f87460e04.webp",
       "routeUrl": "",
       "archive": true,
-      "shareImage": "media/277e4e28ed8663bc5218.jpg"
+      "shareImage": "media/e99499fbec9cb39052d1.jpg"
     },
     {
       "id": "route-q5dqb",
@@ -294,7 +294,7 @@
         }
       ],
       "archiveActions": [],
-      "shareImage": "media/6553e65e6441dbe47e20.jpg"
+      "shareImage": "media/3557dfe3f6536b44bf3f.jpg"
     },
     {
       "id": "route-w083k",
@@ -311,7 +311,7 @@
       "image": "media/27c0ca6597c1098c891e.webp",
       "routeUrl": "",
       "archive": true,
-      "shareImage": "media/fbdd75a3d244c955fe3e.jpg"
+      "shareImage": "media/f9e52ee876cd11d39504.jpg"
     },
     {
       "id": "route-ycvqx",
@@ -328,7 +328,7 @@
       "image": "media/3bc33ad2997f97d7b2ac.webp",
       "routeUrl": "",
       "archive": true,
-      "shareImage": "media/dab6d17f67057d1ccdab.jpg"
+      "shareImage": "media/7f6a77bd26d4da19638d.jpg"
     },
     {
       "id": "route-7my46",
@@ -341,7 +341,7 @@
       "image": "media/9cb5d821afeca85e2b2b.webp",
       "routeUrl": "",
       "archive": true,
-      "shareImage": "media/40cf5d7683ac10d7fc82.jpg"
+      "shareImage": "media/3aebca045d57bf8d7432.jpg"
     },
     {
       "id": "route-fsu0w",
@@ -367,7 +367,7 @@
         "value": "Увидимся за поворотом…",
         "show": true
       },
-      "shareImage": "media/d95332559f4551073250.jpg"
+      "shareImage": "media/d8770a1145f9a9d9d700.jpg"
     }
   ]
 }
