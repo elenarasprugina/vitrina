@@ -945,7 +945,7 @@
                 },
                 "action": {
                   "kind": "contact",
-                  "label": "Записаться",
+                  "label": "Записаться (после оплаты пришлите, пожауйста, чек)",
                   "host": "individual_session"
                 }
               },

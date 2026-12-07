@@ -19,7 +19,8 @@
       "finalText2": {
         "value": "Увидимся за поворотом…",
         "show": true
-      }
+      },
+      "soonBg": {}
     },
     {
       "id": "red-serpent",
@@ -40,7 +41,8 @@
       "finalText2": {
         "value": "Увидимся за поворотом…",
         "show": true
-      }
+      },
+      "soonBg": {}
     },
     {
       "id": "blue-storm",
@@ -70,6 +72,23 @@
       "finalVideo": "media/c87a12c89fae5ad03ff6.mp4",
       "finalVideoName": "glaz-buri-final.mp4",
       "filmSeed": 1,
+      "archiveBlocks": [
+        {
+          "id": "sb-yeocm",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-0huam",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/6aaa68a585ada2155ffd.jpg"
     },
     {
@@ -125,6 +144,23 @@
       "finalVideo": "media/1c1dc448b1b9c5941395.mp4",
       "finalVideoName": "koster-final.mp4",
       "filmSeed": 1,
+      "archiveBlocks": [
+        {
+          "id": "sb-z8bml",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-9s8qu",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/8945f5ff47e1a73a5ff3.jpg"
     },
     {
@@ -148,6 +184,24 @@
         "show": true
       },
       "archive": true,
+      "soonBg": {},
+      "archiveBlocks": [
+        {
+          "id": "sb-ho3p2",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-eaid6",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/797a13fc537ee077dc23.jpg"
     },
     {
@@ -183,6 +237,7 @@
       ],
       "archiveActions": [],
       "filmSeed": 1,
+      "soonBg": {},
       "shareImage": "media/29d00d3846b3233fa91f.jpg"
     },
     {
@@ -226,6 +281,7 @@
         "value": "Увидимся за поворотом…",
         "show": true
       },
+      "soonBg": {},
       "shareImage": "media/01eb64e61f93fb5774cd.jpg"
     },
     {
@@ -243,6 +299,34 @@
       "image": "media/ce901059109a44cf25f5.webp",
       "routeUrl": "",
       "archive": true,
+      "glass": {},
+      "soonBg": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      },
+      "archiveBlocks": [
+        {
+          "id": "sb-qp3v3",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-s5hh5",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/91bfbe1d1c821e767b5e.jpg"
     },
     {
@@ -260,6 +344,34 @@
       "image": "media/1199c536752f87460e04.webp",
       "routeUrl": "",
       "archive": true,
+      "glass": {},
+      "soonBg": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      },
+      "archiveBlocks": [
+        {
+          "id": "sb-6cdys",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-8gm7n",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/e99499fbec9cb39052d1.jpg"
     },
     {
@@ -294,6 +406,17 @@
         }
       ],
       "archiveActions": [],
+      "glass": {},
+      "soonBg": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      },
       "shareImage": "media/3557dfe3f6536b44bf3f.jpg"
     },
     {
@@ -311,6 +434,34 @@
       "image": "media/27c0ca6597c1098c891e.webp",
       "routeUrl": "",
       "archive": true,
+      "glass": {},
+      "soonBg": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      },
+      "archiveBlocks": [
+        {
+          "id": "sb-v7cjh",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-fxkjy",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/f9e52ee876cd11d39504.jpg"
     },
     {
@@ -328,6 +479,34 @@
       "image": "media/3bc33ad2997f97d7b2ac.webp",
       "routeUrl": "",
       "archive": true,
+      "glass": {},
+      "soonBg": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      },
+      "archiveBlocks": [
+        {
+          "id": "sb-b0moa",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-199nq",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/7f6a77bd26d4da19638d.jpg"
     },
     {
@@ -341,6 +520,34 @@
       "image": "media/9cb5d821afeca85e2b2b.webp",
       "routeUrl": "",
       "archive": true,
+      "glass": {},
+      "soonBg": {},
+      "finalWords": 1,
+      "finalText1": {
+        "value": "Маршрут пройден",
+        "show": true
+      },
+      "finalText2": {
+        "value": "Увидимся за поворотом…",
+        "show": true
+      },
+      "archiveBlocks": [
+        {
+          "id": "sb-ezjxj",
+          "kind": "text",
+          "visible": true,
+          "title": "Как это было",
+          "text": "",
+          "collapse": true
+        },
+        {
+          "id": "sb-isho4",
+          "kind": "images",
+          "visible": true,
+          "images": []
+        }
+      ],
+      "archiveActions": [],
       "shareImage": "media/3aebca045d57bf8d7432.jpg"
     },
     {
