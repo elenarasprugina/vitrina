@@ -892,7 +892,20 @@
     update();
     return player;
   }
-  function soundCard(root, inner, n, sound, ctx, o) {
+  function soundTextStyle(node, style) {
+    if (!style) return node;
+    if (style.font && FONTS[style.font]) {
+      ensureFont(style.font);
+      node.style.fontFamily = "'" + style.font + "'," + (FONT_SANS[style.font] ? 'system-ui,sans-serif' : 'Georgia,serif');
+    }
+    if (+style.size > 0) node.style.zoom = numIn(style.size, 100, 60, 160) / 100;
+    return node;
+  }
+  function soundTitle(t, copyCase) {
+    if (copyCase || t !== t.toLocaleUpperCase('ru') || t === t.toLocaleLowerCase('ru')) return t;
+    return t.toLocaleLowerCase('ru').replace(/[а-яёa-z]/i, function (letter) { return letter.toLocaleUpperCase('ru'); });
+  }
+  function soundCard(root, inner, n, sound, ctx, o, type) {
     root.classList.add('ys-card--sound');
     root.setAttribute('data-scene', '0.32');
     root.style.setProperty('--ys-sound-accent', hexOk(sound.accent) ? sound.accent : '#f6ad91');
@@ -904,20 +917,26 @@
       root.appendChild(image);
     }
     var head = el('header', 'ys-sound-head');
-    head.appendChild(el('p', 'ys-c-small', 'День ' + n));
-    var title = fill(sound.title || '', ctx).trim();
-    if (title) head.appendChild(el('h2', 'ys-c-title', title));
+    head.appendChild(soundTextStyle(el('p', 'ys-c-small', 'День ' + n), type.day));
+    var title = soundTitle(fill(sound.title || '', ctx).trim(), type.copyCase);
+    if (title) head.appendChild(soundTextStyle(el('h2', 'ys-c-title', title), type.title));
     inner.appendChild(head);
     if (sound.audio) inner.appendChild(soundPlayer(imgSrc(o.base, sound.audio)));
     var instruction = fill(sound.instruction || '', ctx).trim();
     if (instruction) {
       var details = el('details', 'ys-sound-text');
-      details.appendChild(el('summary', 'ys-c-label', 'Читать инструкцию'));
-      details.appendChild(textNode('ys-c-body', instruction));
+      details.appendChild(soundTextStyle(el('summary', 'ys-c-label', 'Читать инструкцию'), type.instruction));
+      var body = textNode('ys-c-body', instruction);
+      [].forEach.call(body.children, function (p) { soundTextStyle(p, type.instruction); });
+      details.appendChild(body);
       inner.appendChild(details);
     }
     var question = fill(sound.question || '', ctx).trim();
-    if (question) inner.appendChild(textNode('ys-c-q ys-c-body ys-sound-question', question));
+    if (question) {
+      var q = textNode('ys-c-q ys-c-body ys-sound-question', question);
+      [].forEach.call(q.children, function (p) { soundTextStyle(p, type.question); });
+      inner.appendChild(q);
+    }
   }
   function card(route, n, mode, kind, perm, o) {
     o = o || {};
@@ -938,7 +957,7 @@
       root.setAttribute('data-scene', '0.16');
     } else if (!sound) cardLook(route, n, root, o.base);
     var inner = el('div', 'ys-card-in');
-    if (sound && !o.finalDone) soundCard(root, inner, n, day.soundCard || {}, ctx, o);
+    if (sound && !o.finalDone) soundCard(root, inner, n, day.soundCard || {}, ctx, o, route.audioTypography || {});
     if (!sound) list.forEach(function (b) {
       if (!b || b.visible === false || (clear && b.kind === 'image')) return;
       if (b.who && b.who[mode] === false) return;
@@ -2424,7 +2443,7 @@
     var f = r.final || {}, style = finalEmblemStyle(r), colors;
     if (style === 'ouroboros') {
       colors = [];
-      var mineral = ['#a63d48', '#e4dfd1', '#3b5f89', '#bd8b39'];
+      var mineral = ['#951e32', '#e4e6e2', '#1d467e', '#c49234'];
       for (var n = 1; n <= 13; n++) {
         var seal = SEAL_GLOW.indexOf(sealColor(dayOf(r, n)));
         colors.push(hexRgb(seal >= 0 ? mineral[seal] : r.id === 'red-serpent' ? mineral[(n - 1) % 4] : dayColor(r, n)));
@@ -2995,6 +3014,8 @@
     // Камни-картинки («своя картинка» стёклышка) — заранее, чтобы Солнце раскрылось сразу с ними
     if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), function () { if (sunL && sunOn && sunSt !== 'ouroboros' && sunSt !== 'picture') sunL.show(sunD); });
     sun.classList.toggle('is-fili', sunSt !== 'kaleido');
+    sun.classList.toggle('is-ouroboros', sunSt === 'ouroboros');
+    root.classList.toggle('is-ouroboros', sunSt === 'ouroboros');
 
     // Сгустки света: { c, s0 — откуда по пути, t0 — когда, k — вид }
     var lights = [], d, i, GOLD0 = [255, 214, 140], flyDust = f.flightStyle === 'dust', sprC = {};
@@ -3204,6 +3225,8 @@
       }
       // Тёплый свет заливает весь экран (из него выходит Солнце), потом спокойно оседает тёплым янтарём
       var fl = T < fl0 ? 0 : sm((T - fl0) / 1.5) * (1 - .55 * sm((T - sunT - .4) / 2.6));
+      // После появления уробороса свет остаётся на заднем плане, чтобы тонкое золото читалось.
+      if (sunSt === 'ouroboros') fl *= .56;
       if (fl > .01) {
         var gF = x.createRadialGradient(G.W / 2, G.H * .42, 0, G.W / 2, G.H * .42, Math.max(G.W, G.H) * .75);
         gF.addColorStop(0, 'rgba(255,214,140,' + (.62 * fl).toFixed(3) + ')'); gF.addColorStop(.55, 'rgba(255,186,90,' + (.36 * fl).toFixed(3) + ')'); gF.addColorStop(1, 'rgba(214,130,40,' + (.22 * fl).toFixed(3) + ')');
