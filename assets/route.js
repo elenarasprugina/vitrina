@@ -1093,21 +1093,38 @@
   function drawnLayer(route, zone, iw, ih, o) {
     var B = drawnGeometry(route, zone, iw, ih), id = 'ysz' + (++ZID), last = daysCount(route);
     var node = B.node = el('div', 'ys-bricks ys-drawn-days'), ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg'), items = [];
+    var svg = document.createElementNS(ns, 'svg'), labels = document.createElementNS(ns, 'g'), items = [];
+    labels.setAttribute('aria-hidden', 'true');
     svg.setAttribute('viewBox', '0 0 ' + iw + ' ' + ih);
     svg.setAttribute('aria-label', 'Дни маршрута');
+    var outline = route.drawnLightStyle === 'outline', neon = neonOf(route, 'spiral');
     var soft = iw * .011 * numIn(zone.softness, 100, 50, 180) / 100, pad = soft * 5;
-    svg.innerHTML = '<defs><filter id="' + id + '" filterUnits="userSpaceOnUse" x="' + -pad + '" y="' + -pad + '" width="' + (iw + 2 * pad) + '" height="' + (ih + 2 * pad) + '"><feGaussianBlur stdDeviation="' + soft + '"/></filter>' +
-      '<filter id="' + id + 'o" filterUnits="userSpaceOnUse" x="' + -pad + '" y="' + -pad + '" width="' + (iw + 2 * pad) + '" height="' + (ih + 2 * pad) + '"><feGaussianBlur stdDeviation="' + (soft * .3) + '"/></filter></defs>';
+    function blur(suffix, radius) {
+      return '<filter id="' + id + suffix + '" filterUnits="userSpaceOnUse" x="' + -pad + '" y="' + -pad + '" width="' + (iw + 2 * pad) + '" height="' + (ih + 2 * pad) + '"><feGaussianBlur stdDeviation="' + radius + '"/></filter>';
+    }
+    if (!outline) svg.innerHTML = '<defs>' + blur('', soft) + blur('o', soft * .3) + (neon ? blur('n', soft * .09) : '') + '</defs>';
     node.appendChild(svg);
     B.shapes.forEach(function (shape, d) {
       if (!shape.d) return;
-      var color = dayColor(route, d, sealColor(dayOf(route, d)) || '#ffcf5a'), f = zone.figures[d];
+      var baseColor = dayColor(route, d, sealColor(dayOf(route, d)) || '#ffcf5a'), color = neonHex(baseColor, neon), f = zone.figures[d];
       var visual = document.createElementNS(ns, 'g');
-      function glow(suffix, width, opacity) {
-        return '<path d="' + shape.d + '" fill="' + (shape.line ? 'none' : color) + '" stroke="' + color + '" stroke-linecap="round" stroke-linejoin="round" stroke-width="' + width + '" opacity="' + opacity + '" filter="url(#' + id + suffix + ')"/>';
+      function glow(suffix, width, opacity, rim) {
+        return '<path d="' + shape.d + '" fill="' + (shape.line || rim ? 'none' : color) + '" stroke="' + (rim || color) + '" stroke-linecap="round" stroke-linejoin="round" stroke-width="' + width + '" opacity="' + opacity + '" filter="url(#' + id + suffix + ')"/>';
       }
-      visual.innerHTML = glow('', shape.width + soft * 1.8, .75) + glow('o', shape.width * .75, .55);
+      if (outline) {
+        if (neon) {
+          var bright = hexRgb(color), tint = Math.min(1, neon) * .2;
+          color = rgbHex(hexRgb(baseColor).map(function (v, i) { return v + (bright[i] - v) * tint + (255 - v) * tint; }));
+        }
+        visual.innerHTML = '<path class="ys-drawn-neon-outline" d="' + shape.d + '" stroke="' + color + '"/>';
+      } else {
+        var light = glow('', shape.width + soft * 1.8, .75) + glow('o', shape.width * .75, .55);
+        if (neon) {
+          var k = Math.min(1, neon), core = rgbHex(hexRgb(color).map(function (v) { return v + (255 - v) * .52 * k; }));
+          light += glow('n', shape.line ? shape.width * .42 : iw * .0032, k * .8, core);
+        }
+        visual.innerHTML = light;
+      }
       svg.appendChild(visual);
       var hit = document.createElementNS(ns, 'path');
       hit.setAttribute('d', shape.d);
@@ -1119,15 +1136,18 @@
         hit.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onDay(d); } });
       }
       svg.appendChild(hit);
-      if (o.zones) {
-        var label = document.createElementNS(ns, 'text');
+      var label;
+      if (o.zones || o.onDay && route.drawnDayNumbers) {
+        label = document.createElementNS(ns, 'text');
         label.setAttribute('x', f.x * iw); label.setAttribute('y', f.y * ih);
-        label.setAttribute('class', 'ys-drawn-number'); label.setAttribute('font-size', iw * .023);
-        label.textContent = d; svg.appendChild(label);
-        hit.classList.add('is-guide');
+        label.setAttribute('class', 'ys-drawn-number' + (o.zones ? '' : ' ys-drawn-number--page'));
+        label.setAttribute('font-size', iw * .023);
+        label.textContent = d; labels.appendChild(label);
+        if (o.zones) hit.classList.add('is-guide');
       }
-      items[d] = { visual: visual, hit: hit };
+      items[d] = { visual: visual, hit: hit, label: label };
     });
+    svg.appendChild(labels);
     var strength = Math.min(1.45, glowPower(route));
     B.paint = function (st) {
       items.forEach(function (entry, d) {
@@ -1135,6 +1155,7 @@
         entry.visual.style.opacity = level;
         entry.visual.style.setProperty('--ys-drawn-level', level);
         entry.visual.classList.toggle('is-calling', d === st.today && st.calling && st.lv[d] > 0);
+        if (entry.label) entry.label.classList.toggle('is-future', !!st.today && d > st.today);
         if (d === st.today) entry.hit.setAttribute('aria-current', 'date'); else entry.hit.removeAttribute('aria-current');
       });
     };
@@ -2072,6 +2093,26 @@
     var preferred = width / 2 + (shift / 100 - zone.center.x) * iw * s;
     return { s: s, x: Math.max(minX, Math.min(maxX, preferred)) };
   }
+  // Заполняем окно, пока кадр вмещает разметку. На крайних форматах уменьшаем кадр и заполняем края той же картинкой.
+  function fitDrawnStage(zone, iw, ih, W, H, zoom, shift) {
+    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    Object.keys(zone.figures).forEach(function (day) {
+      var f = zone.figures[day], a = (+f.angle || 0) * Math.PI / 180;
+      var x = f.x * iw, y = f.y * ih, rx = f.rx * iw, ry = f.ry * iw * (f.type === 'petal' ? 1.65 : 1);
+      var cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a)), dx = rx * cos + ry * sin, dy = rx * sin + ry * cos;
+      left = Math.min(left, x - dx); right = Math.max(right, x + dx);
+      top = Math.min(top, y - dy); bottom = Math.max(bottom, y + dy);
+    });
+    var s = Math.max(W / iw, H / ih) * zoom, margin = Math.min(12, Math.min(W, H) * .02);
+    if (left < right && top < bottom) s = Math.min(s, (W - 2 * margin) / (right - left), (H - 2 * margin) / (bottom - top));
+    function offset(view, size, low, high, extra) {
+      var start = view - size * s, lo = margin - low * s, hi = view - margin - high * s;
+      var a = Math.max(lo, Math.min(0, start)), b = Math.min(hi, Math.max(0, start));
+      var preferred = start / 2 + extra * size * s;
+      return a <= b ? Math.max(a, Math.min(b, preferred)) : Math.max(lo, Math.min(hi, preferred));
+    }
+    return { s: s, x: offset(W, iw, left, right, shift), y: offset(H, ih, top, bottom, 0) };
+  }
   function stageFit(stage, img, zone) {
     var W = window.innerWidth, H = window.innerHeight, iw = img.naturalWidth || 16, ih = img.naturalHeight || 9;
     var tall = H / W > 1.25, sc = stageCfg(S.route || {}), s, x, y, soft = false, pathFit = false, drawn = zone && zone.figures;
@@ -2079,8 +2120,10 @@
     function num(v, def, lo, hi) { v = v == null || v === '' || isNaN(+v) ? def : +v; return Math.max(lo, Math.min(hi, v)); }
     if (drawn) {
       var zoom = tall ? 1 : num(sc.zoom, 100, 50, 100) / 100;
-      s = Math.min(W / iw, H / ih) * zoom;
-      x = (W - iw * s) / 2; y = H - ih * s;
+      var fitDrawn = fitDrawnStage(zone, iw, ih, W, H, zoom, num(tall ? sc.shiftXMobile : sc.shiftX, 0, -15, 15) / 100);
+      s = fitDrawn.s; x = fitDrawn.x; y = fitDrawn.y;
+      stage.parentNode.classList.toggle('is-extended', x > .5 || y > .5 || x + iw * s < W - .5 || y + ih * s < H - .5);
+      stage.style.setProperty('--ys-number-size', Math.max(14, Math.min(24, W * .024)) / s + 'px');
     } else if (tall && W / H < iw / ih) {
       // Телефон: спираль во всю ширину и прижата к низу; чтобы центр встал посередине — чуть крупнее (не больше чем на 8 %)
       s = W / iw;
@@ -4242,6 +4285,10 @@
     var bg = el('div', 'ys-bgwrap'), stage = el('div', 'ys-stage'), img = el('img', 'ys-master');
     var M = pickMaster(r, window.innerHeight / window.innerWidth > 1.25);
     img.alt = ''; img.src = imgSrc(S.base, M.src);
+    if (M.zone && M.zone.figures && M.src) {
+      var fillImg = el('img', 'ys-stage-fill');
+      fillImg.alt = ''; fillImg.src = img.src; bg.appendChild(fillImg);
+    }
     stage.appendChild(img); bg.appendChild(stage); page.appendChild(bg);
     var dim = el('div', 'ys-dim');
     dim.style.setProperty('--ys-dim', Math.max(0, Math.min(95, r.dimTop == null ? 60 : +r.dimTop)) / 100);
