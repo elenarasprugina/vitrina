@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208i';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208j';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -5475,17 +5475,22 @@
   }
   // Живой предпросмотр света: спираль компьютера и телефона со светом выбранного дня, меняется вместе с ползунками
   function jGlowLive(r) {
-    var st = ST.jgl = ST.jgl || { day: 5 }, last = r.days.length, i, ovs = [];
+    var st = ST.jgl = ST.jgl || { day: 5 }, last = r.days.length, i, ovs = [], drawn = r.dayMarking === 'drawn';
     function frame(key) {
       var src = key === 'mobile' ? r.masterMobile : r.masterDesktop, z = r.zones && r.zones[key];
-      if (!src || !z || !z.path || z.path.length < 25 || !z.center) return null;
+      if (drawn) {
+        z = (r.drawnZones || {})[key];
+        src = src || r.masterDesktop || r.masterMobile;
+      }
+      if (!src || !z || (drawn ? !Object.keys(z.days || {}).length : !z.path || z.path.length < 25 || !z.center)) return null;
       var img = el('img', { alt: '' }), inner = el('div', { class: 'a-jgl' }, [img]), ov = null;
       var crop = el('div', { class: 'a-jgl-crop' + (key === 'mobile' ? ' a-jgl-crop--tall' : '') }, [inner]);
       function run() {
         if (!img.naturalWidth || !window.M13R) return;
         if (ov) { ov.node.remove(); ovs.splice(ovs.indexOf(ov), 1); }
         var g = r.glow || {};
-        ov = window.M13R.bricksLayer(r, z, img.naturalWidth, img.naturalHeight, { color: g.color, dusk: Math.max(0, Math.min(90, g.dusk == null || g.dusk === '' ? 35 : +g.dusk)) / 100 });
+        ov = drawn ? window.M13R.drawnLayer(r, { figures: z.days, softness: z.softness, center: { x: .5, y: .62 } }, img.naturalWidth, img.naturalHeight, {}) :
+          window.M13R.bricksLayer(r, z, img.naturalWidth, img.naturalHeight, { color: g.color, dusk: Math.max(0, Math.min(90, g.dusk == null || g.dusk === '' ? 35 : +g.dusk)) / 100 });
         ov.paint(window.M13R.lights(r, st.day, false));
         inner.appendChild(ov.node); ovs.push(ov);
       }
@@ -5505,9 +5510,9 @@
     // «Пустить огонёк»: импульс от сегодняшнего камня к центру, как при нажатии на сайте
     var go = el('button', { type: 'button', class: 'a-btn', text: '✨ Пустить огонёк' });
     go.addEventListener('click', function () { ovs.forEach(function (o) { if (o.run) o.run(Math.min(st.day, last)); }); });
-    return el('div', { class: 'a-jgl-box' }, [field('Как светится', pick, window.M13R.spiralGlowStyle(r) === 'mirror' ?
+    return el('div', { class: 'a-jgl-box' }, [field('Как светится', pick, !drawn && window.M13R.spiralGlowStyle(r) === 'mirror' ?
       'Виден только блик текущего дня. Нажмите «Пустить огонёк», чтобы увидеть полёт пыли.' :
-      'Сегодняшний камень «дышит», до него — пройденные дни, после — будущие. Двигайте ползунки ниже — свет меняется сразу.'), el('div', null, [go]),
+      'Сегодняшний день светится ярче остальных. Двигайте ползунки ниже — свет меняется сразу.'), drawn ? null : el('div', null, [go]),
       el('div', { class: 'a-bgpvs' }, frames)]);
   }
   // Свой цвет свечения у каждого дня (days[i].glowColor); пусто — общий цвет. Пройденный день светится своим цветом, только спокойнее.
@@ -5609,8 +5614,8 @@
         rangeIn(r, 'dimTop', 'Приглушить свет сверху', { min: 0, max: 90, step: 5, def: 60, unit: ' %', hint: 'Затемнение от верха до середины кадра: чтобы луч не слепил и читалась надпись. 0 — без затемнения.' }),
         jBgLive(r),
         sub('Где спираль на экране'),
-        el('p', { class: 'a-hint', text: r.dayMarking === 'drawn' ? 'В режиме рисования фон и фигуры целиком помещаются на экране.' : 'Центр спирали (печать) сам встаёт ровно посередине экрана — тогда надписи, печать, луч и Солнце на одной линии. На компьютере спираль во весь экран.' }),
-        rangeIn(r.stage, 'zoom', 'Компьютер: насколько крупно', { min: 50, max: 100, step: 2, def: 100, unit: ' %', hint: r.dayMarking === 'drawn' ? '100 % — самый крупный размер, при котором видна вся картинка.' : '100 % — картинка во весь экран (так и решили). Меньше — спираль отдаляется, вокруг темнота, края картинки растворяются. Посмотреть — «Посмотреть страницу».' }),
+        el('p', { class: 'a-hint', text: r.dayMarking === 'drawn' ? 'В режиме рисования фон заполняет экран. Фигуры остаются в кадре при разных пропорциях окна.' : 'Центр спирали (печать) сам встаёт ровно посередине экрана — тогда надписи, печать, луч и Солнце на одной линии. На компьютере спираль во весь экран.' }),
+        rangeIn(r.stage, 'zoom', 'Компьютер: насколько крупно', { min: 50, max: 100, step: 2, def: 100, unit: ' %', hint: r.dayMarking === 'drawn' ? '100 % — картинка на весь экран. При меньшем размере края заполняются размытой копией фона.' : '100 % — картинка во весь экран (так и решили). Меньше — спираль отдаляется, вокруг темнота, края картинки растворяются. Посмотреть — «Посмотреть страницу».' }),
         el('div', { class: 'a-row' }, [
           rangeIn(r.stage, 'shiftX', 'Компьютер: подвинуть вбок', { min: -10, max: 10, step: .5, def: 0, unit: ' %', hint: 'Если глазу кажется, что центр не посередине: минус — влево, плюс — вправо.' }),
           rangeIn(r.stage, 'shiftXMobile', 'Телефон: подвинуть вбок', { min: -10, max: 10, step: .5, def: 0, unit: ' %', hint: 'На телефоне картинка во всю ширину — сдвиг возможен, только пока не откроется край.' })])
@@ -6810,7 +6815,7 @@
           guide.length > 1 ? 'Выберите день и форму. Нажмите рядом с линией, чтобы поставить фигуру на путь.' : 'Выберите день и форму. Нажмите на фон, чтобы сразу поставить фигуру.') :
         tool === 'edit' ? 'Потяните за середину, боковые точки или отдельную ручку поворота.' : 'Обведите нужное место на фоне мышью или пальцем.';
       if (!w) return;
-      var sig = JSON.stringify([z.days, z.softness, day, r.glow]);
+      var sig = JSON.stringify([z.days, z.softness, day, r.glow, r.neon, r.drawnLightStyle]);
       if (sig !== layerKey) {
         layerKey = sig;
         if (layer) layer.node.remove();
@@ -6944,7 +6949,7 @@
     return [el('div', { class: 'a-tabs' }, tools),
       el('div', { class: 'a-row' }, [field('День', daySelect), field('Готовая форма', shapeSelect)]),
       el('div', { class: 'a-backup-btns' }, [saveBtn, liftGuide, lowerGuide, flipBtn, undoBtn, eraseBtn, clearGuide]), msg, view,
-      rangeIn(z, 'softness', 'Мягкость ореола', { min: 50, max: 180, step: 5, def: 100, unit: ' %', onChange: paint })];
+      r.drawnLightStyle === 'outline' ? null : rangeIn(z, 'softness', 'Мягкость ореола', { min: 50, max: 180, step: 5, def: 100, unit: ' %', onChange: paint })];
   }
   function jBricks(r) {
     var st = ST.jbr = ST.jbr || { v: 'desktop', day: 8, sel: 0, zoom: false };
@@ -6964,7 +6969,12 @@
     head.push(selectIn(r, 'dayMarking', 'Способ разметки', [['', 'Лента'], ['drawn', 'Рисование и отдельные фигуры']], { onChange: function () { renderMain(); } }));
     if (r.dayMarking === 'drawn') src = src || r.masterDesktop || r.masterMobile;
     if (!src) return head.concat([el('p', { class: 'a-hint a-hint--warn', text: 'Картинка спирали не загружена (вкладка «Основное»).' })]);
-    if (r.dayMarking === 'drawn') return head.concat(jDrawnDays(r, key, src));
+    if (r.dayMarking === 'drawn') {
+      head.push(switchIn(r, 'drawnDayNumbers', 'Показывать номера дней на странице маршрута'));
+      head.push(selectIn(r, 'drawnLightStyle', 'Вид подсветки фигур', [['', 'Мягкое свечение'], ['outline', 'Тонкая неоновая обводка']],
+        { onChange: function () { renderMain(); } }));
+      return head.concat(jDrawnDays(r, key, src));
+    }
     if (!z || !z.path || z.path.length < 25 || !z.center) return head.concat([el('p', { class: 'a-hint a-hint--warn', text: 'Для этой картинки разметки нет — на странице вместо камней будет кнопка «Карта дня».' }),
       el('button', { type: 'button', class: 'a-btn', text: 'Взять разметку с сайта', onclick: fromSite })]);
     if (z.width == null) z.width = 100;
