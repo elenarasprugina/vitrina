@@ -2424,7 +2424,7 @@
     var f = r.final || {}, style = finalEmblemStyle(r), colors;
     if (style === 'ouroboros') {
       colors = [];
-      var mineral = ['#a63d48', '#e4dfd1', '#3b5f89', '#bd8b39'];
+      var mineral = ['#951e32', '#e4e6e2', '#1d467e', '#c49234'];
       for (var n = 1; n <= 13; n++) {
         var seal = SEAL_GLOW.indexOf(sealColor(dayOf(r, n)));
         colors.push(hexRgb(seal >= 0 ? mineral[seal] : r.id === 'red-serpent' ? mineral[(n - 1) % 4] : dayColor(r, n)));

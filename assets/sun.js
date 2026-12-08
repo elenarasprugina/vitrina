@@ -46,39 +46,91 @@
     x.restore();
   }
 
-  // Координаты центров колец в ouroboros.png: снизу, затем по часовой стрелке.
-  var SERPENT_RINGS = [[619,1117],[429,1055],[277,946],[189,791],[160,612],[219,433],[360,305],
-    [883,307],[1025,433],[1083,611],[1053,792],[960,946],[809,1056]];
+  // Координаты исходных колец, от хвоста сверху по часовой стрелке.
+  var SERPENT_SOURCE = [[883,307],[1025,433],[1083,611],[1053,792],[960,946],[809,1056],[619,1117],
+    [429,1055],[277,946],[189,791],[160,612],[219,433],[360,305]];
+  var SERPENT_CENTER = [619, 627], SERPENT_RADIUS = 463, SERPENT_GAP = .69;
+  var SERPENT_STEP = (TAU - 2 * SERPENT_GAP) / (SERPENT_SOURCE.length - 1);
+  var SERPENT_RINGS = SERPENT_SOURCE.map(function (_, i) {
+    var a = SERPENT_GAP + i * SERPENT_STEP;
+    return [SERPENT_CENTER[0] + SERPENT_RADIUS * Math.sin(a), SERPENT_CENTER[1] - SERPENT_RADIUS * Math.cos(a)];
+  });
   var serpentImage = null, serpentLayer = null;
   function serpentGold(im) {
     if (serpentImage === im) return serpentLayer;
-    serpentImage = im;
-    serpentLayer = document.createElement('canvas');
-    serpentLayer.width = serpentLayer.height = 1254;
-    var x = serpentLayer.getContext('2d');
-    // Совмещаем встречу головы с хвостом по вертикали с центром нижнего кольца.
-    for (var y = 0; y < 305; y += 2) {
-      var dx = -93 * (1 - sm((y - 199) / 106));
-      x.drawImage(im, 0, y, 1254, 2, dx, y, 1254, 2);
+    var size = 1254, source = document.createElement('canvas'), target = document.createElement('canvas');
+    source.width = source.height = size;
+    target.width = target.height = size;
+    var ctx = source.getContext('2d', { willReadFrequently: true }), out = target.getContext('2d');
+    ctx.drawImage(im, 0, 0, size, size);
+    var input = ctx.getImageData(0, 0, size, size).data, frame = out.createImageData(size, size), pixels = frame.data;
+    var cx = SERPENT_CENTER[0], cy = SERPENT_CENTER[1];
+    var angles = [0], radii = [SERPENT_RADIUS];
+    SERPENT_SOURCE.forEach(function (p) {
+      var dx = p[0] - cx, dy = p[1] - cy;
+      angles.push((Math.atan2(dx, -dy) + TAU) % TAU);
+      radii.push(Math.sqrt(dx * dx + dy * dy));
+    });
+    angles.push(TAU); radii.push(SERPENT_RADIUS);
+
+    // Интерполируем исходную дугу на общий круг, возле каждого отверстия сохраняем его локальную геометрию.
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+      var dx = x - cx, dy = y - cy, r2 = dx * dx + dy * dy;
+      if (r2 < 340 * 340 || r2 > 625 * 625) continue;
+      var a = (Math.atan2(dx, -dy) + TAU) % TAU;
+      var pos = (a - SERPENT_GAP) / SERPENT_STEP;
+      var j = Math.max(0, Math.min(12, Math.round(pos)));
+      var ring = SERPENT_RINGS[j], old = SERPENT_SOURCE[j];
+      var ox = x - ring[0], oy = y - ring[1], dist2 = ox * ox + oy * oy;
+      var local = 1 - sm((dist2 - 68 * 68) / (100 * 100 - 68 * 68));
+      var index, f;
+      if (pos < 0) { index = 0; f = a / SERPENT_GAP; }
+      else if (pos >= 12) { index = 13; f = (a - TAU + SERPENT_GAP) / SERPENT_GAP; }
+      else { index = Math.floor(pos) + 1; f = pos - Math.floor(pos); }
+      var sa = angles[index] + (angles[index + 1] - angles[index]) * f;
+      var sr = Math.sqrt(r2) + radii[index] + (radii[index + 1] - radii[index]) * f - SERPENT_RADIUS;
+      var px = (cx + sr * Math.sin(sa)) * (1 - local) + (old[0] + ox) * local;
+      var py = (cy - sr * Math.cos(sa)) * (1 - local) + (old[1] + oy) * local;
+      // Сдвиг относится только к голове и стыку, соседние кольца сохраняют форму.
+      var head = 1 - sm((Math.abs(px - cx) - 120) / 115);
+      px += 93 * (1 - sm((py - 199) / 106)) * head * (1 - local);
+      var sx = Math.floor(px), sy = Math.floor(py);
+      if (sx < 0 || sx >= size - 1 || sy < 0 || sy >= size - 1) continue;
+      var fx = px - sx, fy = py - sy, p0 = (sy * size + sx) * 4, p1 = p0 + size * 4;
+      // Интерполяция с учётом прозрачности сохраняет тонкие линии при пересчёте координат.
+      var w0 = (1 - fx) * (1 - fy) * input[p0 + 3], w1 = fx * (1 - fy) * input[p0 + 7];
+      var w2 = (1 - fx) * fy * input[p1 + 3], w3 = fx * fy * input[p1 + 7];
+      var alpha = w0 + w1 + w2 + w3;
+      if (alpha < 9) continue;
+      var to = (y * size + x) * 4;
+      for (var c = 0; c < 3; c++) pixels[to + c] = (input[p0 + c] * w0 + input[p0 + 4 + c] * w1 + input[p1 + c] * w2 + input[p1 + 4 + c] * w3) / alpha;
+      pixels[to + 3] = alpha;
     }
-    x.drawImage(im, 0, 306, 1254, 948, 0, 306, 1254, 948);
-    return serpentLayer;
+    out.putImageData(frame, 0, 0);
+    serpentImage = im; serpentLayer = target;
+    return target;
   }
   function crystal(x, at, c, i, paper, tint) {
-    var roll = rng(4143 + i * 589), rotation = roll() * TAU, r = 19 + 3 * roll(), pts = [], k;
-    for (k = 0; k < 7; k++) pts.push(P(r * (.72 + .28 * roll()), rotation + k * TAU / 7));
+    var roll = rng(4143 + i * 589), rotation = roll() * TAU, r = 21 + 5 * roll(), pts = [], k;
+    for (k = 0; k < 8; k++) pts.push(P(r * (.64 + .36 * roll()), rotation + (k + .35 * roll()) * TAU / 8));
     x.save(); x.translate(at[0], at[1]);
     strokePts(x, pts, true);
     x.fillStyle = paper ? tint ? rgba(mix(c, WHITE, .73), .8) : '#fff' : rgba(c, 1);
     x.fill();
     if (paper) { x.strokeStyle = '#795633'; x.lineWidth = 2; x.stroke(); }
     else {
-      var core = P(r * .22, rotation + .5);
+      x.save(); x.clip();
+      var core = P(r * .36, rotation + .5);
       pts.forEach(function (p, j) {
         strokePts(x, [core, p, pts[(j + 1) % pts.length]], true);
-        x.fillStyle = rgba(mix(c, j % 3 === 0 ? WHITE : [28, 23, 24], .10 + roll() * .22), .8);
+        x.fillStyle = rgba(mix(c, j % 3 === 0 ? [223, 211, 191] : [21, 22, 24], .10 + roll() * .23), .85);
         x.fill();
       });
+      for (k = 0; k < 10; k++) {
+        x.fillStyle = rgba(k % 2 ? [28, 26, 28] : c, .13);
+        x.fillRect((roll() - .5) * 2 * r, (roll() - .5) * 2 * r, 2 + roll() * 5, 1 + roll() * 3);
+      }
+      x.restore();
     }
     x.restore();
   }
