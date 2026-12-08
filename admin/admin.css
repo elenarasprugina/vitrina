@@ -443,6 +443,7 @@ audio.a-media{background:none;height:40px}
 .a-jsun-scr{flex:1 1 220px;max-width:300px;aspect-ratio:1;border-radius:12px;padding:6%;background:radial-gradient(90% 70% at 50% 45%,#6b4416 0%,#3a220a 45%,#160c03 100%)}
 .a-jsun-cv{display:block;width:100%;aspect-ratio:1}
 .a-jsun-cv--paper{flex:1 1 160px;max-width:220px;width:auto;border-radius:12px;border:1px solid #e3d9c7;background:#fff}
+.a-jsun-cv--paper[hidden]{display:none}
 /* Рисовалка растений */
 .a-jpl{touch-action:none}
 .a-jpl.is-draw,.a-jpl.is-fig,.a-jpl.is-img{cursor:crosshair}

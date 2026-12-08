@@ -2390,7 +2390,19 @@
      (оба — assets/sun.js, M13S), 'kaleido' — калейдоскоп маршрута. Прежняя мандала заменена филигранью ('mandala' → филигрань).
      final.sunLine — толщина линий, % (40…220, по умолчанию 100); final.sunBack — лёгкое напыление под узором (по умолчанию нет);
      final.pdfHint — подсказка цвета в PDF для раскрашивания (по умолчанию да); блеск и искорки — неон route.neon.mandala. */
-  function finSunStyle() { var s = finCfg().sun; return s === 'kaleido' && window.M13K ? 'kaleido' : !window.M13S ? 'kaleido' : s === 'lace' ? 'lace' : 'filigree'; }
+  function finalEmblemStyle(r) {
+    var f = r.final || {}, s = f.sun;
+    if (!window.M13S || s === 'kaleido' && window.M13K) return 'kaleido';
+    if (s === 'picture' && f.sunImage) return 'picture';
+    if (s === 'ouroboros' || (!s && r.id === 'red-serpent')) return 'ouroboros';
+    return s === 'lace' ? s : 'filigree';
+  }
+  function finSunStyle() { return finalEmblemStyle(S.route); }
+  function loadFinalPicture(done) {
+    var o = finSunOpts();
+    if (o.style === 'picture' || o.style === 'ouroboros') window.M13S.loadPicture(o.pictureSrc).then(done);
+    else done(null);
+  }
   function finStyle() { return kalStyle(S.route); }
   function numIn(v, def, lo, hi) { v = v == null || v === '' || isNaN(+v) ? def : +v; return Math.max(lo, Math.min(hi, v)); }
   // Данные Солнца: 12 делений — цвета стёклышек дней; в центре — стёклышки человека (середина — первое состояние выхода, ничего — золото;
@@ -2408,10 +2420,21 @@
     }
     return window.M13S.data(finSeed(), cols, center.slice(0, 13), glassLook(r, 'days'), glassLook(r, 'states'));
   }
-  function finSunOpts(mode) {
-    var f = finCfg();
-    return { style: finSunStyle(), thick: numIn(f.sunLine, 100, 40, 220) / 100, back: f.sunBack === true, mode: mode || 'screen', hint: f.pdfHint !== false, shine: .76 + .6 * neonOf(S.route, 'mandala') };
+  function finalEmblemOpts(r, base, mode) {
+    var f = r.final || {}, style = finalEmblemStyle(r), colors;
+    if (style === 'ouroboros') {
+      colors = [];
+      var mineral = ['#a63d48', '#e4dfd1', '#3b5f89', '#bd8b39'];
+      for (var n = 1; n <= 13; n++) {
+        var seal = SEAL_GLOW.indexOf(sealColor(dayOf(r, n)));
+        colors.push(hexRgb(seal >= 0 ? mineral[seal] : r.id === 'red-serpent' ? mineral[(n - 1) % 4] : dayColor(r, n)));
+      }
+    }
+    return { style: style, serpentColors: colors, pictureSrc: imgSrc(base, style === 'ouroboros' ? 'assets/ouroboros.png' : f.sunImage),
+      thick: numIn(f.sunLine, 100, 40, 220) / 100, back: f.sunBack === true, mode: mode || 'screen', hint: f.pdfHint !== false,
+      shine: style === 'ouroboros' ? numIn(f.ouroborosShine, 85, 0, 150) / 100 : .76 + .6 * neonOf(r, 'mandala') };
   }
+  function finSunOpts(mode) { return finalEmblemOpts(S.route, S.base, mode); }
   function finBeamW(C) { return Math.max(70, Math.min(480, C.rx * 3.1)); }
   // Звёздочки у строки «Увидимся за поворотом…» — как у подписи на витрине (route.final.star: none | before | after | both, starKind)
   var STAR_PATH = { spark: 'M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z',
@@ -2733,6 +2756,7 @@
     var r = S.route, tx = r.texts || {}, f = finCfg(), W = 1080, H = 1350, cv = document.createElement('canvas'), x = cv.getContext('2d'), c = S.code, cards = f.saveCards !== false && c;
     var P = saveBgOf(f);
     cv.width = W; cv.height = H;
+    var picture;
     function paint() {
       var cy = cards ? 470 : 540, R = cards ? 270 : 320, g = x.createRadialGradient(W / 2, cy, 40, W / 2, cy, 1050), i;
       g.addColorStop(0, P.bg[0]); g.addColorStop(.28, P.bg[1]); g.addColorStop(.62, P.bg[2]); g.addColorStop(1, P.bg[3]);
@@ -2757,7 +2781,7 @@
         x.fillStyle = g; x.fillRect(0, 0, W, H);
       }
       x.globalCompositeOperation = 'source-over';
-      if (finSunStyle() !== 'kaleido') { var so = finSunOpts('screen'); so.ground = P.light ? 'light' : ''; window.M13S.still(x, finSunData(), W / 2, cy, R, so); }
+      if (finSunStyle() !== 'kaleido') { var so = finSunOpts('screen'); so.ground = P.light ? 'light' : ''; so.picture = picture; window.M13S.still(x, finSunData(), W / 2, cy, R, so); }
       else if (window.M13K) window.M13K.still(x, finSeed(), W / 2, cy, R, finStyle(), finEx(), kalLook(S.route));
       function spaced(t) { return String(t).toUpperCase().split('').join(String.fromCharCode(8202)); }
       x.textAlign = 'center';
@@ -2782,7 +2806,10 @@
       cb(cv);
     }
     function fonts() { if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 66px "Cormorant Garamond"'), document.fonts.load('italic 500 40px "Cormorant Garamond"')]).then(paint, paint); else paint(); }
-    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), fonts); else fonts();
+    loadFinalPicture(function (im) {
+      picture = im;
+      if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), fonts); else fonts();
+    });
   }
 
   /* PDF A4 (книжный) для раскрашивания: Солнце чёрными линиями на белом (подсказка цвета — final.pdfHint), чтобы распечатать.
@@ -2834,6 +2861,7 @@
     var ink = line ? '#2a2a2a' : '#5a3a12', soft = line ? '#8a8a8a' : '#9a7a4c', cards = !line && f.saveCards !== false && c;
     cv.width = W; cv.height = H;
     function spaced(t) { return String(t).toUpperCase().split('').join(String.fromCharCode(8202)); }
+    var picture;
     function paint(logo) {
       x.fillStyle = line ? '#fff' : '#fffaf1'; x.fillRect(0, 0, W, H);
       var cy = line ? 1560 : 1300, R = line ? 1080 : 930;
@@ -2843,7 +2871,10 @@
         g.addColorStop(0, 'rgba(240,196,110,.35)'); g.addColorStop(1, 'rgba(240,196,110,0)');
         x.fillStyle = g; x.fillRect(0, 0, W, H);
       }
-      if (window.M13S) window.M13S.still(x, finSunData(), W / 2, cy, R, finSunOpts(line ? 'paper' : 'screen'));
+      if (window.M13S) {
+        var opts = finSunOpts(line ? 'paper' : 'screen'); opts.picture = picture;
+        window.M13S.still(x, finSunData(), W / 2, cy, R, opts);
+      }
       x.textAlign = 'center';
       x.fillStyle = soft; x.font = '500 64px "Cormorant Garamond", Georgia, serif';
       x.fillText(spaced('13 MIRRORS · ' + (r.title || '')), W / 2, 200);
@@ -2873,7 +2904,10 @@
       var go = function () { if ((f.brand || 'logo') === 'logo') logoTint(ink, 90, paint); else paint(null); };
       if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 150px "Cormorant Garamond"'), document.fonts.load('italic 500 90px "Cormorant Garamond"')]).then(go, go); else go();
     }
-    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), fonts); else fonts();
+    loadFinalPicture(function (im) {
+      picture = im;
+      if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), fonts); else fonts();
+    });
   }
 
   // o: { instant — сразу последний кадр (после конца маршрута), music — уже запущенная музыка (из нажатия) }
@@ -2897,7 +2931,7 @@
     // Сохранить Солнце — две маленькие кнопки рядом: картинка для телефона и PDF A4 для раскрашивания (route.final.pdf = false — только картинка)
     if (per) {
       [[tx.finSavePng || 'Картинка для телефона', function () { sunImage(function (c) { saveCanvas(c, finFileName(S.code, '-solnce')); }); }]]
-        .concat(f.pdf === false ? [] : [[tx.finSaveLine || 'PDF для раскрашивания', function () { sunPdf(true); }]]).forEach(function (o) {
+        .concat(f.pdf === false || finSunStyle() === 'picture' ? [] : [[tx.finSaveLine || 'PDF для раскрашивания', function () { sunPdf(true); }]]).forEach(function (o) {
           var b = el('button', 'ys-code-b ys-fin-save', o[0]); b.type = 'button';
           b.addEventListener('click', function (e) { e.stopPropagation(); o[1](); });
           btns.appendChild(b);
@@ -2954,9 +2988,12 @@
     sun.classList.add('is-from');
     var sunSt = finSunStyle(), kal = null, sunL = null, seed = finSeed(), ex = null, sunD = null;
     if (sunSt === 'kaleido') { ex = finEx(); kal = window.M13K ? window.M13K.Kaleido(kc, 0, { style: finStyle(), look: kalLook(r), ex: { sym: 6 } }) : null; if (kal) kal.show(seed, ex); }
-    else { sunD = finSunData(); sunL = window.M13S.Sun(kc, finSunOpts()); }
+    else {
+      sunD = finSunData(); sunL = window.M13S.Sun(kc, finSunOpts());
+      if (sunSt === 'picture' || sunSt === 'ouroboros') loadFinalPicture(function () {});
+    }
     // Камни-картинки («своя картинка» стёклышка) — заранее, чтобы Солнце раскрылось сразу с ними
-    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), function () { if (sunL && sunOn) sunL.show(sunD); });
+    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), function () { if (sunL && sunOn && sunSt !== 'ouroboros' && sunSt !== 'picture') sunL.show(sunD); });
     sun.classList.toggle('is-fili', sunSt !== 'kaleido');
 
     // Сгустки света: { c, s0 — откуда по пути, t0 — когда, k — вид }
@@ -4309,7 +4346,7 @@
     stageMusicPlayer: stageMusicPlayer, playStageMusic: playStageMusic, stopStageMusic: stopStageMusic,
     trace: trace, bricksLayer: bricksLayer, lights: lights, dayColor: dayColor, sealColor: sealColor, glowPower: glowPower, spiralGlowStyle: spiralGlowStyle, sparkPower: sparkPower, sparkSpeed: sparkSpeed, PATH_DAYS: PATH_DAYS, SPAN: SPAN, finalScene: finalScene, datesText: datesText,
     untag: untag, lineAlign: lineAlign, readCode: readCode, makeCode: makeCode, newCode: newCode, deckOf: deckOf, cardFor: cardFor, cardsOf: cardsOf, keyNorm: keyNorm,
-    kaleido: Kaleido, kalSeed: kalSeed, kalEx: kalEx, kalShow: kalShow, kalStyle: kalStyle, kalLook: kalLook, routeSeed: routeSeed, statesOf: statesOf, statesText: statesText,
+    finalEmblemOpts: finalEmblemOpts, kaleido: Kaleido, kalSeed: kalSeed, kalEx: kalEx, kalShow: kalShow, kalStyle: kalStyle, kalLook: kalLook, routeSeed: routeSeed, statesOf: statesOf, statesText: statesText,
     wheelNode: wheelNode, zoneName: zoneName, diskNode: diskNode, DISK_ZONES: DISK_ZONES, DISK_DEF: DISK_DEF, DISK_FAMILY: DISK_FAMILY, DISK_AREAS_DEF: DISK_AREAS_DEF, ovalOf: ovalOf, ovalFix: ovalFix, ovalPt: ovalPt, ovalAreas: ovalAreas, spiralPts: spiralPts, OVAL_DEF: OVAL_DEF,
     diskName: diskName, diskAreas: diskAreas, diskPlaceholder: diskPlaceholder, diskHit: diskHit, diskMarked: diskMarked, diskWord: diskWord, markGlass: markGlass, CARD_TOKENS: CARD_TOKENS, spiralButton: gatherButton, plantsLayer: plantsLayer, PLANTS: PLANTS, PLANT_FIGS: PLANT_FIGS,
     GIFT_ZONES: GIFT_ZONES, GLASS_DEF: GLASS_DEF, hexRgb: hexRgb, glassLook: glassLook, dayGlass: dayGlass, giftGlass: giftGlass, glassDaysOf: glassDaysOf, makeGift: makeGift, readGift: readGift };
