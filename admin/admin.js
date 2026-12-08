@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208k';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208l';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -5510,7 +5510,7 @@
     // «Пустить огонёк»: импульс от сегодняшнего камня к центру, как при нажатии на сайте
     var go = el('button', { type: 'button', class: 'a-btn', text: '✨ Пустить огонёк' });
     go.addEventListener('click', function () { ovs.forEach(function (o) { if (o.run) o.run(Math.min(st.day, last)); }); });
-    return el('div', { class: 'a-jgl-box' }, [field('Как светится', pick, !drawn && window.M13R.spiralGlowStyle(r) === 'mirror' ?
+    return el('div', { class: 'a-jgl-box' }, [field('Как светится', pick, drawn ? 'Подсвечивается только фигура текущего дня.' : window.M13R.spiralGlowStyle(r) === 'mirror' ?
       'Виден только блик текущего дня. Нажмите «Пустить огонёк», чтобы увидеть полёт пыли.' :
       'Сегодняшний день светится ярче остальных. Двигайте ползунки ниже — свет меняется сразу.'), drawn ? null : el('div', null, [go]),
       el('div', { class: 'a-bgpvs' }, frames)]);
@@ -5553,7 +5553,7 @@
     ]);
   }
   function jMain(r) {
-    var tx = r.texts;
+    var tx = r.texts, drawn = r.dayMarking === 'drawn';
     function keyIn(m, label) {
       var i = el('input', { class: 'a-input', type: 'text', autocomplete: 'off', placeholder: 'например, солнце-путь' });
       i.value = r._keys[m] || '';
@@ -5637,7 +5637,8 @@
         switchIn(r.plants, 'on', 'Светящиеся растения', { defTrue: true })
       ], { open: false }),
       r.scene === 'doors' ? null : block('Свет кирпичей', [
-        el('p', { class: 'a-hint', text: 'Кирпичи — это время маршрута, не личный путь: сегодняшний «дышит» и зовёт, после нажатия светится ровно; пройденные светятся спокойно, будущие — в тени. Где лежат кирпичи — вкладка «Кирпичи на спирали», там же видно, как светится каждый день.' }),
+        el('p', { class: 'a-hint', text: drawn ? 'На странице светится фигура текущего дня. Когда маршрут пройден, виден фон. Все фигуры с номерами можно посмотреть во вкладке «Кирпичи на спирали».' :
+          'Кирпичи — это время маршрута, не личный путь: сегодняшний «дышит» и зовёт, после нажатия светится ровно; пройденные светятся спокойно, будущие — в тени. Где лежат кирпичи — вкладка «Кирпичи на спирали», там же видно, как светится каждый день.' }),
         jGlowLive(r),
         selectIn(r.glow, 'style', 'Вид подсветки пути', [['ribbon', 'По разметке'], ['reflection', 'Мягкий отблеск'], ['points', 'Точки в песке'], ['mirror', 'Зеркало в песке']],
           { def: glowStyle, onChange: function () { renderMain(); } }),
@@ -5662,8 +5663,8 @@
           hint: 'Время от блика до центра. Последние песчинки плавно гаснут у центра.' }) :
           rangeIn(r.glow, 'sparkSpeed', 'Огонёк к центру — скорость', { min: 30, max: 250, step: 10, def: 100, unit: ' %', hint: '100 % — как было: от последнего камня огонёк долетает за 0,7 с, от первого — за 2 с. Меньше — медленнее и спокойнее (50 % — вдвое дольше), больше — быстрее. Посмотреть — кнопка «Пустить огонёк» над картинками.' }),
         rangeIn(r.glow, 'today', mirror ? 'Яркость сегодняшнего блика' : 'Сегодняшний кирпич', { min: 0, max: 100, step: 5, def: 100, unit: ' %' }),
-        mirror ? null : rangeIn(r.glow, 'done', 'Прошедшие дни', { min: 0, max: 100, step: 5, def: 55, unit: ' %' }),
-        mirror ? null : rangeIn(r.glow, 'future', 'Будущие дни', { min: 0, max: 100, step: 5, def: 12, unit: ' %' }),
+        mirror || drawn ? null : rangeIn(r.glow, 'done', 'Прошедшие дни', { min: 0, max: 100, step: 5, def: 55, unit: ' %' }),
+        mirror || drawn ? null : rangeIn(r.glow, 'future', 'Будущие дни', { min: 0, max: 100, step: 5, def: 12, unit: ' %' }),
         rangeIn(r.glow, 'dusk', 'Сумрак на спирали', { min: 0, max: 80, step: 5, def: 35, unit: ' %', hint: 'Насколько притушить камни, которые не светятся: чем больше, тем ярче на их фоне путь. 0 — картинка как есть. До 5 октября спираль показывается без сумрака и без света.' }),
         mirror ? null : sub('Свой цвет у каждого дня'),
         mirror ? null : jDayColors(r)
@@ -7003,7 +7004,6 @@
     if (r.dayMarking === 'drawn') src = src || r.masterDesktop || r.masterMobile;
     if (!src) return head.concat([el('p', { class: 'a-hint a-hint--warn', text: 'Картинка спирали не загружена (вкладка «Основное»).' })]);
     if (r.dayMarking === 'drawn') {
-      head.push(switchIn(r, 'drawnDayNumbers', 'Показывать номера дней на странице маршрута'));
       head.push(selectIn(r, 'drawnLightStyle', 'Вид подсветки фигур', [['', 'Мягкое свечение'], ['outline', 'Тонкая неоновая обводка']],
         { onChange: function () { renderMain(); } }));
       return head.concat(jDrawnDays(r, key, src));

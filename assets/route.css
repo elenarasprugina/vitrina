@@ -73,7 +73,7 @@
 .ys-fin.is-out{opacity:0;transition-duration:.6s}
 .ys-fin.is-end{cursor:default}
 .ys-fin-on .ys-hud,.ys-fin-on .ys-me,.ys-fin-on .ys-back{opacity:0;pointer-events:none;transition:opacity .6s}
-.ys-fin-on.ys-fin-flashes .ys-drawn-days{visibility:hidden}
+.ys-fin-on .ys-drawn-days{display:none}
 .ys-fin-fx{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ys-fin-video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:0;transition:opacity .9s ease;pointer-events:none}
 .ys-fin-video.is-on{opacity:1}
@@ -793,10 +793,8 @@ body.ty-bt-ln :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-c
 .ys-drawn-neon-outline{fill:none;stroke-width:1.35px;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .ys-drawn-hit{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
 .ys-drawn-hit.is-line{fill:none;pointer-events:stroke}
-.ys-drawn-hit.is-guide,.ys-drawn-hit:focus-visible{stroke:#8af9f2;stroke-width:2px;vector-effect:non-scaling-stroke;outline:none}
+.ys-drawn-hit:focus-visible{stroke:#8af9f2;stroke-width:2px;vector-effect:non-scaling-stroke;outline:none}
 .ys-drawn-number{fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#2d1b14;stroke-width:3px}
-.ys-drawn-number--page{font-size:var(--ys-number-size,18px);font-weight:650;vector-effect:non-scaling-stroke}
-.ys-drawn-number--page.is-future{opacity:.74}
 .ys-drawn-days svg g.is-calling{animation:ys-drawn-breathe 3.2s ease-in-out infinite}
 @keyframes ys-drawn-breathe{0%,100%{opacity:calc(var(--ys-drawn-level) * .68)}50%{opacity:var(--ys-drawn-level)}}
 .ys-drawn-days svg g.is-center-lit{opacity:1!important;transition:opacity .4s}
