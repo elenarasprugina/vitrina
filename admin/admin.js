@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208g';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208h';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -3526,7 +3526,7 @@
     var src = DATA.journeys.items.filter(function (x) { return x.id === r._from; })[0], out = [], n = r.days.length;
     function row(ok, text, tab) { out.push([ok, text, tab]); }
     function cnt(f) { return r.days.filter(f).length; }
-    function z(k) { var x = r.zones && r.zones[k]; return !!(x && x.path && x.path.length >= 25 && x.center); }
+    function z(k) { if (r.dayMarking === 'drawn') { var layout = (r.drawnZones || {})[k]; return Object.keys((layout || {}).days || {}).length === n; } var x = r.zones && r.zones[k]; return !!(x && x.path && x.path.length >= 25 && x.center); }
     var W = window.M13R ? window.M13R.wordsOf(r) : { name: 'Солнце' };
     row(!!(r.title || '').trim(), 'Название маршрута', 'main');
     row(/^\d{4}-\d{2}-\d{2}$/.test(r.start || ''), 'Первый день' + (r.start ? ': ' + jDateText(r.start) : ''), 'main');
@@ -3543,7 +3543,7 @@
     } else {
     row(!!(r.masterDesktop && r.masterMobile) && !(src && (r.masterDesktop === src.masterDesktop || r.masterMobile === src.masterMobile)),
       src && (r.masterDesktop === src.masterDesktop || r.masterMobile === src.masterMobile) ? 'Картинка пути — пока та же, что у «' + src.title + '» (своя — «Основное» → «Спираль»)' : 'Картинка пути: для компьютера и для телефона', 'main');
-    var oldZ = src && (r.masterDesktop !== src.masterDesktop || r.masterMobile !== src.masterMobile) && JSON.stringify(r.zones || {}) === JSON.stringify(src.zones || {});
+    var oldZ = r.dayMarking !== 'drawn' && src && (r.masterDesktop !== src.masterDesktop || r.masterMobile !== src.masterMobile) && JSON.stringify(r.zones || {}) === JSON.stringify(src.zones || {});
     row(z('desktop') && z('mobile') && !oldZ, oldZ ? 'Разметка шагов — ещё от картинки «' + src.title + '»: разметьте по новой картинке' : 'Разметка шагов на картинке пути (компьютер и телефон)', 'bricks');
     }
     row(cnt(function (d) { return !!d.image; }) === n, 'Картинки дней: ' + cnt(function (d) { return !!d.image; }) + ' из ' + n, 'days');
@@ -6649,6 +6649,198 @@
   // Кирпичи на спирали: где на картинке лежат 12 дней и центр. Всё тянется мышкой или пальцем.
   // Жёлтые кружки — середины дней, белые — стыки между днями, оранжевые квадратики — внешний край камня (ширина полосы),
   // голубой — центр (день 13) и его края. Можно выбрать один день — тогда видны только его кружки.
+  function jDrawnDays(r, key, src) {
+    var all = r.drawnZones = r.drawnZones || {}, z = all[key] = all[key] || { days: {} }, last = r.days.length;
+    var M = window.M13R, day = 1, tool = 'contour', pending = null, drag = null, undo = null, points = null;
+    var w = 0, h = 0, ns = 'http://www.w3.org/2000/svg';
+    var wrap = el('div', { class: 'a-jbr' }), view = el('div', { class: 'a-jbr-view a-drawn-view' + (key === 'mobile' ? ' a-jbr-view--tall' : '') }, [wrap]);
+    var img = el('img', { alt: 'Фон маршрута' }), svg = document.createElementNS(ns, 'svg'), layer, layerKey;
+    var guide = z.guide || [], shapes = [['oval', 'Овал'], ['circle', 'Круг'], ['petal', 'Лепесток / чешуя'], ['diamond', 'Ромб']];
+    var daySelect = uiSelect(r.days.map(function (_, i) { return [String(i + 1), 'День ' + (i + 1)]; }));
+    var shapeSelect = uiSelect(shapes);
+    daySelect.setAttribute('aria-label', 'День');
+    shapeSelect.setAttribute('aria-label', 'Готовая форма');
+    var saveBtn = btn('Назначить выбранному дню', apply), undoBtn = btn('Отменить последнее', rollback), eraseBtn = btn('Убрать фигуру дня', erase);
+    var clearGuide = btn('Убрать линию для фигур', function () { remember(); delete z.guide; guide = []; changed(); paint(); });
+    var flipBtn = btn('Развернуть на 180°', function () {
+      var f = pending || z.days[day]; if (!f) return;
+      if (!pending) remember();
+      f.angle = ((+f.angle || 0) + 180) % 360;
+      if (!pending) changed();
+      paint();
+    });
+    var msg = el('p', { class: 'a-hint', role: 'status' });
+    var tools = [['contour','Обвести область'], ['line','Нарисовать световую линию'], ['guide','Нарисовать путь для фигур'], ['place','Поставить фигуру'], ['edit','Двигать и поворачивать']].map(function (item) {
+      return el('button', { type: 'button', text: item[1], 'data-tool': item[0], onclick: function () { tool = item[0]; paint(); } });
+    });
+    function uiSelect(items) {
+      return el('select', { class: 'a-input' }, items.map(function (item) { return el('option', { value: item[0], text: item[1] }); }));
+    }
+    function btn(t, f) { return el('button', { type: 'button', class: 'a-btn a-btn--small', text: t, onclick: f }); }
+    function remember() { undo = clone(z); }
+    function rollback() {
+      if (!undo) return;
+      z.days = undo.days; z.guide = undo.guide; guide = z.guide || []; undo = null; pending = null;
+      changed(); paint();
+    }
+    function apply() {
+      if (!pending) return;
+      remember(); z.days[day] = pending; pending = null;
+      changed(); paint();
+    }
+    function erase() {
+      if (!z.days[day]) return;
+      remember(); delete z.days[day]; changed(); paint();
+    }
+    function at(e) {
+      var rc = wrap.getBoundingClientRect();
+      return [Math.max(0, Math.min(1, (e.clientX - rc.left) / rc.width)), Math.max(0, Math.min(1, (e.clientY - rc.top) / rc.height))];
+    }
+    function px(p) { return [p[0] * w, p[1] * h]; }
+    function snapped(p) {
+      var best = { x: p[0], y: p[1], angle: 0 }, nearest = Infinity, atPx = px(p);
+      guide.slice(1).forEach(function (b, i) {
+        var a = guide[i], ax = (b[0] - a[0]) * w, ay = (b[1] - a[1]) * h, start = px(a), len = ax * ax + ay * ay;
+        if (!len) return;
+        var t = Math.max(0, Math.min(1, ((atPx[0] - start[0]) * ax + (atPx[1] - start[1]) * ay) / len));
+        var distance = Math.hypot(atPx[0] - start[0] - t * ax, atPx[1] - start[1] - t * ay);
+        if (distance < nearest && distance <= w * .06) {
+          nearest = distance;
+          best = { x: a[0] + t * (b[0] - a[0]), y: a[1] + t * (b[1] - a[1]), angle: Math.atan2(ay, ax) * 180 / Math.PI };
+        }
+      });
+      return best;
+    }
+    function figureFromStroke(list, type) {
+      var xs = list.map(function (p) { return p[0]; }), ys = list.map(function (p) { return p[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var x = (x0 + x1) / 2, y = (y0 + y1) / 2, rx = Math.max(.005, (x1 - x0) / 2), ry = Math.max(.005, (y1 - y0) * h / w / 2);
+      return { type: type, x: x, y: y, rx: rx, ry: ry, angle: 0,
+        points: list.map(function (p) { return [(p[0] - x) / rx, (p[1] - y) * h / w / ry]; }) };
+    }
+    function drawGuide(list, cls) {
+      return list && list.length > 1 ? '<polyline class="' + cls + '" points="' + list.map(function (p) { return px(p).join(','); }).join(' ') + '"/>' : '';
+    }
+    function handPoint(f, x, y) {
+      var a = (f.angle || 0) * Math.PI / 180;
+      return [f.x * w + x * Math.cos(a) - y * Math.sin(a), f.y * h + x * Math.sin(a) + y * Math.cos(a)];
+    }
+    function paint() {
+      tools.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tool') === tool); });
+      saveBtn.disabled = !pending; undoBtn.disabled = !undo; eraseBtn.disabled = !z.days[day]; clearGuide.disabled = guide.length < 2;
+      flipBtn.disabled = !pending && !z.days[day];
+      msg.textContent = pending ? 'Фигура готова. Выберите день и нажмите «Назначить выбранному дню».' :
+        tool === 'guide' ? 'Проведите линию. Затем выберите «Поставить фигуру» и нажимайте вдоль пути.' :
+        tool === 'place' ? guide.length > 1 ? 'Нажмите рядом с линией. Фигура встанет на путь и повернётся вдоль него.' : 'Нажмите на фон, чтобы поставить фигуру.' :
+        tool === 'edit' ? 'Потяните за середину, боковые точки или отдельную ручку поворота.' : 'Обведите нужное место на фоне мышью или пальцем.';
+      if (!w) return;
+      var sig = JSON.stringify([z.days, z.softness, day, r.glow]);
+      if (sig !== layerKey) {
+        layerKey = sig;
+        if (layer) layer.node.remove();
+        layer = M.drawnLayer(r, { figures: z.days, softness: z.softness, center: { x: .5, y: .62 } }, w, h, {});
+        layer.paint(M.lights(r, day, false)); wrap.insertBefore(layer.node, svg);
+      }
+      var s = drawGuide(guide, 'a-drawn-guide') + drawGuide(points, 'a-drawn-pencil'), scale = w / (wrap.clientWidth || w);
+      Object.keys(z.days).forEach(function (d) {
+        var f = z.days[d];
+        s += '<path data-day="' + (+d) + '" class="a-drawn-outline' + (+d === day ? ' is-active' : '') + '" d="' + M.figurePath(f, w, h) + '"/>' +
+          '<text x="' + f.x * w + '" y="' + f.y * h + '" class="ys-drawn-number" font-size="' + 14 * scale + '">' + (+d) + '</text>';
+      });
+      function dot(p, id) { return '<circle data-handle="' + id + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (8 * scale) + '"/>'; }
+      var f = z.days[day];
+      if (tool === 'edit' && f && !pending) {
+        var a = handPoint(f, 0, -f.ry * w), b = handPoint(f, 0, -f.ry * w - 24 * scale);
+        s += '<path class="a-drawn-guide" d="M' + a.join(' ') + 'L' + b.join(' ') + '"/>' +
+          dot(handPoint(f, 0, 0), 'move') + dot(handPoint(f, f.rx * w, 0), 'width') +
+          dot(handPoint(f, 0, f.ry * w), 'height') + dot(b, 'angle');
+      }
+      if (pending) s += '<path class="a-drawn-outline is-new" d="' + M.figurePath(pending, w, h) + '"/>';
+      svg.innerHTML = s;
+    }
+    daySelect.addEventListener('change', function () { day = +daySelect.value; paint(); });
+    shapeSelect.addEventListener('change', function () {
+      var f = pending || (tool === 'edit' ? z.days[day] : null);
+      if (!f) return;
+      if (!pending) remember();
+      f.type = shapeSelect.value;
+      if (f.type === 'circle') f.ry = f.rx;
+      if (!pending) changed();
+      paint();
+    });
+    svg.addEventListener('pointerdown', function (e) {
+      if (!w || !e.isPrimary || e.button !== 0) return;
+      var p = at(e);
+      if (tool === 'place') {
+        pending = snapped(p);
+        pending.type = shapeSelect.value; pending.rx = .043; pending.ry = pending.type === 'circle' ? .043 : .026;
+        paint(); return;
+      }
+      if (tool === 'edit') {
+        var d = +e.target.getAttribute('data-day'), handle = e.target.getAttribute('data-handle');
+        if (d) { day = d; daySelect.value = String(day); handle = 'move'; }
+        if (!handle || !z.days[day]) { paint(); return; }
+        remember();
+        drag = { id: e.pointerId, handle: handle, start: p, before: clone(z.days[day]) };
+      } else {
+        points = [p]; drag = { id: e.pointerId, tool: tool };
+      }
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault(); paint();
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      var p = at(e), f = z.days[day];
+      if (points) {
+        addPoint(p);
+      } else if (f) {
+        var original = drag.before, a = (original.angle || 0) * Math.PI / 180, dx = p[0] - f.x, dy = (p[1] - f.y) * h / w;
+        if (drag.handle === 'move') { f.x = Math.max(0, Math.min(1, original.x + p[0] - drag.start[0])); f.y = Math.max(0, Math.min(1, original.y + p[1] - drag.start[1])); }
+        else if (drag.handle === 'angle') f.angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+        else {
+          var width = drag.handle === 'width';
+          f[width ? 'rx' : 'ry'] = Math.max(.005, Math.abs(width ? dx * Math.cos(a) + dy * Math.sin(a) : dy * Math.cos(a) - dx * Math.sin(a)));
+          if (f.type === 'circle') { if (width) f.ry = f.rx; else f.rx = f.ry; }
+        }
+      }
+      paint();
+    });
+    function addPoint(p) {
+      var prev = points[points.length - 1];
+      if (Math.hypot((p[0] - prev[0]) * w, (p[1] - prev[1]) * h) <= w * .002) return;
+      if (points.length >= 240) points = points.filter(function (_, i) { return i % 2 === 0; });
+      points.push(p);
+    }
+    function release(e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      var active = drag; drag = null;
+      if (points && e.type === 'pointerup') addPoint(at(e));
+      if (e.type === 'pointercancel') {
+        if (active.before) z.days[day] = active.before;
+      } else if (points && points.length >= (active.tool === 'contour' ? 3 : 2)) {
+        if (active.tool === 'guide') { remember(); z.guide = guide = points; changed(); }
+        else pending = figureFromStroke(points, active.tool);
+      } else if (active.before) changed();
+      points = null; paint();
+    }
+    svg.addEventListener('pointerup', release);
+    svg.addEventListener('pointercancel', release);
+    svg.setAttribute('class', 'a-drawn-editor');
+    svg.setAttribute('aria-label', 'Разметка на фоне');
+    wrap.appendChild(img); wrap.appendChild(svg);
+    img.addEventListener('load', function () {
+      w = img.naturalWidth; h = img.naturalHeight;
+      wrap.style.maxWidth = (68 * w / h) + 'vh';
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); paint();
+    });
+    img.src = imgSrc(src);
+    LIVE.push({ node: wrap, run: function () { if (!drag) paint(); } });
+    paint();
+    return [el('div', { class: 'a-tabs' }, tools),
+      el('div', { class: 'a-row' }, [field('День', daySelect), field('Готовая форма', shapeSelect)]),
+      el('div', { class: 'a-backup-btns' }, [saveBtn, flipBtn, undoBtn, eraseBtn, clearGuide]), msg, view,
+      rangeIn(z, 'softness', 'Мягкость ореола', { min: 50, max: 180, step: 5, def: 100, unit: ' %', onChange: paint })];
+  }
   function jBricks(r) {
     var st = ST.jbr = ST.jbr || { v: 'desktop', day: 8, sel: 0, zoom: false };
     r.zones = r.zones || {};
@@ -6663,8 +6855,11 @@
       if (!oz) { toast('На сайте разметки для этой картинки нет.', true); return; }
       r.zones[key] = clone(oz); changed(); renderMain(); toast('Разметка — как на сайте.');
     }
-    var head = [el('p', { class: 'a-hint', text: 'Светящаяся полоса каждого дня должна лежать на своих камнях. Путь идёт от входа слева по часовой стрелке к центру. У компьютера и телефона разметка своя. Если поменяете картинку спирали — загляните сюда.' }), tabs];
+    var head = [el('p', { class: 'a-hint', text: 'У компьютера и телефона своя разметка. При переключении между лентой и рисованием обе разметки сохраняются.' }), tabs];
+    head.push(selectIn(r, 'dayMarking', 'Способ разметки', [['', 'Лента'], ['drawn', 'Рисование и отдельные фигуры']], { onChange: function () { renderMain(); } }));
+    if (r.dayMarking === 'drawn') src = src || r.masterDesktop || r.masterMobile;
     if (!src) return head.concat([el('p', { class: 'a-hint a-hint--warn', text: 'Картинка спирали не загружена (вкладка «Основное»).' })]);
+    if (r.dayMarking === 'drawn') return head.concat(jDrawnDays(r, key, src));
     if (!z || !z.path || z.path.length < 25 || !z.center) return head.concat([el('p', { class: 'a-hint a-hint--warn', text: 'Для этой картинки разметки нет — на странице вместо камней будет кнопка «Карта дня».' }),
       el('button', { type: 'button', class: 'a-btn', text: 'Взять разметку с сайта', onclick: fromSite })]);
     if (z.width == null) z.width = 100;

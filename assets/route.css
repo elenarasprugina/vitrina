@@ -784,3 +784,14 @@ body.ty-bt-ln :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-c
 .ys-past-days-list{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:0 0 7px}
 .ys-past-days-list .ys-back{position:static;min-height:44px;padding:7px 10px;display:inline-flex;align-items:center}
 .ys-locked .ys-past-days,.ys-fin-on .ys-past-days{pointer-events:none}
+
+/* Рисованная разметка: зона касания отделена от ореола. */
+.ys-drawn-days svg{overflow:visible}
+.ys-drawn-hit{fill:transparent;stroke:transparent;pointer-events:all;cursor:pointer}
+.ys-drawn-hit.is-line{fill:none;pointer-events:stroke}
+.ys-drawn-hit.is-guide,.ys-drawn-hit:focus-visible{stroke:#8af9f2;stroke-width:2px;vector-effect:non-scaling-stroke;outline:none}
+.ys-drawn-number{fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#2d1b14;stroke-width:3px}
+.ys-drawn-days svg g.is-calling{animation:ys-drawn-breathe 3.2s ease-in-out infinite}
+@keyframes ys-drawn-breathe{0%,100%{opacity:calc(var(--ys-drawn-level) * .68)}50%{opacity:var(--ys-drawn-level)}}
+.ys-drawn-days svg g.is-center-lit{opacity:1!important;transition:opacity .4s}
+@media (prefers-reduced-motion:reduce){.ys-drawn-days svg g.is-calling{animation:none}}
