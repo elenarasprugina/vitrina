@@ -13731,11 +13731,38 @@
     Object.keys(D.showcases).forEach(function (id) { out['data/showcases/' + id + '.json'] = { text: jsonText(D.showcases[id], ref) }; });
     return out;
   }
+  // Авторские тексты поставляются отдельно в закрытом репозитории черновиков.
+  function seedSerpentCards(D, seed) {
+    var route = ((D.journeys || {}).items || []).filter(function (r) { return r.id === 'red-serpent'; })[0];
+    if (!route || route._serpentCardTextV1 || !seed || !Array.isArray(seed.cards)) return false;
+    var days = route.days || [];
+    if (days.length !== 13 || seed.cards.length !== 13 || !seed.cards.every(function (card, i) {
+      return days[i] && card && card.n === i + 1 && card.title && card.instruction && card.question;
+    })) return false;
+
+    seed.cards.forEach(function (card, i) {
+      var day = days[i], sound = day.soundCard = day.soundCard || {};
+      if (day.cardType == null) day.cardType = 'audio';
+      ['title', 'instruction', 'question'].forEach(function (k) {
+        if (sound[k] == null) sound[k] = card[k];
+      });
+    });
+    if (seed.guide) {
+      var howto = route.howto = route.howto || {}, sections = howto.sections = howto.sections || [];
+      if (!sections.some(function (s) { return s.id === 'serpent-before-practice' || s.title === 'Перед началом практики'; })) {
+        sections.unshift({ id: 'serpent-before-practice', title: 'Перед началом практики', text: seed.guide });
+      }
+    }
+    route._serpentCardTextV1 = true;
+    return true;
+  }
   function loadDraftFrom(repo, head) {
     return treeOf(repo, head).then(function (t) {
       if (!t.files['data/settings.json']) return { empty: true, date: t.date };
       // Файлы — по одному (черновик большой: все сразу на неровном интернете обрываются), с ходом загрузки
-      var D = { showcases: {} }, jobs = [];
+      var D = { showcases: {} }, jobs = [], serpentSeed;
+      var seedSha = t.files['data/draft-imports/red-serpent.json'];
+      if (seedSha) jobs.push([seedSha, function (x) { serpentSeed = JSON.parse(x); }]);
       DATA_FILES.forEach(function (n) {
         var sha = t.files['data/' + n + '.json'];
         if (sha) jobs.push([sha, function (x) { D[n] = JSON.parse(x); }]);
@@ -13752,7 +13779,7 @@
       }
       return next(0).then(function () { return mediaResolve(repo, D, t.files); }).then(function () {
         DATA_FILES.forEach(function (n) { if (!D[n]) D[n] = clone(ORIGINAL[n] || (n === 'events' ? EVENTS_DEFAULT() : {})); });
-        return { data: D, date: t.date };
+        return { data: D, date: t.date, serpentSeed: serpentSeed };
       });
     });
   }
@@ -14279,15 +14306,17 @@
         return;
       }
       GHS.contentTime = res.date;
-      var gh = migrate(res.data), same = JSON.stringify(gh) === JSON.stringify(DATA);
+      var gh = migrate(res.data), seeded = seedSerpentCards(gh, res.serpentSeed);
+      if (seedSerpentCards(DATA, res.serpentSeed)) changed();
+      var same = JSON.stringify(gh) === JSON.stringify(DATA);
       var hasLocal = false;
       hasLocal = savedAt != null;
-      if (same || !hasLocal) { useData(gh); if (fresh) toast('Вы вошли в GitHub. Черновик загружен.'); return; }
+      if (same || !hasLocal) { useData(gh); if (seeded) changed(); if (fresh) toast('Вы вошли в GitHub. Черновик загружен.'); return; }
       var fmt = function (d) { return d ? new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'неизвестно когда'; };
       return dialog({ title: 'Какой черновик открыть?',
         body: 'Черновик в GitHub (сохранён ' + fmt(res.date) + ') отличается от черновика в этом браузере (' + (savedAt ? 'сохранён ' + fmt(savedAt) : 'не сохранён') + ').',
         buttons: [['gh', 'Из GitHub', 'dark'], ['local', 'Из этого браузера']] }).then(function (v) {
-        if (v === 'gh') { useData(gh); toast('Открыт черновик из GitHub.'); }
+        if (v === 'gh') { useData(gh); if (seeded) changed(); toast('Открыт черновик из GitHub.'); }
         else { dirty = true; renderShell(); toast('Открыт черновик из этого браузера. Нажмите «Сохранить», чтобы записать его в GitHub.'); }
       });
     }).catch(function (e) {
