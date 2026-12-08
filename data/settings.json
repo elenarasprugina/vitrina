@@ -264,5 +264,20 @@
     "texts": {},
     "bridge": {},
     "tell": "me"
+  },
+  "typo": {
+    "title": {},
+    "label": {
+      "size": 105
+    },
+    "text": {
+      "size": 110
+    },
+    "btn": {
+      "size": 110
+    },
+    "glass": {
+      "size": 105
+    }
   }
 }
