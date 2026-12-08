@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208j';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208k';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -6452,8 +6452,8 @@
         el('div', { class: 'a-row' }, [mediaIn(F, 'videoDesktop', 'Для компьютера — 16:9', { kind: 'video', maxMB: 12 }), mediaIn(F, 'videoMobile', 'Для телефона — 9:16', { kind: 'video', maxMB: 12 })])
       ], { open: false }),
       block('Как собирается свет', [
-        selectIn(F, 'flightStyle', 'Полёт огоньков в финале', [['glow', 'Сгустки света'], ['dust', 'Цветная пыль']], { def: 'glow',
-          hint: '«Цветная пыль» летит к центру отдельными песчинками. У каждого дня свой цвет печати.' }),
+        selectIn(F, 'flightStyle', 'Полёт огоньков в финале', [['glow', 'Сгустки света'], ['dust', 'Цветная пыль'], ['flashes', 'Вспышки дней без следа']], { def: 'glow',
+          hint: 'При вспышках дни по очереди загораются на своём месте, затем свет собирается в центральный луч.' }),
         el('p', { class: 'a-hint', text: 'Когда огоньки дней пришли в центр, они тихо кружат по диску печати — ровно, без разгона. Дальше — на выбор.' }),
         selectIn(F, 'gather', 'Как свет уходит в луч', [['fire', '«Костёр» — над печатью поднимаются искры и складываются в луч'], ['swirl', '«Медленный водоворот» — огни ровно, по спирали тают к центру']], { def: 'fire' }),
         rangeIn(F, 'sparkSize', 'Размер искр («Костёр»)', { min: 40, max: 250, step: 10, def: 100, unit: ' %' }),
@@ -6664,6 +6664,10 @@
     var img = el('img', { alt: 'Фон маршрута' }), svg = document.createElementNS(ns, 'svg'), layer, layerKey;
     var surface = document.createElementNS(ns, 'rect'), marks = document.createElementNS(ns, 'g');
     var guide = z.guide || [], shapes = [['oval', 'Овал'], ['circle', 'Круг'], ['petal', 'Лепесток / чешуя'], ['diamond', 'Ромб']];
+    var tiltUI = { angle: +z.tilt || 0 }, tiltUndo = null;
+    var tiltField = rangeIn(tiltUI, 'angle', 'Наклон направляющей', { min: 0, max: 65, def: 0, unit: '°', sync: true,
+      hint: 'При большем наклоне фигуры на линии и сама восьмёрка выглядят более плоскими.', onChange: tiltGuide });
+    tiltField.querySelector('input').addEventListener('change', function () { tiltUndo = null; });
     var daySelect = uiSelect(r.days.map(function (_, i) { return [String(i + 1), 'День ' + (i + 1)]; }));
     var shapeSelect = uiSelect(shapes);
     daySelect.setAttribute('aria-label', 'День');
@@ -6695,7 +6699,10 @@
     function remember() { undo = clone(z); }
     function rollback() {
       if (!undo) return;
+      var undoTilt = undo.tilt;
       z.days = undo.days; z.guide = undo.guide; guide = z.guide || []; undo = null; pending = null; placed = 0;
+      if (undoTilt != null) z.tilt = undoTilt; else delete z.tilt;
+      tiltUI.angle = +z.tilt || 0; tiltUndo = null;
       if (tool === 'move-guide' && !guide.length) tool = 'guide';
       changed(); paint();
     }
@@ -6712,6 +6719,7 @@
       remember(); guide = path;
       if (guide.length) z.guide = guide;
       else delete z.guide;
+      delete z.tilt; tiltUI.angle = 0; tiltUndo = null;
       if (tool === 'move-guide' && !guide.length) tool = 'guide';
       changed(); paint();
     }
@@ -6781,6 +6789,24 @@
       var m = holdGuide();
       shiftGuide(m, 0, dy); commitGuideMove(m); paint();
     }
+    function tiltScale(degrees) { return Math.cos((+degrees || 0) * Math.PI / 180); }
+    function tiltGuide(degrees) {
+      if (!w || guide.length < 2) return;
+      var m = holdGuide(), ratio = tiltScale(degrees) / tiltScale(z.tilt);
+      var middle = (m.bounds.top + m.bounds.bottom) / 2, half = (m.bounds.bottom - m.bounds.top) * ratio / 2;
+      var y = Math.max(half, Math.min(1 - half, middle));
+      if (!tiltUndo) tiltUndo = m.before;
+      undo = tiltUndo;
+      z.guide = guide = m.path.map(function (p) { return [p[0], y + (p[1] - middle) * ratio]; });
+      m.figures.forEach(function (p) {
+        p.figure.y = y + (p.y - middle) * ratio;
+        var scale = M.figureYScale(p.figure) * ratio;
+        if (Math.abs(scale - 1) < .000001) delete p.figure.yScale;
+        else p.figure.yScale = scale;
+      });
+      if (degrees) z.tilt = degrees; else delete z.tilt;
+      paint();
+    }
     function figureFromStroke(list, type) {
       var xs = list.map(function (p) { return p[0]; }), ys = list.map(function (p) { return p[1]; });
       var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
@@ -6793,7 +6819,7 @@
     }
     function handPoint(f, x, y) {
       var a = (f.angle || 0) * Math.PI / 180;
-      return [f.x * w + x * Math.cos(a) - y * Math.sin(a), f.y * h + x * Math.sin(a) + y * Math.cos(a)];
+      return [f.x * w + x * Math.cos(a) - y * Math.sin(a), f.y * h + (x * Math.sin(a) + y * Math.cos(a)) * M.figureYScale(f)];
     }
     function paint() {
       tools.forEach(function (b) {
@@ -6806,6 +6832,7 @@
       saveBtn.disabled = !draft; undoBtn.disabled = !undo; eraseBtn.disabled = !z.days[day]; clearGuide.disabled = guide.length < 2;
       flipBtn.disabled = !draft && !z.days[day];
       liftGuide.style.display = lowerGuide.style.display = tool === 'move-guide' ? '' : 'none';
+      tiltField.style.display = tool === 'move-guide' ? '' : 'none';
       svg.setAttribute('data-tool', tool);
       msg.textContent = failed ? 'Фон для разметки не загрузился. Проверьте картинку во вкладке «Основное».' : !w ? 'Загружается фон для разметки…' :
         draft ? 'Фигура готова. Выберите день и нажмите «Назначить выбранному дню».' :
@@ -6857,7 +6884,13 @@
     svg.addEventListener('click', function (e) {
       if (!w || tool !== 'place') return;
       var p = at(e);
-      var f = snapped(p, .06) || { x: p[0], y: p[1], angle: 0 };
+      var f = snapped(p, .06);
+      if (z.tilt && f) {
+        var a = f.angle * Math.PI / 180;
+        f.yScale = tiltScale(z.tilt);
+        f.angle = Math.atan2(Math.sin(a) / f.yScale, Math.cos(a)) * 180 / Math.PI;
+      }
+      if (!f) f = { x: p[0], y: p[1], angle: 0 };
       f.type = shapeSelect.value; f.rx = .043; f.ry = f.type === 'circle' ? .043 : .026;
       remember(); z.days[day] = f; pending = null; placed = day;
       changed(); paint();
@@ -6891,7 +6924,7 @@
       } else if (points) {
         addPoint(p);
       } else if (f) {
-        var original = drag.before, a = (original.angle || 0) * Math.PI / 180, dx = p[0] - f.x, dy = (p[1] - f.y) * h / w;
+        var original = drag.before, a = (original.angle || 0) * Math.PI / 180, dx = p[0] - f.x, dy = (p[1] - f.y) * h / w / M.figureYScale(f);
         if (drag.handle === 'move') { f.x = Math.max(0, Math.min(1, original.x + p[0] - drag.start[0])); f.y = Math.max(0, Math.min(1, original.y + p[1] - drag.start[1])); }
         else if (drag.handle === 'angle') f.angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
         else {
@@ -6948,7 +6981,7 @@
     paint();
     return [el('div', { class: 'a-tabs' }, tools),
       el('div', { class: 'a-row' }, [field('День', daySelect), field('Готовая форма', shapeSelect)]),
-      el('div', { class: 'a-backup-btns' }, [saveBtn, liftGuide, lowerGuide, flipBtn, undoBtn, eraseBtn, clearGuide]), msg, view,
+      el('div', { class: 'a-backup-btns' }, [saveBtn, liftGuide, lowerGuide, flipBtn, undoBtn, eraseBtn, clearGuide]), tiltField, msg, view,
       r.drawnLightStyle === 'outline' ? null : rangeIn(z, 'softness', 'Мягкость ореола', { min: 50, max: 180, step: 5, def: 100, unit: ' %', onChange: paint })];
   }
   function jBricks(r) {

@@ -1041,6 +1041,7 @@
      Путь — от входа (внешний край слева) по часовой стрелке внутрь, посолонь; день 13 — диск в центре. */
   var PATH_DAYS = 12, SPAN = 10, ZID = 0;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function figureYScale(f) { return numIn(f.yScale, 1, .05, 20); }
   // Свободная разметка: центр по долям картинки, размеры по долям её ширины.
   function figurePath(f, iw, ih) {
     var points = f.points, type = f.type, a = (+f.angle || 0) * Math.PI / 180;
@@ -1053,10 +1054,10 @@
       }
     }
     if (!points || points.length < 2) return '';
-    var cos = Math.cos(a), sin = Math.sin(a);
+    var cos = Math.cos(a), sin = Math.sin(a), yScale = figureYScale(f);
     var pts = points.map(function (p) {
       var dx = p[0] * f.rx * iw, dy = p[1] * f.ry * iw;
-      return [f.x * iw + dx * cos - dy * sin, f.y * ih + dx * sin + dy * cos];
+      return [f.x * iw + dx * cos - dy * sin, f.y * ih + (dx * sin + dy * cos) * yScale];
     });
     function pair(p) { return r1(p[0]) + ' ' + r1(p[1]); }
     function mid(p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
@@ -1072,11 +1073,11 @@
   }
   function drawnGeometry(route, zone, iw, ih) {
     var last = daysCount(route), c = zone.center, path = [], points = [];
-    var center = { cx: c.x * iw, cy: c.y * ih, rx: (c.rx || .07) * iw, ry: (c.ry || .04) * (zone.figures[last] ? iw : ih) };
+    var center = { cx: c.x * iw, cy: c.y * ih, rx: (c.rx || .07) * iw, ry: (c.ry || .04) * (zone.figures[last] ? iw : ih) * figureYScale(c) };
     for (var d = 1; d <= last; d++) {
       var f = zone.figures[d];
       if (f) path[d] = { d: figurePath(f, iw, ih), line: f.type === 'line',
-        x: f.x * iw, y: f.y * ih, extent: (f.rx + 1.65 * f.ry) * iw,
+        x: f.x * iw, y: f.y * ih, extent: (f.rx + 1.65 * f.ry) * iw * Math.max(1, figureYScale(f)),
         width: Math.max(iw * .003, Math.min(f.rx, f.ry) * iw * .24) };
       if (f || d === last) points.push({ x: (f || c).x * iw, y: (f || c).y * ih, day: d, w: (f || c).ry * iw });
     }
@@ -2099,7 +2100,7 @@
     Object.keys(zone.figures).forEach(function (day) {
       var f = zone.figures[day], a = (+f.angle || 0) * Math.PI / 180;
       var x = f.x * iw, y = f.y * ih, rx = f.rx * iw, ry = f.ry * iw * (f.type === 'petal' ? 1.65 : 1);
-      var cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a)), dx = rx * cos + ry * sin, dy = rx * sin + ry * cos;
+      var cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a)), dx = rx * cos + ry * sin, dy = (rx * sin + ry * cos) * figureYScale(f);
       left = Math.min(left, x - dx); right = Math.max(right, x + dx);
       top = Math.min(top, y - dy); bottom = Math.max(bottom, y + dy);
     });
@@ -3101,6 +3102,7 @@
   function finalScene(o) {
     o = o || {};
     var r = S.route, tx = r.texts || {}, f = finCfg(), last = daysCount(r), per = finPersonal();
+    var flashOnly = f.flightStyle === 'flashes';
     if (FIN) FIN.kill();
     stageMusicFinal(f);
     var instant = o.instant || finDone();
@@ -3158,6 +3160,7 @@
     }
     document.body.appendChild(root);
     document.body.classList.add('ys-fin-on');
+    document.body.classList.toggle('ys-fin-flashes', flashOnly);
     cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr);
 
     // Солнце рождается из печати: лежит на диске в перспективе (размером с диск) → поднимается → встаёт лицом к зрителю
@@ -3200,7 +3203,7 @@
     // Сгустки берут цвет стёклышка и неон; пыль дней — цвет печати. Яркость полёта — final.lightsPower (%).
     var NL = neonOf(r, 'lights'), ND = neonOf(r, 'disk'), LP = numIn(f.lightsPower, 100, 20, 200) / 100, SP = numIn(f.stoneLight, 100, 0, 200) / 100;
     lights.forEach(function (L, index) {
-      L.dur = 1.1 + 2.5 * (G.Lt - L.s0) / (G.Lt || 1); L.arr = L.t0 + L.dur; TA = Math.max(TA, L.arr);
+      L.dur = flashOnly ? .62 : 1.1 + 2.5 * (G.Lt - L.s0) / (G.Lt || 1); L.arr = L.t0 + L.dur; TA = Math.max(TA, L.arr);
       L.a = Math.random() * 6.283; L.rr = .3 + Math.random() * .55; L.c = neonRgb(L.c, NL);
       if (flyDust) {
         var color = L.k === 'day' ? hexRgb(dustColor(r, L.d, rgbHex(L.c))) : L.c;
@@ -3255,7 +3258,10 @@
     }
     // Свет на камнях дней
     var stones = [];
-    if (G.B && G.rc) for (d = 1; d < last; d++) stones[d] = finStone(G, d, dayGlass(r, d).c, dpr);
+    function paintStones() {
+      if (!flashOnly && G.B && G.rc) for (d = 1; d < last; d++) stones[d] = finStone(G, d, dayGlass(r, d).c, dpr);
+    }
+    paintStones();
     var dayT = []; lights.forEach(function (L) { if (L.k === 'day') dayT[L.d] = L.t0; });
     var beam = finBeam(finBeamW(C), colH + 12, dpr);
     var dust = []; for (i = 0; i < 70; i++) dust.push({ u: Math.random() * 2 - 1, y: Math.random(), v: .015 + Math.random() * .04, s: .5 + Math.random() * 1.3, p: Math.random() * 6.283, w: 1.2 + Math.random() * 2.4 });
@@ -3341,6 +3347,12 @@
       if (flyDust) x.globalCompositeOperation = 'source-over';
       lights.forEach(function (L) {
         if (T < L.t0) return;
+        if (flashOnly) {
+          if (L.k !== 'day' || T >= L.arr || G.B && G.B.shapes && !G.B.shapes[L.d]) return;
+          var spot = finAt(G, L.s0), phase = (T - L.t0) / L.dur, radius = Math.max(8, Math.min(24, spot.w * .38));
+          blob(spot.x, spot.y, radius, L.c, Math.min(1, LP * Math.sin(Math.PI * phase)));
+          return;
+        }
         if (flyDust) {
           if (T < L.arr + DUST_LIFE) drawFinalDust(L, T - L.t0);
           return;
@@ -3440,7 +3452,7 @@
       showSun(true);
       end.classList.add('is-on', 'is-btns', 'is-fast'); root.classList.add('is-end');
     }
-    function onResize() { G = finGeo(); C = G.C; cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); if (G.B && G.rc) for (d = 1; d < last; d++) stones[d] = finStone(G, d, dayGlass(r, d).c, dpr); beam = finBeam(finBeamW(C), Math.max(40, C.y) + 12, dpr); finish(); }
+    function onResize() { G = finGeo(); C = G.C; cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); paintStones(); beam = finBeam(finBeamW(C), Math.max(40, C.y) + 12, dpr); finish(); }
     function kill() {
       if (raf) cancelAnimationFrame(raf); raf = 0;
       if (kal) kal.stop();
@@ -3449,6 +3461,7 @@
       if (mus) fadeAudio(mus, 0, 700);
       window.removeEventListener('resize', onResize);
       root.remove(); FIN = null;
+      document.body.classList.remove('ys-fin-flashes');
       if (S.stageMusic) { S.stageMusic.final = null; syncStageMusic(true); }
     }
     function close() {
@@ -4540,7 +4553,7 @@
     putText: putText, isDoors: isDoors, pastDayCards: pastDayCards, dayClock: dayClock, card: card, dayCardPreset: dayCardPreset, stageHud: stageHud, fill: fill, ctxOf: ctxOf, tokens: tokens, wordsOf: wordsOf, defText: defText, dateOf: dateOf, dayNumber: dayNumber, nowMsk: nowMsk,
     spiralSVG: spiralSVG, MODES: MODES, MODE_NAMES: MODE_NAMES, boot: boot,
     stageMusicPlayer: stageMusicPlayer, playStageMusic: playStageMusic, stopStageMusic: stopStageMusic,
-    figurePath: figurePath, drawnLayer: drawnLayer, trace: trace, bricksLayer: bricksLayer, lights: lights, dayColor: dayColor, sealColor: sealColor, glowPower: glowPower, spiralGlowStyle: spiralGlowStyle, sparkPower: sparkPower, sparkSpeed: sparkSpeed, PATH_DAYS: PATH_DAYS, SPAN: SPAN, finalScene: finalScene, datesText: datesText,
+    figurePath: figurePath, figureYScale: figureYScale, drawnLayer: drawnLayer, trace: trace, bricksLayer: bricksLayer, lights: lights, dayColor: dayColor, sealColor: sealColor, glowPower: glowPower, spiralGlowStyle: spiralGlowStyle, sparkPower: sparkPower, sparkSpeed: sparkSpeed, PATH_DAYS: PATH_DAYS, SPAN: SPAN, finalScene: finalScene, datesText: datesText,
     untag: untag, lineAlign: lineAlign, readCode: readCode, makeCode: makeCode, newCode: newCode, deckOf: deckOf, cardFor: cardFor, cardsOf: cardsOf, keyNorm: keyNorm,
     finalEmblemOpts: finalEmblemOpts, kaleido: Kaleido, kalSeed: kalSeed, kalEx: kalEx, kalShow: kalShow, kalStyle: kalStyle, kalLook: kalLook, routeSeed: routeSeed, statesOf: statesOf, statesText: statesText,
     wheelNode: wheelNode, zoneName: zoneName, diskNode: diskNode, DISK_ZONES: DISK_ZONES, DISK_DEF: DISK_DEF, DISK_FAMILY: DISK_FAMILY, DISK_AREAS_DEF: DISK_AREAS_DEF, ovalOf: ovalOf, ovalFix: ovalFix, ovalPt: ovalPt, ovalAreas: ovalAreas, spiralPts: spiralPts, OVAL_DEF: OVAL_DEF,

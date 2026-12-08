@@ -73,6 +73,7 @@
 .ys-fin.is-out{opacity:0;transition-duration:.6s}
 .ys-fin.is-end{cursor:default}
 .ys-fin-on .ys-hud,.ys-fin-on .ys-me,.ys-fin-on .ys-back{opacity:0;pointer-events:none;transition:opacity .6s}
+.ys-fin-on.ys-fin-flashes .ys-drawn-days{visibility:hidden}
 .ys-fin-fx{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ys-fin-video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:0;transition:opacity .9s ease;pointer-events:none}
 .ys-fin-video.is-on{opacity:1}
