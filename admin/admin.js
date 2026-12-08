@@ -6650,37 +6650,45 @@
   // Жёлтые кружки — середины дней, белые — стыки между днями, оранжевые квадратики — внешний край камня (ширина полосы),
   // голубой — центр (день 13) и его края. Можно выбрать один день — тогда видны только его кружки.
   function jDrawnDays(r, key, src) {
-    var all = r.drawnZones = r.drawnZones || {}, z = all[key] = all[key] || { days: {} }, last = r.days.length;
+    var all = r.drawnZones = r.drawnZones || {}, z = all[key] = all[key] || {};
+    z.days = z.days || {};
     var M = window.M13R, day = 1, tool = 'contour', pending = null, drag = null, undo = null, points = null;
-    var w = 0, h = 0, ns = 'http://www.w3.org/2000/svg';
+    var placed = 0;
+    var w = 0, h = 0, failed = false, ns = 'http://www.w3.org/2000/svg';
     var wrap = el('div', { class: 'a-jbr' }), view = el('div', { class: 'a-jbr-view a-drawn-view' + (key === 'mobile' ? ' a-jbr-view--tall' : '') }, [wrap]);
     var img = el('img', { alt: 'Фон маршрута' }), svg = document.createElementNS(ns, 'svg'), layer, layerKey;
+    var surface = document.createElementNS(ns, 'rect'), marks = document.createElementNS(ns, 'g');
     var guide = z.guide || [], shapes = [['oval', 'Овал'], ['circle', 'Круг'], ['petal', 'Лепесток / чешуя'], ['diamond', 'Ромб']];
     var daySelect = uiSelect(r.days.map(function (_, i) { return [String(i + 1), 'День ' + (i + 1)]; }));
     var shapeSelect = uiSelect(shapes);
     daySelect.setAttribute('aria-label', 'День');
     shapeSelect.setAttribute('aria-label', 'Готовая форма');
     var saveBtn = btn('Назначить выбранному дню', apply), undoBtn = btn('Отменить последнее', rollback), eraseBtn = btn('Убрать фигуру дня', erase);
-    var clearGuide = btn('Убрать линию для фигур', function () { remember(); delete z.guide; guide = []; changed(); paint(); });
+    var clearGuide = btn('Убрать линию для фигур', function () { setGuide([]); });
     var flipBtn = btn('Развернуть на 180°', function () {
-      var f = pending || z.days[day]; if (!f) return;
-      if (!pending) remember();
+      var draft = draftFigure(), f = draft || z.days[day]; if (!f) return;
+      if (!draft) remember();
       f.angle = ((+f.angle || 0) + 180) % 360;
-      if (!pending) changed();
+      if (!draft) changed();
       paint();
     });
     var msg = el('p', { class: 'a-hint', role: 'status' });
-    var tools = [['contour','Обвести область'], ['line','Нарисовать световую линию'], ['guide','Нарисовать путь для фигур'], ['place','Поставить фигуру'], ['edit','Двигать и поворачивать']].map(function (item) {
-      return el('button', { type: 'button', text: item[1], 'data-tool': item[0], onclick: function () { tool = item[0]; paint(); } });
+    var tools = [['contour','Обвести область'], ['line','Нарисовать световую линию'], ['guide','Нарисовать путь для фигур'], ['eight','Восьмёрка ∞'], ['place','Поставить фигуру'], ['edit','Двигать и поворачивать']].map(function (item) {
+      return el('button', { type: 'button', text: item[1], 'data-tool': item[0], onclick: function () {
+        tool = item[0]; placed = 0;
+        if (tool === 'eight') putEight([.5, .56]);
+        else paint();
+      } });
     });
     function uiSelect(items) {
       return el('select', { class: 'a-input' }, items.map(function (item) { return el('option', { value: item[0], text: item[1] }); }));
     }
     function btn(t, f) { return el('button', { type: 'button', class: 'a-btn a-btn--small', text: t, onclick: f }); }
+    function draftFigure() { return tool === 'contour' || tool === 'line' ? pending : null; }
     function remember() { undo = clone(z); }
     function rollback() {
       if (!undo) return;
-      z.days = undo.days; z.guide = undo.guide; guide = z.guide || []; undo = null; pending = null;
+      z.days = undo.days; z.guide = undo.guide; guide = z.guide || []; undo = null; pending = null; placed = 0;
       changed(); paint();
     }
     function apply() {
@@ -6690,7 +6698,25 @@
     }
     function erase() {
       if (!z.days[day]) return;
-      remember(); delete z.days[day]; changed(); paint();
+      remember(); delete z.days[day]; placed = 0; changed(); paint();
+    }
+    function setGuide(path) {
+      remember(); guide = path;
+      if (guide.length) z.guide = guide;
+      else delete z.guide;
+      if (tool === 'eight' && !guide.length) tool = 'guide';
+      changed(); paint();
+    }
+    function putEight(p) {
+      if (!w) return;
+      var rx = .36, ry = Math.min(.25, .16 * w / h);
+      var x = Math.max(.04 + rx, Math.min(.96 - rx, p[0])), y = Math.max(.04 + ry, Math.min(.96 - ry, p[1]));
+      var curve = [];
+      for (var i = 0; i <= 144; i++) {
+        var a = i * Math.PI / 72;
+        curve.push([+(x + rx * Math.sin(a)).toFixed(4), +(y + ry * Math.sin(2 * a)).toFixed(4)]);
+      }
+      setGuide(curve);
     }
     function at(e) {
       var rc = wrap.getBoundingClientRect();
@@ -6726,12 +6752,21 @@
       return [f.x * w + x * Math.cos(a) - y * Math.sin(a), f.y * h + x * Math.sin(a) + y * Math.cos(a)];
     }
     function paint() {
-      tools.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tool') === tool); });
-      saveBtn.disabled = !pending; undoBtn.disabled = !undo; eraseBtn.disabled = !z.days[day]; clearGuide.disabled = guide.length < 2;
-      flipBtn.disabled = !pending && !z.days[day];
-      msg.textContent = pending ? 'Фигура готова. Выберите день и нажмите «Назначить выбранному дню».' :
+      tools.forEach(function (b) {
+        var active = b.getAttribute('data-tool') === tool;
+        b.classList.toggle('is-active', active); b.setAttribute('aria-pressed', String(active)); b.disabled = !w;
+      });
+      var draft = draftFigure();
+      saveBtn.style.display = tool === 'contour' || tool === 'line' ? '' : 'none';
+      saveBtn.disabled = !draft; undoBtn.disabled = !undo; eraseBtn.disabled = !z.days[day]; clearGuide.disabled = guide.length < 2;
+      flipBtn.disabled = !draft && !z.days[day];
+      svg.setAttribute('data-tool', tool);
+      msg.textContent = failed ? 'Фон для разметки не загрузился. Проверьте картинку во вкладке «Основное».' : !w ? 'Загружается фон для разметки…' :
+        draft ? 'Фигура готова. Выберите день и нажмите «Назначить выбранному дню».' :
         tool === 'guide' ? 'Проведите линию. Затем выберите «Поставить фигуру» и нажимайте вдоль пути.' :
-        tool === 'place' ? guide.length > 1 ? 'Нажмите рядом с линией. Фигура встанет на путь и повернётся вдоль него.' : 'Нажмите на фон, чтобы поставить фигуру.' :
+        tool === 'eight' ? 'Нажмите на фон, чтобы сместить восьмёрку. Для разметки дней выберите «Поставить фигуру».' :
+        tool === 'place' ? (placed ? 'День ' + placed + ' поставлен. Для следующей фигуры выберите другой день.' :
+          guide.length > 1 ? 'Выберите день и форму. Нажмите рядом с линией, чтобы поставить фигуру на путь.' : 'Выберите день и форму. Нажмите на фон, чтобы сразу поставить фигуру.') :
         tool === 'edit' ? 'Потяните за середину, боковые точки или отдельную ручку поворота.' : 'Обведите нужное место на фоне мышью или пальцем.';
       if (!w) return;
       var sig = JSON.stringify([z.days, z.softness, day, r.glow]);
@@ -6749,33 +6784,38 @@
       });
       function dot(p, id) { return '<circle data-handle="' + id + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (8 * scale) + '"/>'; }
       var f = z.days[day];
-      if (tool === 'edit' && f && !pending) {
+      if (tool === 'edit' && f) {
         var a = handPoint(f, 0, -f.ry * w), b = handPoint(f, 0, -f.ry * w - 24 * scale);
         s += '<path class="a-drawn-guide" d="M' + a.join(' ') + 'L' + b.join(' ') + '"/>' +
           dot(handPoint(f, 0, 0), 'move') + dot(handPoint(f, f.rx * w, 0), 'width') +
           dot(handPoint(f, 0, f.ry * w), 'height') + dot(b, 'angle');
       }
-      if (pending) s += '<path class="a-drawn-outline is-new" d="' + M.figurePath(pending, w, h) + '"/>';
-      svg.innerHTML = s;
+      if (draft) s += '<path class="a-drawn-outline is-new" d="' + M.figurePath(draft, w, h) + '"/>';
+      marks.innerHTML = s;
     }
-    daySelect.addEventListener('change', function () { day = +daySelect.value; paint(); });
+    daySelect.addEventListener('change', function () { day = +daySelect.value; placed = 0; paint(); });
     shapeSelect.addEventListener('change', function () {
-      var f = pending || (tool === 'edit' ? z.days[day] : null);
+      if (tool === 'place') { placed = 0; paint(); return; }
+      var f = tool === 'edit' ? z.days[day] : null;
       if (!f) return;
-      if (!pending) remember();
+      remember();
       f.type = shapeSelect.value;
       if (f.type === 'circle') f.ry = f.rx;
-      if (!pending) changed();
+      changed();
       paint();
     });
-    svg.addEventListener('pointerdown', function (e) {
-      if (!w || !e.isPrimary || e.button !== 0) return;
+    svg.addEventListener('click', function (e) {
+      if (!w || (tool !== 'place' && tool !== 'eight')) return;
       var p = at(e);
-      if (tool === 'place') {
-        pending = snapped(p);
-        pending.type = shapeSelect.value; pending.rx = .043; pending.ry = pending.type === 'circle' ? .043 : .026;
-        paint(); return;
-      }
+      if (tool === 'eight') { putEight(p); return; }
+      var f = snapped(p);
+      f.type = shapeSelect.value; f.rx = .043; f.ry = f.type === 'circle' ? .043 : .026;
+      remember(); z.days[day] = f; pending = null; placed = day;
+      changed(); paint();
+    });
+    svg.addEventListener('pointerdown', function (e) {
+      if (!w || !e.isPrimary || e.button !== 0 || tool === 'place' || tool === 'eight') return;
+      var p = at(e);
       if (tool === 'edit') {
         var d = +e.target.getAttribute('data-day'), handle = e.target.getAttribute('data-handle');
         if (d) { day = d; daySelect.value = String(day); handle = 'move'; }
@@ -6818,7 +6858,7 @@
       if (e.type === 'pointercancel') {
         if (active.before) z.days[day] = active.before;
       } else if (points && points.length >= (active.tool === 'contour' ? 3 : 2)) {
-        if (active.tool === 'guide') { remember(); z.guide = guide = points; changed(); }
+        if (active.tool === 'guide') { var path = points; points = null; setGuide(path); return; }
         else pending = figureFromStroke(points, active.tool);
       } else if (active.before) changed();
       points = null; paint();
@@ -6827,12 +6867,16 @@
     svg.addEventListener('pointercancel', release);
     svg.setAttribute('class', 'a-drawn-editor');
     svg.setAttribute('aria-label', 'Разметка на фоне');
+    surface.setAttribute('class', 'a-drawn-surface');
+    surface.setAttribute('width', '100%'); surface.setAttribute('height', '100%');
+    svg.appendChild(surface); svg.appendChild(marks);
     wrap.appendChild(img); wrap.appendChild(svg);
     img.addEventListener('load', function () {
       w = img.naturalWidth; h = img.naturalHeight;
       wrap.style.maxWidth = (68 * w / h) + 'vh';
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); paint();
     });
+    img.addEventListener('error', function () { failed = true; paint(); });
     img.src = imgSrc(src);
     LIVE.push({ node: wrap, run: function () { if (!drag) paint(); } });
     paint();
