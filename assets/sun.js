@@ -101,10 +101,10 @@
       var w0 = (1 - fx) * (1 - fy) * input[p0 + 3], w1 = fx * (1 - fy) * input[p0 + 7];
       var w2 = (1 - fx) * fy * input[p1 + 3], w3 = fx * fy * input[p1 + 7];
       var alpha = w0 + w1 + w2 + w3;
-      if (alpha < 9) continue;
+      if (alpha < 14) continue;
       var to = (y * size + x) * 4;
       for (var c = 0; c < 3; c++) pixels[to + c] = (input[p0 + c] * w0 + input[p0 + 4 + c] * w1 + input[p1 + c] * w2 + input[p1 + 4 + c] * w3) / alpha;
-      pixels[to + 3] = alpha;
+      pixels[to + 3] = alpha * sm((alpha - 14) / 56);
     }
     out.putImageData(frame, 0, 0);
     serpentImage = im; serpentLayer = target;
@@ -145,6 +145,7 @@
     }
     x.scale(scale, scale); x.translate(-619, -627);
     if (paper) x.filter = 'grayscale(1) brightness(.46)';
+    x.imageSmoothingQuality = 'high';
     x.drawImage(serpentGold(im), 0, 0);
     if (paper) x.filter = 'none';
     if (!mask) SERPENT_RINGS.forEach(function (p, i) {
@@ -407,7 +408,8 @@
     var x = cv.getContext('2d'), D = null, raf = 0, still0 = null, mask = null, tmp = document.createElement('canvas'), spots = [];
     var t0 = 0, T = 0, lastT = 0, rot = 0, openAt = -1, openDur = 0, G = null, GT = null, SH = null, shine = o.shine == null ? 1 : o.shine;
     function size() {
-      var dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round((cv.clientWidth || 300) * dpr);
+      var dpr = o.style === 'ouroboros' ? 2 : Math.min(2, window.devicePixelRatio || 1);
+      var px = Math.round((cv.clientWidth || 300) * dpr);
       if (cv.width !== px) { cv.width = cv.height = px; still0 = null; mask = null; }
     }
     function opts(m, open) { return { style: o.style, thick: o.thick, back: o.back, mode: m, open: open, pictureSrc: o.pictureSrc, serpentColors: o.serpentColors }; }

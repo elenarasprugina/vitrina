@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208f';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208g';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -5715,6 +5715,21 @@
         el('div', { class: 'a-row' }, [textIn(tx, 'chosen', 'Заголовок, когда карта перевёрнута', { ph: 'Ваша карта на сегодня' }), textIn(tx, 'open', 'Кнопка', { ph: 'Открыть' })])
       ], { open: false })
     ];
+  }
+  function jSoundTypography(r) {
+    var ty = r.audioTypography = r.audioTypography || {};
+    var opts = [['', 'По оформлению сайта']].concat((window.M13.FONTS || []).map(function (font) { return [font, font]; }));
+    var roles = [['title', 'Название упражнения'], ['day', 'Номер дня'], ['instruction', 'Инструкция'], ['question', 'Вопрос дня']];
+    return block('Шрифты и надписи звуковых карт', [
+      el('p', { class: 'a-hint', text: 'Только звуковые карты этого маршрута. 100 % — базовый размер карты. Изменения видны в предпросмотре справа.' }),
+      switchIn(ty, 'copyCase', 'Сохранять заглавные буквы как в тексте названия', { onChange: liveSoon })
+    ].concat(roles.map(function (role) {
+      var style = ty[role[0]] = ty[role[0]] || {};
+      return el('div', null, [el('p', { class: 'a-label', text: role[1] }), el('div', { class: 'a-row' }, [
+        fontLook(selectIn(style, 'font', 'Шрифт', opts, { onChange: liveSoon })),
+        rangeOptIn(style, 'size', 'Размер шрифта', { min: 60, max: 160, step: 5, def: 100, unit: ' %', onChange: liveSoon }, true)
+      ])]);
+    })), { open: false });
   }
   function jSoundFields(d) {
     var fields = el('div');
@@ -8507,7 +8522,7 @@
     try {
     if (t === 'dayCard') body = [el('div', { class: 'a-jgrid' }, [el('div', { class: 'a-jform' }, [
         el('p', { class: 'a-hint', text: 'Карта дня — общая для всех трёх форматов: появляется из центра спирали, когда человек нажимает на кирпич дня. Блоки можно добавлять, убирать, двигать; у каждого — «кому видно». Внизу всегда кнопка-спираль: у Наблюдения — назад на спираль, у Путешествия и Погружения — к выбору карты из колоды.' }),
-        jCardLook(r), jCardAlign(r.dayCard), jBlocksForm(r, r.dayCard.blocks, false)]), jPreview(r, 'day')])];
+        jSoundTypography(r), jCardLook(r), jCardAlign(r.dayCard), jBlocksForm(r, r.dayCard.blocks, false)]), jPreview(r, 'day')])];
     else if (t === 'personal') body = [el('div', { class: 'a-jgrid' }, [el('div', { class: 'a-jform' }, [
         el('p', { class: 'a-hint', text: 'Личная карта — после выбора карты из колоды (Путешествие и Погружение). Сверху — диск выпавшей карты (вкладка «Диск»). Тексты собираются из шаблонов дня (вкладка «13 дней») и слов карты (вкладка «Колода»). Внизу — «Оставить след» и кнопка-спираль.' }),
         el('p', { class: 'a-hint', text: 'Оформление (фон, текст, каёмка) — то же, что у Карты дня: вкладка «Карта дня» → «Оформление карты».' }),
