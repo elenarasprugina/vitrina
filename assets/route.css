@@ -765,3 +765,10 @@ body.ty-bt-ln :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-c
   .ys-layer:has(.ys-card--sound){padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(5,3,1,.48)}
   .ys-layer .ys-card--sound{min-height:0;border-radius:20px}
 }
+
+/* Список уже открытых карт на спирали */
+.ys-past-days{pointer-events:auto;max-width:min(100%,360px);padding:4px 10px;border:1px solid rgba(255,235,222,.26);border-radius:16px;background:rgba(24,16,12,.87)}
+.ys-past-days summary{display:list-item;margin:0;padding:10px 6px;cursor:pointer;color:#fff4ea}
+.ys-past-days-list{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:0 0 7px}
+.ys-past-days-list .ys-back{position:static;min-height:44px;padding:7px 10px;display:inline-flex;align-items:center}
+.ys-locked .ys-past-days,.ys-fin-on .ys-past-days{pointer-events:none}

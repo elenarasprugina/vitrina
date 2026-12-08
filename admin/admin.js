@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208b';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208c';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -3444,7 +3444,7 @@
     if (src) {
       r = clone(src);
       Object.keys(r.texts || {}).forEach(function (k) { if (typeof r.texts[k] === 'string' && jTied(r.texts[k], src)) delete r.texts[k]; });
-      delete r.guide; delete r.howto;
+      delete r.guide; delete r.howto; delete r.revisitDays;
       // Двери: сцена, контуры, слои, открытие и устройство пространств — как у образца; тексты пространств, названия и печати — пустые
       if (r.doors) {
         var unText = function (sp) { (sp && sp.blocks || []).forEach(function (b) { if (b.kind === 'title' || b.kind === 'small' || b.kind === 'text') b.text = ''; if (b.kind === 'image') { b.image = null; b.text = ''; } }); };
@@ -5592,6 +5592,8 @@
           hint: 'Выключено — маршрут готовится: при публикации он не попадает на сайт и его страница не создаётся. Включите, когда всё готово, и опубликуйте.' })
       ], { open: r.visible === false }),
       block('Даты', [textIn(r, 'start', 'Первый день', { type: 'date', onInput: showWhen }), when, wave,
+        r.scene === 'doors' ? null : switchIn(r, 'revisitDays', 'Оставлять открытыми карты прошедших дней', { defTrue: window.M13R.pastDayCards(r),
+          hint: 'На спирали появится список «Открытые карты». Участники смогут возвращаться к упражнениям, даже если пропустили день. Будущие карты открываются по расписанию.' }),
         r.kind === 'theme' ? null : el('div', { class: 'a-backup-btns' }, [el('button', { type: 'button', class: 'a-btn a-btn--small', text: 'Заполнить кины по календарю', onclick: function () { jKinFill(r, true, function () { renderMain(); }); },
           title: 'Kin, имя кина, печать и тон каждого дня — по первому дню' })])]),
       block('Слова маршрута', jWords(r), { open: false }),

@@ -983,7 +983,7 @@
       foot.appendChild(result); inner.appendChild(foot); root.appendChild(inner);
       return root;
     }
-    if (fin) {
+    if (fin && !o.revisit) {
       var exit = (o.exit || []).slice(), gb;
       if (mode !== 'observation' && statesOf(route).length >= 3 && (route.final || {}).exitOn !== false) inner.appendChild(exitPicker(route, exit, function (l) { exit = l; if (gb) gb.update(l); }));
       keyBtn();
@@ -1736,6 +1736,9 @@
      Пояс участника запоминается на этом устройстве при первом входе на страницу маршрута и дальше не меняется
      (поменял пояс в поездке — дни маршрута не перескакивают). Никуда не отправляется. */
   function isDoors(r) { return ((r || S.route || {}).scene) === 'doors'; }
+  function pastDayCards(r) {
+    return !isDoors(r) && (r.revisitDays == null ? r.id === 'red-serpent' : r.revisitDays === true);
+  }
   function dayClock(r) { var c = (r || {}).dayClock; return c === 'msk' || c === 'local' ? c : isDoors(r) ? 'local' : 'msk'; }
   // Ролик из панели (?film=1): придуманный участник — свои записи на устройстве, настоящие не трогаем
   function pfx() { return S.film ? 'm13film-' : 'm13ys-'; }
@@ -2043,10 +2046,10 @@
     requestAnimationFrame(function () { t.classList.add('is-in'); });
     setTimeout(function () { t.classList.remove('is-in'); setTimeout(function () { t.remove(); }, 400); }, 3200);
   }
-  function openDay(n, mode, from, centerLit) {
+  function openDay(n, mode, from, centerLit, revisit) {
     var r = S.route, doors = isDoors(r);
     closeLayer();
-    var c = card(r, n, mode, 'day', null, { base: S.base, exit: exitList(S.code), finalDone: !doors && n === daysCount(r) && finDone(),
+    var c = card(r, n, mode, 'day', null, { base: S.base, exit: exitList(S.code), revisit: revisit, finalDone: !revisit && !doors && n === daysCount(r) && finDone(),
       onFinalResult: showCollectedFinal, onGather: function (exit) {
       if (!doors && finDone()) { showCollectedFinal(); return; }
       if (S.busy) return;
@@ -2056,11 +2059,11 @@
       S.busy = true;
       var m = musicStart();
       closeLayer(); setTimeout(function () { S.busy = false; finalScene({ music: m }); }, 300);
-    }, onKey: deepKey(r) ? function () { goDeep(n); } : doorsCard(r) && !S.code ? function () { openKey(S.mode); } : null,
+    }, onKey: !revisit && deepKey(r) ? function () { goDeep(n); } : doorsCard(r) && !S.code ? function () { openKey(S.mode); } : null,
       keyText: fill(deepKey(r) ? (S.code ? (r.texts || {}).doorKeyIn || 'Поднимайся' : (r.texts || {}).doorKey || 'Есть ключ? Поднимайся') : (r.texts || {}).doorKey || 'Есть ключ? Введи ключ', ctxOf(r, n)),
-      backText: deepKey(r) ? (r.texts || {}).doorCardBack || 'К дверям' : null, spiralLabel: doorsCard(r) ? 'Дальше' : null, onSpiral: function () {
+      backText: revisit ? 'К картам маршрута' : deepKey(r) ? (r.texts || {}).doorCardBack || 'К дверям' : null, spiralLabel: doorsCard(r) ? 'Дальше' : null, onSpiral: function () {
       // Двери, сначала Карта дня: глубже — в пространстве дня за картой
-      if (doorsCard(r)) { closeLayer(); return; }
+      if (revisit || doorsCard(r)) { closeLayer(); return; }
       if (mode === 'observation') { closeLayer(); return; }
       if (!S.code) { openKey(mode); return; }
       // Карта сегодня уже перевёрнута — сразу та же личная карта, нового выбора нет
@@ -3446,13 +3449,39 @@
     };
     return api;
   }
-  // Нажатие на кирпич d. Сегодняшний — импульс к центру и Карта дня; прошедший, будущий — короткая подсказка.
+  function revisitDay(d) {
+    var r = S.route, today = curDay(), last = daysCount(r);
+    if (!pastDayCards(r) || S.busy || FIN || d < 1 || d > last || (d >= today && !(d === last && d === today && finDone()))) return;
+    if (S.mode !== 'observation' && !S.code) { openKey(S.mode); return; }
+    openDay(d, S.mode, null, false, true);
+  }
+  function pastDayList(upTo) {
+    var list = el('details', 'ys-past-days'), buttons = el('div', 'ys-past-days-list');
+    list.appendChild(el('summary', 'ys-c-label', 'Открытые карты'));
+    for (var d = 1; d <= upTo; d++) {
+      var btn = el('button', 'ys-back', 'День ' + d);
+      btn.type = 'button';
+      btn.setAttribute('data-day', d);
+      buttons.appendChild(btn);
+    }
+    buttons.addEventListener('click', function (e) {
+      var d = +e.target.getAttribute('data-day');
+      if (d) revisitDay(d);
+    });
+    list.appendChild(buttons);
+    return list;
+  }
+  // Нажатие на кирпич d: карта текущего дня, возврат к открытой карте или подсказка.
   function tapDay(d) {
     var r = S.route, tx = r.texts || {}, n = curDay(), last = daysCount(r), ctx = ctxOf(r, d);
     // После конца маршрута: центр — финал ещё раз
-    if (n > last) { if (d === last) openFinal(); else note(fill(tx.past || 'День {день} пройден', ctx)); return; }
+    if (n > last && d === last) { openFinal(); return; }
     if (n < 1) return;
-    if (d < n) { note(fill(tx.past || 'День {день} пройден', ctx)); return; }
+    if (d < n) {
+      if (pastDayCards(r)) revisitDay(d);
+      else note(fill(tx.past || 'День {день} пройден', ctx));
+      return;
+    }
     if (d > n) { note(fill(tx.future || 'День {день} откроется {дата}', ctx)); return; }
     if (S.busy || FIN) return;
     if (S.mode !== 'observation' && !S.code) { openKey(S.mode); return; }
@@ -4061,13 +4090,31 @@
         // Нет разметки кирпичей для этой картинки — Карта дня открывается кнопкой
         var go = el('button', 'ys-go', tx.openDay || 'Карта дня');
         go.type = 'button';
-        go.addEventListener('click', function () { markOpened(n); openDay(n, S.mode); });
+        go.addEventListener('click', function () {
+          if (pastDayCards(r)) { tapDay(n); return; }
+          markOpened(n); openDay(n, S.mode);
+        });
         hud.appendChild(go);
+      }
+    }
+    if (pastDayCards(r) && n > 1) {
+      var lastOpen = n === last && finDone() ? last : Math.min(n - 1, last);
+      hud.appendChild(pastDayList(lastOpen));
+      if (n > last) {
+        var result = el('button', 'ys-go', tx.finResult || 'Посмотреть итог');
+        result.type = 'button';
+        result.addEventListener('click', showCollectedFinal);
+        hud.appendChild(result);
       }
     }
     page.appendChild(hud);
     app.appendChild(page);
     if (S.debug) app.appendChild(debugPanel());
+    if (pastDayCards(r) && S.sim == null) {
+      S.dayT = setInterval(function () {
+        if (!S.busy && !FIN && !document.querySelector('.ys-layer:not(.is-out)') && curDay() !== n) render();
+      }, 30000);
+    }
 
     function build() {
       stageFit(stage, img, M.zone);
@@ -4178,6 +4225,8 @@
   function useRoute(route) {
     if (isDoors(route) && !window.M13D) { loadDoors(function () { useRoute(route); }); return; }
     S.route = route; S.tz = null;
+    var publicRevisit = pastDayCards(route) && !S.preview && !S.debug;
+    if (publicRevisit) { S.sim = null; S.debugNow = null; }
     S.code = loadCode();
     var m = q('mode'), gate = false;
     if (m === 'observation') S.mode = m;
@@ -4194,7 +4243,7 @@
     if (S.film && S.mode !== 'observation' && !S.code) { saveCode(newCode(route, S.mode)); gate = false; }
     if (S.preview && !q('card') && S.sim === daysCount(route)) try { localStorage.setItem(storeKey(), JSON.stringify(openedList().filter(function (d) { return d !== S.sim; }))); } catch (e) {}
     render();
-    var c = q('card'), n = +q('day') || 1, last = daysCount(route);
+    var c = !publicRevisit && q('card'), n = +q('day') || 1, last = daysCount(route);
     if (isDoors(route) && q('door')) { var qd = Math.max(1, Math.min(last, +q('door') || 1)); if (q('door') === 'final') openDoorsFinal(); else if (isChoice(route)) enterDoor(0, true, qd); else enterDoor(qd, true); }
     else if (c === 'final') openDay(last, S.mode);
     else if (c === 'finalnow') { if (isDoors(route)) openDoorsFinal(); else finalScene({ instant: q('instant') === '1' }); }
@@ -4205,8 +4254,8 @@
     // Двери, сначала Карта дня: ключ не нужен, чтобы войти, — без кода человек в Наблюдении, ключ — на Карте дня
     else if (gate && doorsCard(route)) { S.mode = 'observation'; render(); }
     else if (gate) openKey(m);
-    // После конца маршрута страница открывается сразу на последнем кадре финала
-    else if (curDay() > last && !isDoors(route)) finalScene({ instant: true });
+    // При повторном доступе первой открывается спираль со списком карт.
+    else if (curDay() > last && !isDoors(route) && !pastDayCards(route)) finalScene({ instant: true });
     syncStageMusic(true);
     if (q('gift') && !S.code) setTimeout(function () { note((route.texts || {}).giftNeed || 'Чтобы положить подарок в узор, сначала войдите своим кодом.'); }, 600);
   }
@@ -4255,7 +4304,7 @@
   }
 
   window.M13R = { howto: howtoBoot, howtoNode: howtoNode, howtoOf: howtoOf, howtoUrl: howtoUrl, reviewOf: reviewOf, reviewTg: reviewTg, reviewText: reviewText,
-    putText: putText, isDoors: isDoors, dayClock: dayClock, card: card, dayCardPreset: dayCardPreset, stageHud: stageHud, fill: fill, ctxOf: ctxOf, tokens: tokens, wordsOf: wordsOf, defText: defText, dateOf: dateOf, dayNumber: dayNumber, nowMsk: nowMsk,
+    putText: putText, isDoors: isDoors, pastDayCards: pastDayCards, dayClock: dayClock, card: card, dayCardPreset: dayCardPreset, stageHud: stageHud, fill: fill, ctxOf: ctxOf, tokens: tokens, wordsOf: wordsOf, defText: defText, dateOf: dateOf, dayNumber: dayNumber, nowMsk: nowMsk,
     spiralSVG: spiralSVG, MODES: MODES, MODE_NAMES: MODE_NAMES, boot: boot,
     stageMusicPlayer: stageMusicPlayer, playStageMusic: playStageMusic, stopStageMusic: stopStageMusic,
     trace: trace, bricksLayer: bricksLayer, lights: lights, dayColor: dayColor, sealColor: sealColor, glowPower: glowPower, spiralGlowStyle: spiralGlowStyle, sparkPower: sparkPower, sparkSpeed: sparkSpeed, PATH_DAYS: PATH_DAYS, SPAN: SPAN, finalScene: finalScene, datesText: datesText,
