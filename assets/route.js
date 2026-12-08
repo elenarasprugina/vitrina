@@ -1094,8 +1094,7 @@
   function drawnLayer(route, zone, iw, ih, o) {
     var B = drawnGeometry(route, zone, iw, ih), id = 'ysz' + (++ZID), last = daysCount(route);
     var node = B.node = el('div', 'ys-bricks ys-drawn-days'), ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg'), labels = document.createElementNS(ns, 'g'), items = [];
-    labels.setAttribute('aria-hidden', 'true');
+    var svg = document.createElementNS(ns, 'svg'), items = [];
     svg.setAttribute('viewBox', '0 0 ' + iw + ' ' + ih);
     svg.setAttribute('aria-label', 'Дни маршрута');
     var outline = route.drawnLightStyle === 'outline', neon = neonOf(route, 'spiral');
@@ -1107,7 +1106,7 @@
     node.appendChild(svg);
     B.shapes.forEach(function (shape, d) {
       if (!shape.d) return;
-      var baseColor = dayColor(route, d, sealColor(dayOf(route, d)) || '#ffcf5a'), color = neonHex(baseColor, neon), f = zone.figures[d];
+      var baseColor = dayColor(route, d, sealColor(dayOf(route, d)) || '#ffcf5a'), color = neonHex(baseColor, neon);
       var visual = document.createElementNS(ns, 'g');
       function glow(suffix, width, opacity, rim) {
         return '<path d="' + shape.d + '" fill="' + (shape.line || rim ? 'none' : color) + '" stroke="' + (rim || color) + '" stroke-linecap="round" stroke-linejoin="round" stroke-width="' + width + '" opacity="' + opacity + '" filter="url(#' + id + suffix + ')"/>';
@@ -1127,37 +1126,32 @@
         visual.innerHTML = light;
       }
       svg.appendChild(visual);
-      var hit = document.createElementNS(ns, 'path');
-      hit.setAttribute('d', shape.d);
-      hit.setAttribute('class', 'ys-drawn-hit' + (shape.line ? ' is-line' : ''));
-      hit.setAttribute('stroke-width', shape.width + iw * .011 * (shape.line ? 1.5 : .6));
+      var hit;
       if (o.onDay) {
+        hit = document.createElementNS(ns, 'path');
+        hit.setAttribute('d', shape.d);
+        hit.setAttribute('class', 'ys-drawn-hit' + (shape.line ? ' is-line' : ''));
+        hit.setAttribute('stroke-width', shape.width + iw * .011 * (shape.line ? 1.5 : .6));
         hit.setAttribute('role', 'button'); hit.setAttribute('tabindex', '0'); hit.setAttribute('aria-label', 'День ' + d);
         hit.addEventListener('click', function () { o.onDay(d); });
         hit.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onDay(d); } });
+        svg.appendChild(hit);
       }
-      svg.appendChild(hit);
-      var label;
-      if (o.zones || o.onDay && route.drawnDayNumbers) {
-        label = document.createElementNS(ns, 'text');
-        label.setAttribute('x', f.x * iw); label.setAttribute('y', f.y * ih);
-        label.setAttribute('class', 'ys-drawn-number' + (o.zones ? '' : ' ys-drawn-number--page'));
-        label.setAttribute('font-size', iw * .023);
-        label.textContent = d; labels.appendChild(label);
-        if (o.zones) hit.classList.add('is-guide');
-      }
-      items[d] = { visual: visual, hit: hit, label: label };
+      items[d] = { visual: visual, hit: hit };
     });
-    svg.appendChild(labels);
     var strength = Math.min(1.45, glowPower(route));
     B.paint = function (st) {
       items.forEach(function (entry, d) {
+        var current = d === st.today;
         var level = Math.min(1, (st.lv[d] || 0) * strength);
+        entry.visual.style.display = current ? '' : 'none';
         entry.visual.style.opacity = level;
         entry.visual.style.setProperty('--ys-drawn-level', level);
-        entry.visual.classList.toggle('is-calling', d === st.today && st.calling && st.lv[d] > 0);
-        if (entry.label) entry.label.classList.toggle('is-future', !!st.today && d > st.today);
-        if (d === st.today) entry.hit.setAttribute('aria-current', 'date'); else entry.hit.removeAttribute('aria-current');
+        entry.visual.classList.toggle('is-calling', current && st.calling && level > 0);
+        if (entry.hit) {
+          entry.hit.style.display = current ? '' : 'none';
+          if (current) entry.hit.setAttribute('aria-current', 'date'); else entry.hit.removeAttribute('aria-current');
+        }
       });
     };
     B.centerShine = function (on) { if (items[last]) items[last].visual.classList.toggle('is-center-lit', on); };
@@ -1253,10 +1247,10 @@
   // Свет кирпичей 0…1: дни 1…12 и центр (последний день). n — сегодняшний день (0 — до начала, больше последнего — после конца).
   // Кирпичи — время маршрута, не личный путь: прошедшие — спокойно, сегодняшний — ярко и «дышит» (после нажатия — ровно), будущие — в тени.
   function lights(route, n, opened) {
-    var g = route.glow || {}, last = daysCount(route), lv = [], d;
+    var g = route.glow || {}, last = daysCount(route), lv = [], d, drawn = route.dayMarking === 'drawn';
     function v(x, def) { return Math.max(0, Math.min(100, x == null || x === '' ? def : +x)) / 100; }
     var T = v(g.today, 100), D = v(g.done, 55), F = v(g.future, 12);
-    for (d = 1; d <= last; d++) lv[d] = n > last ? T : d < n ? D : d > n ? F : opened ? (T + D) / 2 : T;
+    for (d = 1; d <= last; d++) lv[d] = drawn ? (d === n ? T : 0) : n > last ? T : d < n ? D : d > n ? F : opened ? (T + D) / 2 : T;
     return { lv: lv, today: n >= 1 && n <= last ? n : 0, calling: n >= 1 && n <= last && !opened, after: n > last, last: last };
   }
   function spiralGlowStyle(route) {
@@ -2124,7 +2118,6 @@
       var fitDrawn = fitDrawnStage(zone, iw, ih, W, H, zoom, num(tall ? sc.shiftXMobile : sc.shiftX, 0, -15, 15) / 100);
       s = fitDrawn.s; x = fitDrawn.x; y = fitDrawn.y;
       stage.parentNode.classList.toggle('is-extended', x > .5 || y > .5 || x + iw * s < W - .5 || y + ih * s < H - .5);
-      stage.style.setProperty('--ys-number-size', Math.max(14, Math.min(24, W * .024)) / s + 'px');
     } else if (tall && W / H < iw / ih) {
       // Телефон: спираль во всю ширину и прижата к низу; чтобы центр встал посередине — чуть крупнее (не больше чем на 8 %)
       s = W / iw;
@@ -3160,7 +3153,6 @@
     }
     document.body.appendChild(root);
     document.body.classList.add('ys-fin-on');
-    document.body.classList.toggle('ys-fin-flashes', flashOnly);
     cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr);
 
     // Солнце рождается из печати: лежит на диске в перспективе (размером с диск) → поднимается → встаёт лицом к зрителю
@@ -3460,9 +3452,11 @@
       if (V) V.remove();
       if (mus) fadeAudio(mus, 0, 700);
       window.removeEventListener('resize', onResize);
-      root.remove(); FIN = null;
-      document.body.classList.remove('ys-fin-flashes');
-      if (S.stageMusic) { S.stageMusic.final = null; syncStageMusic(true); }
+      root.remove();
+      if (FIN && FIN.kill === kill) {
+        FIN = null; document.body.classList.remove('ys-fin-on');
+        if (S.stageMusic) { S.stageMusic.final = null; syncStageMusic(true); }
+      }
     }
     function close() {
       root.classList.add('is-out');
@@ -4314,8 +4308,9 @@
     var n = curDay(), last = daysCount(r), opened = openedList().indexOf(n) >= 0;
     // Точка или блик остаются в центре весь день 13, даже после просмотра финала.
     var lightStyle = spiralGlowStyle(r), mirror = lightStyle === 'mirror';
-    var lit = n === last && lightStyle !== 'points' && !mirror && finDone() ? last + 1 : n;
-    var bricks = !!M.zone && n >= 1;
+    var drawn = M.zone && M.zone.figures;
+    var lit = !drawn && n === last && lightStyle !== 'points' && !mirror && finDone() ? last + 1 : n;
+    var bricks = !!M.zone && n >= 1 && (!drawn || n <= last);
     var hud = stageHud(r, n);
     var ctx = ctxOf(r, Math.max(1, Math.min(last, n)));
     if (n === 0) {
@@ -4365,7 +4360,7 @@
       if (S.plants && img.naturalWidth) S.plants.fit(stage);
       if (!bricks || S.B || !img.naturalWidth) return;
       var iw = img.naturalWidth, ih = img.naturalHeight, g = r.glow || {};
-      var B = S.B = M.zone.figures ? drawnLayer(r, M.zone, iw, ih, { zones: S.zonesOn, onDay: tapDay }) : bricksLayer(r, M.zone, iw, ih, { color: g.color, dusk: Math.max(0, Math.min(90, g.dusk == null || g.dusk === '' ? 35 : +g.dusk)) / 100, zones: S.zonesOn });
+      var B = S.B = drawn ? drawnLayer(r, M.zone, iw, ih, { onDay: tapDay }) : bricksLayer(r, M.zone, iw, ih, { color: g.color, dusk: Math.max(0, Math.min(90, g.dusk == null || g.dusk === '' ? 35 : +g.dusk)) / 100, zones: S.zonesOn });
       B.paint(lights(r, lit, opened));
       if (B.centerShine && document.querySelector('.ys-layer--center-lit:not(.is-out)')) B.centerShine(true);
       stage.appendChild(B.node);
@@ -4431,7 +4426,7 @@
     var log = doorLog(), ucl = isChoice(r) ? choiceLog() : null, doorsInfo = !dr ? '' : ucl ? 'Выбор дверей (день → дверь): ' + (Object.keys(ucl).sort(function (a, b) { return a - b; }).map(function (k) { var x = doorOfDay(+k, ucl); return k + ' → ' + (x ? x + ((doorsCfg().items[x - 1] || {}).title ? ' «' + doorsCfg().items[x - 1].title + '»' : '') : 'дверь удалена'); }).join(', ') || 'ещё ни одной') :
       'Двери: ' + (Object.keys(log).sort(function (a, b) { return a - b; }).map(function (k) { return k + (log[k] === 'v' ? ' входили' : ' пропущена'); }).join(', ') || 'ещё ни в одну не входили');
     [el('span', null, clock + (S.debugNow ? ' · подмена: ' + S.debugNow : '') + ' · ' + (real === 0 ? 'до начала' : real > last ? 'после конца' : 'день ' + real)),
-      ss, zl].concat(dr ? [
+      ss, dr || r.dayMarking !== 'drawn' ? zl : null].concat(dr ? [
       el('span', 'ys-debug-sep', 'Двери'),
       el('span', null, doorsInfo),
       row([btn('Пространство дня', function () { if (S.space) { S.space.remove(); S.space = null; } S.busy = false; if (isChoice(r)) enterDoor(0, true, +sd.value); else enterDoor(+sd.value, true); }), btn('Финальная сцена', function () { var D = doorsCfg(); if (!(D.final && D.final.on)) { note('Финальная сцена выключена: панель → «За дверью» → «Финал».'); return; } S.busy = false; openDoorsFinal(); })]),

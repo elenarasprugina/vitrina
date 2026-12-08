@@ -971,7 +971,6 @@ body.a-noscroll{overflow:hidden}
 .a-drawn-editor[data-tool="move-guide"]{cursor:grab}
 .a-drawn-editor[data-tool="move-guide"]:active,.a-drawn-editor[data-tool="move-guide"]:active *{cursor:grabbing}
 .a-drawn-surface{fill:transparent;pointer-events:all}
-.a-drawn-view .ys-drawn-hit{pointer-events:none}
 .a-drawn-outline,.a-drawn-guide,.a-drawn-pencil{fill:none;stroke:#9af7ee;stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 .a-drawn-outline{pointer-events:all;cursor:grab;filter:drop-shadow(0 0 2px #1e1109)}
 .a-drawn-outline.is-active,.a-drawn-outline.is-new{fill:rgba(255,215,132,.2);stroke:#fff1b7;stroke-width:2.5px}
