@@ -19,6 +19,91 @@
   var WHITE = [255, 248, 230], GOLD = [233, 190, 110], GOLD_HI = [255, 236, 190], GOLD_DEEP = [176, 118, 36], GOLD_DEEP_HI = [236, 190, 104], BRONZE = [92, 54, 14];
   function styleOf(s) { return s === 'lace' ? 'lace' : 'filigree'; }
 
+  // Своя картинка используется и на экране, и при сохранении финала.
+  var pictureSrc = '', picture = null, picturePending = null;
+  function loadPicture(src) {
+    if (!src) return Promise.resolve(null);
+    if (src === pictureSrc) return picturePending;
+    pictureSrc = src; picture = null;
+    picturePending = new Promise(function (done) {
+      var im = new Image();
+      if (/^https?:/i.test(src)) im.crossOrigin = 'anonymous';
+      im.onload = function () { if (pictureSrc === src) picture = im; done(im); };
+      im.onerror = function () { done(null); };
+      im.src = src;
+    });
+    return picturePending;
+  }
+  function drawPicture(x, im, rad, open) {
+    var scale = 1.94 * rad / Math.max(im.naturalWidth, im.naturalHeight);
+    var w = im.naturalWidth * scale, h = im.naturalHeight * scale;
+    x.save(); x.globalAlpha *= sm(open);
+    x.drawImage(im, -w / 2, -h / 2, w, h);
+    x.restore();
+  }
+
+  // Уроборос: разомкнутый контур от шеи до кончика хвоста, золотая вязь вдоль спины.
+  var SERPENT_START = .76, SERPENT_TURN = TAU - .34;
+  function serpentPoint(t, across) {
+    var a = SERPENT_START + SERPENT_TURN * t;
+    var belly = (.033 + .063 * Math.sin(Math.PI * Math.pow(t, .7))) * (1 - Math.pow(t, 9));
+    var r = .755 + .021 * Math.sin(a * 3 - .9) + across * belly;
+    return P(r, a);
+  }
+  var serpentHead = new Path2D('M .516 .552 C .567 .511 .598 .440 .594 .393 C .568 .362 .579 .307 .612 .280 Q .628 .267 .652 .275 C .678 .279 .703 .295 .714 .316 L .687 .328 Q .731 .330 .719 .349 C .702 .370 .674 .374 .636 .366 C .645 .427 .62 .500 .565 .569 Z');
+  var serpentDetails = new Path2D('M .552 .533 Q .606 .474 .614 .391 Q .605 .371 .608 .352 M .57 .51 Q .619 .477 .626 .415 M .591 .362 Q .59 .333 .617 .305 M .626 .288 Q .658 .285 .693 .307 M .631 .340 Q .655 .347 .687 .328 M .670 .319 L .682 .322');
+  function drawSerpent(x, rad, o, open) {
+    if (open <= 0) return;
+    var paper = o.mode === 'paper', mask = o.mode === 'mask', dark = o.ground === 'light';
+    var gold = paper || dark ? '#6d361d' : '#f6cc78';
+    var edge = mask ? '#fff' : gold, limit = Math.max(1, Math.ceil(open * 190)), t, i;
+    x.save(); x.scale(rad, rad); x.lineJoin = x.lineCap = 'round';
+    x.beginPath();
+    for (i = 0; i <= limit; i++) {
+      var outer = serpentPoint(Math.min(i / 190, open), 1);
+      if (i === 0) x.moveTo(outer[0], outer[1]); else x.lineTo(outer[0], outer[1]);
+    }
+    for (i = limit; i >= 0; i--) {
+      var inner = serpentPoint(Math.min(i / 190, open), -1);
+      x.lineTo(inner[0], inner[1]);
+    }
+    x.closePath();
+    if (!mask && !paper) {
+      var paint = x.createLinearGradient(-.7, -.75, .7, .75);
+      paint.addColorStop(0, dark ? '#e5b6a0' : 'rgba(161,60,35,.76)');
+      paint.addColorStop(.55, dark ? '#f3d9b8' : 'rgba(104,26,15,.53)');
+      paint.addColorStop(1, dark ? '#c9785d' : 'rgba(189,72,37,.82)');
+      x.fillStyle = paint; x.fill();
+    }
+    x.lineWidth = .0052 * (o.thick || 1); x.strokeStyle = edge; x.stroke();
+    for (i = 0; i < 47; i++) {
+      t = .015 + i * .0204;
+      if (t + .02 > open) break;
+      var a = serpentPoint(t, -1), crest = serpentPoint(t + .018, 0), b = serpentPoint(t, 1);
+      var seam = serpentPoint(t + .006, 0);
+      x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo(seam[0], seam[1], crest[0], crest[1]);
+      x.quadraticCurveTo(seam[0], seam[1], b[0], b[1]);
+      x.lineWidth = .0025 * (o.thick || 1); x.stroke();
+    }
+    [-1, 1].forEach(function (side) {
+      x.beginPath();
+      for (var j = 0; j <= limit; j++) {
+        var t = Math.min(j / 190, open);
+        var p = serpentPoint(t, side * (.62 + .18 * Math.sin(t * TAU * 13)));
+        if (j === 0) x.moveTo(p[0], p[1]); else x.lineTo(p[0], p[1]);
+      }
+      x.lineWidth = .0022 * (o.thick || 1); x.stroke();
+    });
+    if (!mask && !paper) {
+      x.fillStyle = dark ? '#dba68d' : '#701e17'; x.fill(serpentHead);
+    }
+    x.lineWidth = .0052 * (o.thick || 1); x.stroke(serpentHead);
+    x.lineWidth = .0032 * (o.thick || 1); x.stroke(serpentDetails);
+    x.fillStyle = mask ? '#fff' : paper ? gold : '#ffec9f';
+    x.beginPath(); x.ellipse(.647, .309, .013, .008, -.42, 0, TAU); x.fill();
+    x.restore();
+  }
+
   /* ---------- Геометрия узора (единица — радиус; ось сектора — вдоль x; сектор зеркален по оси) ---------- */
   function P(r, a) { return [r * Math.cos(a), r * Math.sin(a)]; }
   function cub(p0, p1, p2, p3, n) {
@@ -136,6 +221,12 @@
   //      ground: 'light' — Солнце на светлом фоне (картинка для телефона): золото глубже, кружево без «сложения света» }
   function draw(x, D, rad, o) {
     var style = styleOf(o.style), mode = o.mode || 'screen', paper = mode === 'paper', open = o.open == null ? 1 : o.open;
+    if (o.style === 'ouroboros') { drawSerpent(x, rad, o, open); return; }
+    var im = o.picture || (o.pictureSrc && o.pictureSrc === pictureSrc ? picture : null);
+    if (o.style === 'picture' && im) {
+      if (mode !== 'mask') drawPicture(x, im, rad, open);
+      return;
+    }
     var lite = !paper && o.ground === 'light', GD = lite ? GOLD_DEEP : GOLD, GH = lite ? GOLD_DEEP_HI : GOLD_HI;
     var cols = D.cols, S = D.pat, lw = rad * (style === 'lace' ? .0026 : .0034) * (o.thick || 1), k;
     if (mode === 'mask') { drawMask(x, D, style, rad, lw); return; }
@@ -269,7 +360,7 @@
       var dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round((cv.clientWidth || 300) * dpr);
       if (cv.width !== px) { cv.width = cv.height = px; still0 = null; mask = null; }
     }
-    function opts(m, open) { return { style: o.style, thick: o.thick, back: o.back, mode: m, open: open }; }
+    function opts(m, open) { return { style: o.style, thick: o.thick, back: o.back, mode: m, open: open, pictureSrc: o.pictureSrc }; }
     function openK() { return openAt < 0 ? 1 : Math.min(1, (T - openAt) / openDur); }
     function render() {
       var Dm = cv.width, rad = Dm / 2 * .96, open = openK();
@@ -280,11 +371,11 @@
         var y = still0.getContext('2d'); y.translate(Dm / 2, Dm / 2); draw(y, D, rad, opts('screen', 1));
         mask = document.createElement('canvas'); mask.width = mask.height = Dm;
         y = mask.getContext('2d'); y.translate(Dm / 2, Dm / 2); draw(y, D, rad, opts('mask', 1));
-        tmp.width = tmp.height = Dm; spots = gemSpots(D, rad);
+        tmp.width = tmp.height = Dm; spots = o.style === 'ouroboros' || o.style === 'picture' ? [] : gemSpots(D, rad);
       }
       if (open >= 1) x.drawImage(still0, -Dm / 2, -Dm / 2); else draw(x, D, rad, opts('screen', open));
       // Облачко-блик: одно место за раз, слабо
-      if (G) {
+      if (G && o.style !== 'ouroboros' && o.style !== 'picture') {
         var k = (T - G.t) / G.dur;
         if (k > 0 && k < 1) {
           var a = Math.sin(k * Math.PI), p = P(G.r * rad, G.a), rr = rad * .13, g = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr);
@@ -320,7 +411,7 @@
       T = (ts - t0) / 1000;
       var dt = Math.min(.1, Math.max(0, T - lastT)); lastT = T;
       size();
-      rot += dt * TAU / 360;
+      if (o.style !== 'ouroboros' && o.style !== 'picture') rot += dt * TAU / 360;
       if (!G || T > G.t + G.dur) { var kk = Math.floor(Math.random() * N); G = { t: T + 1.2 + Math.random() * 2.2, dur: 2.6, a: -Math.PI / 2 + kk * W, r: D.pat.glints[Math.floor(Math.random() * 3)], c: D.cols[kk] }; }
       if (spots.length && (!GT || T > GT.t + GT.dur)) GT = { t: T + .5 + Math.random() * 1.6, dur: 2.2, i: Math.floor(Math.random() * spots.length) };
       // Первый блеск — сразу как Солнце раскрылось, дальше — раз в 7–11 секунд
@@ -333,6 +424,13 @@
       show: function (d) {
         D = d; still0 = null; mask = null; openAt = -1; G = GT = SH = null;
         size(); render();
+        if (o.style === 'picture' && o.pictureSrc) {
+          var src = o.pictureSrc, shown = d;
+          loadPicture(src).then(function () {
+            if (D !== shown || o.pictureSrc !== src) return;
+            still0 = null; mask = null; size(); render();
+          });
+        }
         if (!REDUCED && !raf) raf = requestAnimationFrame(step);
       },
       unfold: function (ms) { if (REDUCED || !ms) { openAt = -1; return; } openAt = T; openDur = ms / 1000; SH = null; if (D) render(); },
@@ -341,5 +439,5 @@
     };
   }
 
-  window.M13S = { Sun: Sun, data: data, still: still, draw: draw, styleOf: styleOf, STYLES: ['filigree', 'lace'] };
+  window.M13S = { Sun: Sun, loadPicture: loadPicture, data: data, still: still, draw: draw, styleOf: styleOf, STYLES: ['filigree', 'lace'] };
 })();

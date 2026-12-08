@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208c';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208d';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -6330,12 +6330,14 @@
       for (i = 1; i <= 3 && L.length; i++) center.push(M.hexRgb(L[(R * 7 + i * 5) % L.length].color || '#ffcf5a'));
       return S.data(st.seed * 2654435761 >>> 0, cols, center, M.glassLook(r, 'days'), M.glassLook(r, 'states'));
     }
-    function opts(mode) { var F = r.final; return { style: F.sun === 'lace' ? 'lace' : 'filigree', thick: (F.sunLine == null || F.sunLine === '' ? 100 : +F.sunLine) / 100, back: F.sunBack === true, mode: mode, hint: F.pdfHint !== false }; }
+    function opts(mode) { var F = r.final; return { style: F.sun, pictureSrc: imgSrc(F.sunImage), thick: (F.sunLine == null || F.sunLine === '' ? 100 : +F.sunLine) / 100, back: F.sunBack === true, mode: mode, hint: F.pdfHint !== false }; }
     function run() {
       if (!cv.isConnected) { if (sun) sun.stop(); return; }
       var D = data();
       if (!sun) sun = S.Sun(cv, opts('screen')); else sun.opts(opts('screen'));
       sun.show(D);
+      pc.hidden = r.final.sun === 'picture' && !!r.final.sunImage;
+      if (pc.hidden) return;
       var d = Math.min(2, window.devicePixelRatio || 1), w = Math.round((pc.clientWidth || 220) * d), x = pc.getContext('2d');
       pc.width = pc.height = w; x.fillStyle = '#fff'; x.fillRect(0, 0, w, w);
       S.still(x, D, w / 2, w / 2, w / 2 * .96, opts('paper'));
@@ -6434,11 +6436,13 @@
           rangeIn(F, 'stoneLight', 'Свет на камнях', { min: 0, max: 200, step: 10, def: 100, unit: ' %', hint: 'Как загораются сами камни дней. 0 — не загораются.' })]),
         el('p', { class: 'a-hint', text: 'Неон сгустков света и камней настраивается в «Основное» → «Неон».' })
       ], { open: false }),
-      block('Солнце в финале', [
+      block('Образ в финале', [
         el('p', { class: 'a-hint', text: '12 делений — 12 дней, у каждого цвет его стёклышка. В центре — стёклышки самого человека: в середине — первое «С чем вы выходите?» (ничего не выбрал — золото), вокруг — состояния входа, подарки, остальные выхода. Узор (кольца, завитки, вязь) у каждого свой — по коду. Рядом — пример; «Другой узор» — как выйдет у другого участника.' }),
         el('div', { class: 'a-jgrid' }, [el('div', { class: 'a-jform' }, [
-          selectIn(F, 'sun', 'Каким выходит Солнце', [['filigree', 'Б · Золотая филигрань'], ['lace', 'А · Кружево света'], ['kaleido', 'Калейдоскоп (стиль из вкладки «Калейдоскоп и состояния»)']], { def: 'filigree', onChange: liveSoon,
+          selectIn(F, 'sun', 'Образ в финале', [['filigree', 'Солнце · золотая филигрань'], ['lace', 'Солнце · кружево света'], ['ouroboros', 'Красный Змей · уроборос'], ['picture', 'Своя картинка'], ['kaleido', 'Калейдоскоп (стиль из вкладки «Калейдоскоп и состояния»)']], { def: 'filigree', onChange: liveSoon,
             hint: 'Филигрань — тонкая золотая вязь, самоцветы в гнёздах, по золоту проходит блеск полировки, камни по одному вспыхивают искоркой. Кружево — тончайшие нити света. Сила блеска — «Основное» → «Неон» → «Блеск и искорки на Солнце».' }),
+          imageIn(F, 'sunImage', 'Картинка для варианта «Своя картинка»', { max: 1400, onChange: liveSoon,
+            hint: 'Узор на прозрачном фоне лучше всего виден в луче. Если картинки нет, появится золотое Солнце.' }),
           rangeIn(F, 'sunLine', 'Толщина линий', { min: 40, max: 220, step: 5, def: 100, unit: ' %', onChange: liveSoon, hint: 'И на экране, и в картинке, и в PDF для раскрашивания.' }),
           switchIn(F, 'sunBack', 'Лёгкое напыление под узором', { onChange: liveSoon, hint: 'Выключено — узор на прозрачном (как выбрали). Включить — под линиями тёплая дымка.' })]),
           jSunLive(r)])

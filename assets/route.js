@@ -2390,7 +2390,16 @@
      (оба — assets/sun.js, M13S), 'kaleido' — калейдоскоп маршрута. Прежняя мандала заменена филигранью ('mandala' → филигрань).
      final.sunLine — толщина линий, % (40…220, по умолчанию 100); final.sunBack — лёгкое напыление под узором (по умолчанию нет);
      final.pdfHint — подсказка цвета в PDF для раскрашивания (по умолчанию да); блеск и искорки — неон route.neon.mandala. */
-  function finSunStyle() { var s = finCfg().sun; return s === 'kaleido' && window.M13K ? 'kaleido' : !window.M13S ? 'kaleido' : s === 'lace' ? 'lace' : 'filigree'; }
+  function finSunStyle() {
+    var f = finCfg(), s = f.sun;
+    if (!window.M13S || s === 'kaleido' && window.M13K) return 'kaleido';
+    if (s === 'picture' && f.sunImage) return 'picture';
+    return s === 'lace' || s === 'ouroboros' ? s : 'filigree';
+  }
+  function loadFinalPicture(done) {
+    if (finSunStyle() === 'picture') window.M13S.loadPicture(imgSrc(S.base, finCfg().sunImage)).then(done);
+    else done(null);
+  }
   function finStyle() { return kalStyle(S.route); }
   function numIn(v, def, lo, hi) { v = v == null || v === '' || isNaN(+v) ? def : +v; return Math.max(lo, Math.min(hi, v)); }
   // Данные Солнца: 12 делений — цвета стёклышек дней; в центре — стёклышки человека (середина — первое состояние выхода, ничего — золото;
@@ -2410,7 +2419,7 @@
   }
   function finSunOpts(mode) {
     var f = finCfg();
-    return { style: finSunStyle(), thick: numIn(f.sunLine, 100, 40, 220) / 100, back: f.sunBack === true, mode: mode || 'screen', hint: f.pdfHint !== false, shine: .76 + .6 * neonOf(S.route, 'mandala') };
+    return { style: finSunStyle(), pictureSrc: imgSrc(S.base, f.sunImage), thick: numIn(f.sunLine, 100, 40, 220) / 100, back: f.sunBack === true, mode: mode || 'screen', hint: f.pdfHint !== false, shine: .76 + .6 * neonOf(S.route, 'mandala') };
   }
   function finBeamW(C) { return Math.max(70, Math.min(480, C.rx * 3.1)); }
   // Звёздочки у строки «Увидимся за поворотом…» — как у подписи на витрине (route.final.star: none | before | after | both, starKind)
@@ -2733,6 +2742,7 @@
     var r = S.route, tx = r.texts || {}, f = finCfg(), W = 1080, H = 1350, cv = document.createElement('canvas'), x = cv.getContext('2d'), c = S.code, cards = f.saveCards !== false && c;
     var P = saveBgOf(f);
     cv.width = W; cv.height = H;
+    var picture;
     function paint() {
       var cy = cards ? 470 : 540, R = cards ? 270 : 320, g = x.createRadialGradient(W / 2, cy, 40, W / 2, cy, 1050), i;
       g.addColorStop(0, P.bg[0]); g.addColorStop(.28, P.bg[1]); g.addColorStop(.62, P.bg[2]); g.addColorStop(1, P.bg[3]);
@@ -2757,7 +2767,7 @@
         x.fillStyle = g; x.fillRect(0, 0, W, H);
       }
       x.globalCompositeOperation = 'source-over';
-      if (finSunStyle() !== 'kaleido') { var so = finSunOpts('screen'); so.ground = P.light ? 'light' : ''; window.M13S.still(x, finSunData(), W / 2, cy, R, so); }
+      if (finSunStyle() !== 'kaleido') { var so = finSunOpts('screen'); so.ground = P.light ? 'light' : ''; so.picture = picture; window.M13S.still(x, finSunData(), W / 2, cy, R, so); }
       else if (window.M13K) window.M13K.still(x, finSeed(), W / 2, cy, R, finStyle(), finEx(), kalLook(S.route));
       function spaced(t) { return String(t).toUpperCase().split('').join(String.fromCharCode(8202)); }
       x.textAlign = 'center';
@@ -2782,7 +2792,10 @@
       cb(cv);
     }
     function fonts() { if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 66px "Cormorant Garamond"'), document.fonts.load('italic 500 40px "Cormorant Garamond"')]).then(paint, paint); else paint(); }
-    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), fonts); else fonts();
+    loadFinalPicture(function (im) {
+      picture = im;
+      if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), fonts); else fonts();
+    });
   }
 
   /* PDF A4 (книжный) для раскрашивания: Солнце чёрными линиями на белом (подсказка цвета — final.pdfHint), чтобы распечатать.
@@ -2897,7 +2910,7 @@
     // Сохранить Солнце — две маленькие кнопки рядом: картинка для телефона и PDF A4 для раскрашивания (route.final.pdf = false — только картинка)
     if (per) {
       [[tx.finSavePng || 'Картинка для телефона', function () { sunImage(function (c) { saveCanvas(c, finFileName(S.code, '-solnce')); }); }]]
-        .concat(f.pdf === false ? [] : [[tx.finSaveLine || 'PDF для раскрашивания', function () { sunPdf(true); }]]).forEach(function (o) {
+        .concat(f.pdf === false || finSunStyle() === 'picture' ? [] : [[tx.finSaveLine || 'PDF для раскрашивания', function () { sunPdf(true); }]]).forEach(function (o) {
           var b = el('button', 'ys-code-b ys-fin-save', o[0]); b.type = 'button';
           b.addEventListener('click', function (e) { e.stopPropagation(); o[1](); });
           btns.appendChild(b);
@@ -2954,7 +2967,10 @@
     sun.classList.add('is-from');
     var sunSt = finSunStyle(), kal = null, sunL = null, seed = finSeed(), ex = null, sunD = null;
     if (sunSt === 'kaleido') { ex = finEx(); kal = window.M13K ? window.M13K.Kaleido(kc, 0, { style: finStyle(), look: kalLook(r), ex: { sym: 6 } }) : null; if (kal) kal.show(seed, ex); }
-    else { sunD = finSunData(); sunL = window.M13S.Sun(kc, finSunOpts()); }
+    else {
+      sunD = finSunData(); sunL = window.M13S.Sun(kc, finSunOpts());
+      if (sunSt === 'picture') loadFinalPicture(function () {});
+    }
     // Камни-картинки («своя картинка» стёклышка) — заранее, чтобы Солнце раскрылось сразу с ними
     if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), function () { if (sunL && sunOn) sunL.show(sunD); });
     sun.classList.toggle('is-fili', sunSt !== 'kaleido');
