@@ -966,11 +966,14 @@ body.a-noscroll{overflow:hidden}
 /* Рисование поверх фона маршрута */
 .a-drawn-view{max-height:none}
 .a-drawn-view .a-jbr{margin-inline:auto}
-.a-drawn-editor{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.a-drawn-editor{position:absolute;z-index:1;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.a-drawn-editor[data-tool="place"],.a-drawn-editor[data-tool="place"] .a-drawn-outline{cursor:copy}
+.a-drawn-surface{fill:transparent;pointer-events:all}
+.a-drawn-view .ys-drawn-hit{pointer-events:none}
 .a-drawn-outline,.a-drawn-guide,.a-drawn-pencil{fill:none;stroke:#9af7ee;stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.a-drawn-outline{pointer-events:all;cursor:grab}
-.a-drawn-outline.is-active,.a-drawn-outline.is-new{stroke:#ffd27c;stroke-width:2px}
-.a-drawn-guide{stroke:#b8c5f7;stroke-dasharray:4 4;pointer-events:none}
+.a-drawn-outline{pointer-events:all;cursor:grab;filter:drop-shadow(0 0 2px #1e1109)}
+.a-drawn-outline.is-active,.a-drawn-outline.is-new{fill:rgba(255,215,132,.2);stroke:#fff1b7;stroke-width:2.5px}
+.a-drawn-guide{stroke:#dbe3ff;stroke-width:2px;stroke-dasharray:5 4;filter:drop-shadow(0 0 2px #161b36);pointer-events:none}
 .a-drawn-pencil{stroke:#ffd27c;pointer-events:none}
 .a-drawn-editor circle[data-handle]{fill:#ffd27c;stroke:#3a2815;stroke-width:1.5px;vector-effect:non-scaling-stroke;cursor:grab}
-.a-drawn-editor text{pointer-events:none}
+.a-drawn-editor text{font-weight:700;pointer-events:none}
