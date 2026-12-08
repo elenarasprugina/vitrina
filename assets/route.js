@@ -1041,12 +1041,114 @@
      Путь — от входа (внешний край слева) по часовой стрелке внутрь, посолонь; день 13 — диск в центре. */
   var PATH_DAYS = 12, SPAN = 10, ZID = 0;
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Свободная разметка: центр по долям картинки, размеры по долям её ширины.
+  function figurePath(f, iw, ih) {
+    var points = f.points, type = f.type, a = (+f.angle || 0) * Math.PI / 180;
+    if (type === 'diamond') points = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+    if (type === 'circle' || type === 'oval' || type === 'petal') {
+      points = [];
+      for (var i = 0; i < 32; i++) {
+        var t = i / 32 * Math.PI * 2, x = Math.cos(t), y = Math.sin(t);
+        points.push([x, type === 'petal' ? y * Math.pow((1 - x) / 2, .38) * 1.65 : y]);
+      }
+    }
+    if (!points || points.length < 2) return '';
+    var cos = Math.cos(a), sin = Math.sin(a);
+    var pts = points.map(function (p) {
+      var dx = p[0] * f.rx * iw, dy = p[1] * f.ry * iw;
+      return [f.x * iw + dx * cos - dy * sin, f.y * ih + dx * sin + dy * cos];
+    });
+    function pair(p) { return r1(p[0]) + ' ' + r1(p[1]); }
+    function mid(p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
+    if (type === 'diamond') return 'M' + pts.map(pair).join('L') + 'Z';
+    var end = pts.length - 1, closed = type !== 'line';
+    var d = 'M' + pair(closed ? mid(pts[end], pts[0]) : pts[0]);
+    for (var j = 0; j < end; j++) d += 'Q' + pair(pts[j]) + ' ' + pair(mid(pts[j], pts[j + 1]));
+    return d + 'Q' + pair(pts[end]) + ' ' + pair(closed ? mid(pts[end], pts[0]) : pts[end]) + (closed ? 'Z' : '');
+  }
+  function drawnZone(route, key) {
+    var layout = (route.drawnZones || {})[key] || {}, figures = layout.days || {}, last = daysCount(route);
+    return { figures: figures, softness: layout.softness, center: figures[last] || ((route.zones || {})[key] || {}).center || { x: .5, y: .62, rx: .07, ry: .04 } };
+  }
+  function drawnGeometry(route, zone, iw, ih) {
+    var last = daysCount(route), c = zone.center, path = [], points = [];
+    var center = { cx: c.x * iw, cy: c.y * ih, rx: (c.rx || .07) * iw, ry: (c.ry || .04) * (zone.figures[last] ? iw : ih) };
+    for (var d = 1; d <= last; d++) {
+      var f = zone.figures[d];
+      if (f) path[d] = { d: figurePath(f, iw, ih), line: f.type === 'line',
+        x: f.x * iw, y: f.y * ih, extent: (f.rx + 1.65 * f.ry) * iw,
+        width: Math.max(iw * .003, Math.min(f.rx, f.ry) * iw * .24) };
+      if (f || d === last) points.push({ x: (f || c).x * iw, y: (f || c).y * ih, day: d, w: (f || c).ry * iw });
+    }
+    // Сохраняем масштаб индексов финала: середина каждого дня — (2*d-1)*SPAN.
+    var tr = [], p = 0, count = 2 * PATH_DAYS * SPAN;
+    for (var i = 0; i <= count; i++) {
+      var day = (i / SPAN + 1) / 2;
+      while (p + 1 < points.length - 1 && day > points[p + 1].day) p++;
+      var a = points[p], b = points[p + 1] || a, t = Math.max(0, Math.min(1, (day - a.day) / (b.day - a.day || 1)));
+      tr.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t });
+    }
+    return { iw: iw, ih: ih, center: center, trace: tr, shapes: path };
+  }
+  function drawnLayer(route, zone, iw, ih, o) {
+    var B = drawnGeometry(route, zone, iw, ih), id = 'ysz' + (++ZID), last = daysCount(route);
+    var node = B.node = el('div', 'ys-bricks ys-drawn-days'), ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg'), items = [];
+    svg.setAttribute('viewBox', '0 0 ' + iw + ' ' + ih);
+    svg.setAttribute('aria-label', 'Дни маршрута');
+    var soft = iw * .011 * numIn(zone.softness, 100, 50, 180) / 100, pad = soft * 5;
+    svg.innerHTML = '<defs><filter id="' + id + '" filterUnits="userSpaceOnUse" x="' + -pad + '" y="' + -pad + '" width="' + (iw + 2 * pad) + '" height="' + (ih + 2 * pad) + '"><feGaussianBlur stdDeviation="' + soft + '"/></filter>' +
+      '<filter id="' + id + 'o" filterUnits="userSpaceOnUse" x="' + -pad + '" y="' + -pad + '" width="' + (iw + 2 * pad) + '" height="' + (ih + 2 * pad) + '"><feGaussianBlur stdDeviation="' + (soft * .3) + '"/></filter></defs>';
+    node.appendChild(svg);
+    B.shapes.forEach(function (shape, d) {
+      if (!shape.d) return;
+      var color = dayColor(route, d, sealColor(dayOf(route, d)) || '#ffcf5a'), f = zone.figures[d];
+      var visual = document.createElementNS(ns, 'g');
+      function glow(suffix, width, opacity) {
+        return '<path d="' + shape.d + '" fill="' + (shape.line ? 'none' : color) + '" stroke="' + color + '" stroke-linecap="round" stroke-linejoin="round" stroke-width="' + width + '" opacity="' + opacity + '" filter="url(#' + id + suffix + ')"/>';
+      }
+      visual.innerHTML = glow('', shape.width + soft * 1.8, .75) + glow('o', shape.width * .75, .55);
+      svg.appendChild(visual);
+      var hit = document.createElementNS(ns, 'path');
+      hit.setAttribute('d', shape.d);
+      hit.setAttribute('class', 'ys-drawn-hit' + (shape.line ? ' is-line' : ''));
+      hit.setAttribute('stroke-width', shape.width + iw * .011 * (shape.line ? 1.5 : .6));
+      if (o.onDay) {
+        hit.setAttribute('role', 'button'); hit.setAttribute('tabindex', '0'); hit.setAttribute('aria-label', 'День ' + d);
+        hit.addEventListener('click', function () { o.onDay(d); });
+        hit.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onDay(d); } });
+      }
+      svg.appendChild(hit);
+      if (o.zones) {
+        var label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', f.x * iw); label.setAttribute('y', f.y * ih);
+        label.setAttribute('class', 'ys-drawn-number'); label.setAttribute('font-size', iw * .023);
+        label.textContent = d; svg.appendChild(label);
+        hit.classList.add('is-guide');
+      }
+      items[d] = { visual: visual, hit: hit };
+    });
+    var strength = Math.min(1.45, glowPower(route));
+    B.paint = function (st) {
+      items.forEach(function (entry, d) {
+        var level = Math.min(1, (st.lv[d] || 0) * strength);
+        entry.visual.style.opacity = level;
+        entry.visual.style.setProperty('--ys-drawn-level', level);
+        entry.visual.classList.toggle('is-calling', d === st.today && st.calling && st.lv[d] > 0);
+        if (d === st.today) entry.hit.setAttribute('aria-current', 'date'); else entry.hit.removeAttribute('aria-current');
+      });
+    };
+    B.centerShine = function (on) { if (items[last]) items[last].visual.classList.toggle('is-center-lit', on); };
+    return B;
+  }
   function zoneOk(z) { return !!(z && z.path && z.path.length >= PATH_DAYS * 2 + 1 && z.center); }
   // Картинка и разметка для экрана: вытянутый (телефон) — mobile, иначе desktop; если своей картинки нет — берётся другая.
   function pickMaster(route, tall) {
     var z = route.zones || {}, t = tall ? !!route.masterMobile || !route.masterDesktop : !route.masterDesktop && !!route.masterMobile;
-    var zone = t ? z.mobile : z.desktop;
-    return { src: t ? route.masterMobile : route.masterDesktop, zone: zoneOk(zone) ? zone : null, tall: t };
+    var key = t ? 'mobile' : 'desktop', zone = z[key];
+    var src = t ? route.masterMobile : route.masterDesktop;
+    if (route.dayMarking === 'drawn') return { src: src, zone: drawnZone(route, tall ? 'mobile' : 'desktop'), tall: tall };
+    return { src: src, zone: zoneOk(zone) ? zone : null, tall: t };
   }
   function cr(p0, p1, p2, p3, t) { var t2 = t * t; return .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t2 * t); }
   function r1(v) { return Math.round(v * 10) / 10; }
@@ -1975,7 +2077,12 @@
     var tall = H / W > 1.25, sc = stageCfg(S.route || {}), s, x, y, soft = false, pathFit = false;
     var cx = (zone && zone.center ? zone.center.x : .5) * iw;
     function num(v, def, lo, hi) { v = v == null || v === '' || isNaN(+v) ? def : +v; return Math.max(lo, Math.min(hi, v)); }
-    if (tall && W / H < iw / ih) {
+    if (zone && zone.figures) {
+      var zoom = tall ? 1 : num(sc.zoom, 100, 50, 100) / 100;
+      s = Math.min(W / iw, H / ih) * zoom;
+      x = (W - iw * s) / 2; y = H - ih * s;
+      soft = true;
+    } else if (tall && W / H < iw / ih) {
       // Телефон: спираль во всю ширину и прижата к низу; чтобы центр встал посередине — чуть крупнее (не больше чем на 8 %)
       s = W / iw;
       s = Math.max(s, Math.min(s * 1.08, W / (2 * Math.max(1, cx)), W / (2 * Math.max(1, iw - cx))));
@@ -2666,6 +2773,7 @@
     var st = document.querySelector('.ys-stage'), img = st && st.querySelector('.ys-master'), M = pickMaster(S.route, window.innerHeight / window.innerWidth > 1.25);
     if (!st || !img || !img.naturalWidth || !M.zone) return null;
     var iw = img.naturalWidth, ih = img.naturalHeight, c = M.zone.center;
+    if (M.zone.figures) return { B: drawnGeometry(S.route, M.zone, iw, ih), st: st };
     return { B: { iw: iw, ih: ih, trace: trace(M.zone, iw, ih), center: { cx: c.x * iw, cy: c.y * ih, rx: c.rx * iw, ry: c.ry * ih } }, st: st };
   }
   // Где на экране путь по камням и центр (из разметки кирпичей); нет разметки — центр внизу посередине, без пути
@@ -2690,7 +2798,24 @@
   // Свет на камне дня: мягкое пятно по форме плиты (рисуется один раз; форма — только размытой тенью, без края).
   // Цвет спокойнее (чуть к тёплому), края мягче; на экран кладётся режимом «светлее» — без светлых швов между днями
   function finStone(G, d, col, dpr) {
-    var B = G.B, pts = daySlice(B.trace, d), k = G.k, L = [], R = [], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, wm = 0;
+    var B = G.B;
+    if (B.shapes) {
+      var f = B.shapes[d]; if (!f || !f.d) return null;
+      var drawn = document.createElement('canvas'), ctx = drawn.getContext('2d'), off = 4000;
+      var extent = (f.extent + B.iw * .045) * G.k, cx = G.rc.left + f.x * G.k, cy = G.rc.top + f.y * G.k;
+      var left = Math.max(0, cx - extent), top = Math.max(0, cy - extent);
+      var width = Math.min(G.W, cx + extent) - left, height = Math.min(G.H, cy + extent) - top;
+      if (width <= 0 || height <= 0) return null;
+      drawn.width = Math.ceil(width * dpr); drawn.height = Math.ceil(height * dpr);
+      ctx.scale(dpr, dpr); ctx.translate(G.rc.left - left - off, G.rc.top - top); ctx.scale(G.k, G.k);
+      ctx.shadowOffsetX = off * dpr; ctx.shadowColor = rgba(col, .52); ctx.shadowBlur = Math.max(3, B.iw * G.k * .016 * dpr);
+      ctx.lineWidth = f.width + B.iw * .015; ctx.lineCap = ctx.lineJoin = 'round';
+      var shape = new Path2D(f.d);
+      if (!f.line) ctx.fill(shape);
+      ctx.stroke(shape);
+      return { cv: drawn, x: left, y: top, w: width, h: height };
+    }
+    var pts = daySlice(B.trace, d), k = G.k, L = [], R = [], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, wm = 0;
     if (pts.length < 2) return null;
     pts.forEach(function (p) {
       var X = G.rc.left + p.x * k, Y = G.rc.top + p.y * k, ox = p.ox * k * .6, oy = p.oy * k * .6;
@@ -3564,7 +3689,7 @@
       if (REDUCED) openCenterCard(); else setTimeout(openCenterCard, 930);
       return;
     }
-    if (!B || !first || REDUCED) { if (B) B.paint(lights(r, n, true)); openDay(d, S.mode); return; }
+    if (!B || B.shapes || !first || REDUCED) { if (B) B.paint(lights(r, n, true)); openDay(d, S.mode); return; }
     S.busy = true;
     B.today.classList.add('is-go');
     pulse(B, d, function () {
@@ -4142,8 +4267,8 @@
       if (tx.afterNote) hud.appendChild(el('p', 'ys-sub', fill(tx.afterNote, ctx)));
     } else {
       hud.appendChild(el('p', 'ys-sub', fill(tx.today || 'Сегодня — день {день}', ctx)));
-      if (bricks) {
-        var tap = n === last ? tx.tapLast || (mirror ? 'Коснитесь блика в центре' : 'Коснитесь центра спирали') :
+      if (bricks && (!M.zone.figures || M.zone.figures[n])) {
+        var tap = M.zone.figures ? tx.tap || 'Коснитесь светящейся фигуры' : n === last ? tx.tapLast || (mirror ? 'Коснитесь блика в центре' : 'Коснитесь центра спирали') :
           tx.tap || (mirror ? 'Коснитесь блика на песке' : 'Коснитесь светящегося камня');
         if (!opened) hud.appendChild(el('p', 'ys-tap', fill(tap, ctx)));
       } else {
@@ -4151,7 +4276,7 @@
         var go = el('button', 'ys-go', tx.openDay || 'Карта дня');
         go.type = 'button';
         go.addEventListener('click', function () {
-          if (pastDayCards(r)) { tapDay(n); return; }
+          if (pastDayCards(r) || M.zone && M.zone.figures) { tapDay(n); return; }
           markOpened(n); openDay(n, S.mode);
         });
         hud.appendChild(go);
@@ -4181,10 +4306,11 @@
       if (S.plants && img.naturalWidth) S.plants.fit(stage);
       if (!bricks || S.B || !img.naturalWidth) return;
       var iw = img.naturalWidth, ih = img.naturalHeight, g = r.glow || {};
-      var B = S.B = bricksLayer(r, M.zone, iw, ih, { color: g.color, dusk: Math.max(0, Math.min(90, g.dusk == null || g.dusk === '' ? 35 : +g.dusk)) / 100, zones: S.zonesOn });
+      var B = S.B = M.zone.figures ? drawnLayer(r, M.zone, iw, ih, { zones: S.zonesOn, onDay: tapDay }) : bricksLayer(r, M.zone, iw, ih, { color: g.color, dusk: Math.max(0, Math.min(90, g.dusk == null || g.dusk === '' ? 35 : +g.dusk)) / 100, zones: S.zonesOn });
       B.paint(lights(r, lit, opened));
       if (B.centerShine && document.querySelector('.ys-layer--center-lit:not(.is-out)')) B.centerShine(true);
       stage.appendChild(B.node);
+      if (B.shapes) return;
       // Большая невидимая кнопка на сегодняшнем кирпиче (на телефоне плиты внутренних витков маленькие), после конца — на центре
       var hd = n <= last ? n : last;
       var hp = hd === last ? { x: B.center.cx, y: B.center.cy } : B.trace[(2 * hd - 1) * SPAN];
@@ -4203,7 +4329,8 @@
     img.addEventListener('load', build);
     if (img.complete) build();
     window.onresize = function () {
-      if (pickMaster(r, window.innerHeight / window.innerWidth > 1.25).src !== M.src) { render(); return; }
+      var next = pickMaster(r, window.innerHeight / window.innerWidth > 1.25);
+      if (next.src !== M.src || M.zone && M.zone.figures && next.tall !== M.tall) { render(); return; }
       if (img.complete) { stageFit(stage, img, M.zone); if (S.plants) S.plants.fit(stage); }
     };
   }
@@ -4367,7 +4494,7 @@
     putText: putText, isDoors: isDoors, pastDayCards: pastDayCards, dayClock: dayClock, card: card, dayCardPreset: dayCardPreset, stageHud: stageHud, fill: fill, ctxOf: ctxOf, tokens: tokens, wordsOf: wordsOf, defText: defText, dateOf: dateOf, dayNumber: dayNumber, nowMsk: nowMsk,
     spiralSVG: spiralSVG, MODES: MODES, MODE_NAMES: MODE_NAMES, boot: boot,
     stageMusicPlayer: stageMusicPlayer, playStageMusic: playStageMusic, stopStageMusic: stopStageMusic,
-    trace: trace, bricksLayer: bricksLayer, lights: lights, dayColor: dayColor, sealColor: sealColor, glowPower: glowPower, spiralGlowStyle: spiralGlowStyle, sparkPower: sparkPower, sparkSpeed: sparkSpeed, PATH_DAYS: PATH_DAYS, SPAN: SPAN, finalScene: finalScene, datesText: datesText,
+    figurePath: figurePath, drawnLayer: drawnLayer, trace: trace, bricksLayer: bricksLayer, lights: lights, dayColor: dayColor, sealColor: sealColor, glowPower: glowPower, spiralGlowStyle: spiralGlowStyle, sparkPower: sparkPower, sparkSpeed: sparkSpeed, PATH_DAYS: PATH_DAYS, SPAN: SPAN, finalScene: finalScene, datesText: datesText,
     untag: untag, lineAlign: lineAlign, readCode: readCode, makeCode: makeCode, newCode: newCode, deckOf: deckOf, cardFor: cardFor, cardsOf: cardsOf, keyNorm: keyNorm,
     finalEmblemOpts: finalEmblemOpts, kaleido: Kaleido, kalSeed: kalSeed, kalEx: kalEx, kalShow: kalShow, kalStyle: kalStyle, kalLook: kalLook, routeSeed: routeSeed, statesOf: statesOf, statesText: statesText,
     wheelNode: wheelNode, zoneName: zoneName, diskNode: diskNode, DISK_ZONES: DISK_ZONES, DISK_DEF: DISK_DEF, DISK_FAMILY: DISK_FAMILY, DISK_AREAS_DEF: DISK_AREAS_DEF, ovalOf: ovalOf, ovalFix: ovalFix, ovalPt: ovalPt, ovalAreas: ovalAreas, spiralPts: spiralPts, OVAL_DEF: OVAL_DEF,
