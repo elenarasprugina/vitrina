@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261127c';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208c';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -3444,7 +3444,7 @@
     if (src) {
       r = clone(src);
       Object.keys(r.texts || {}).forEach(function (k) { if (typeof r.texts[k] === 'string' && jTied(r.texts[k], src)) delete r.texts[k]; });
-      delete r.guide; delete r.howto;
+      delete r.guide; delete r.howto; delete r.revisitDays;
       // Двери: сцена, контуры, слои, открытие и устройство пространств — как у образца; тексты пространств, названия и печати — пустые
       if (r.doors) {
         var unText = function (sp) { (sp && sp.blocks || []).forEach(function (b) { if (b.kind === 'title' || b.kind === 'small' || b.kind === 'text') b.text = ''; if (b.kind === 'image') { b.image = null; b.text = ''; } }); };
@@ -5592,6 +5592,8 @@
           hint: 'Выключено — маршрут готовится: при публикации он не попадает на сайт и его страница не создаётся. Включите, когда всё готово, и опубликуйте.' })
       ], { open: r.visible === false }),
       block('Даты', [textIn(r, 'start', 'Первый день', { type: 'date', onInput: showWhen }), when, wave,
+        r.scene === 'doors' ? null : switchIn(r, 'revisitDays', 'Оставлять открытыми карты прошедших дней', { defTrue: window.M13R.pastDayCards(r),
+          hint: 'На спирали появится список «Открытые карты». Участники смогут возвращаться к упражнениям, даже если пропустили день. Будущие карты открываются по расписанию.' }),
         r.kind === 'theme' ? null : el('div', { class: 'a-backup-btns' }, [el('button', { type: 'button', class: 'a-btn a-btn--small', text: 'Заполнить кины по календарю', onclick: function () { jKinFill(r, true, function () { renderMain(); }); },
           title: 'Kin, имя кина, печать и тон каждого дня — по первому дню' })])]),
       block('Слова маршрута', jWords(r), { open: false }),
@@ -5714,6 +5716,26 @@
       ], { open: false })
     ];
   }
+  function jSoundFields(d) {
+    var fields = el('div');
+    function show() {
+      if (d.cardType !== 'audio') { fields.replaceChildren(); return; }
+      var sound = d.soundCard = d.soundCard || {};
+      fields.replaceChildren(
+        textIn(sound, 'title', 'Название упражнения', { hint: 'Пусто — без названия.' }),
+        imageIn(sound, 'image', 'Фоновое изображение звуковой карты', { max: 1600, size: { w: 1000, h: 1400, note: 'вертикальная, с главным объектом ближе к центру' } }),
+        mediaIn(sound, 'audio', 'Аудиофайл', { kind: 'audio', uploadOnly: true, maxMB: 10, hint: 'MP3 или M4A до 10 МБ. Если файл не добавлен, карта откроется без проигрывателя.' }),
+        textIn(sound, 'instruction', 'Текстовая версия инструкции', { multi: true, rows: 4, hint: 'Пусто — кнопка «Читать инструкцию» скрыта.' }),
+        textIn(sound, 'question', 'Психологический вопрос', { multi: true, rows: 2 }),
+        colorOptIn(sound, 'accent', 'Цветовой акцент', { base: '#f6ad91', none: 'тёплый розовый' }),
+        rangeIn(sound, 'imageTransparency', 'Прозрачность изображения', { def: 25, min: 0, max: 100, unit: ' %', hint: '0 — изображение видно полностью, 100 — изображение не видно.' }));
+    }
+    show();
+    return el('div', null, [
+      selectIn(d, 'cardType', 'Формат Карты дня', [['', 'Обычная карта'], ['audio', 'Звуковая карта']], { onChange: show }),
+      fields
+    ]);
+  }
   function jDays(r) {
     var dayTexts = r.dayCard.blocks.filter(function (b) { return b.kind === 'text' || b.kind === 'question'; });
     var perTexts = r.personalCard.blocks.filter(function (b) { return b.kind === 'text' || b.kind === 'question'; });
@@ -5733,7 +5755,7 @@
           imageIn(d, 'image', 'Картинка дня', { phone: true, guide: 16 / 9, max: 1600, size: { w: 1600, h: 900, note: 'горизонтальная, 16:9' }, hint: 'Сверху Карты дня. Пусто — солнце-заглушка.' }),
           (r.cardLook || {}).bg === 'texture' ? imageIn(d, 'cardTexture', 'Фактура Карты дня — своя у этого дня', { phone: true, phoneAr: 19.5 / 9, max: 1600, size: { w: 1000, h: 1600, note: 'лучше вертикальная, спокойная' }, hint: 'Пусто — общая фактура (вкладка «Карта дня» → «Оформление карты»).' }) : null,
           colorOptIn(d, 'glowColor', 'Цвет свечения камня', { inh: function () { return r.glow.color; }, inhLabel: 'общий', base: '#ffcf5a', hint: 'Пусто — общий цвет из «Основное» → «Свет кирпичей».' }),
-          sub('Карта дня — общая для всех')]
+          sub('Карта дня — общая для всех'), jSoundFields(d)]
           .concat([].concat.apply([], dayTexts.map(function (b) {
             var f = textIn(d.texts, b.id, lbl(b, 'Текст'), { multi: true, rows: b.kind === 'question' ? 2 : 3 });
             return b.kind === 'text' ? [textIn(d.texts, b.id + 'Title', (b.label || 'Текст') + ' — название дня', { ph: 'Свет, который зовёт', hint: 'Строкой крупнее под подписью «' + (b.label || 'Текст') + '». Пусто — без неё.' }), f] : [f];
@@ -13709,11 +13731,38 @@
     Object.keys(D.showcases).forEach(function (id) { out['data/showcases/' + id + '.json'] = { text: jsonText(D.showcases[id], ref) }; });
     return out;
   }
+  // Авторские тексты поставляются отдельно в закрытом репозитории черновиков.
+  function seedSerpentCards(D, seed) {
+    var route = ((D.journeys || {}).items || []).filter(function (r) { return r.id === 'red-serpent'; })[0];
+    if (!route || route._serpentCardTextV1 || !seed || !Array.isArray(seed.cards)) return false;
+    var days = route.days || [];
+    if (days.length !== 13 || seed.cards.length !== 13 || !seed.cards.every(function (card, i) {
+      return days[i] && card && card.n === i + 1 && card.title && card.instruction && card.question;
+    })) return false;
+
+    seed.cards.forEach(function (card, i) {
+      var day = days[i], sound = day.soundCard = day.soundCard || {};
+      if (day.cardType == null) day.cardType = 'audio';
+      ['title', 'instruction', 'question'].forEach(function (k) {
+        if (sound[k] == null) sound[k] = card[k];
+      });
+    });
+    if (seed.guide) {
+      var howto = route.howto = route.howto || {}, sections = howto.sections = howto.sections || [];
+      if (!sections.some(function (s) { return s.id === 'serpent-before-practice' || s.title === 'Перед началом практики'; })) {
+        sections.unshift({ id: 'serpent-before-practice', title: 'Перед началом практики', text: seed.guide });
+      }
+    }
+    route._serpentCardTextV1 = true;
+    return true;
+  }
   function loadDraftFrom(repo, head) {
     return treeOf(repo, head).then(function (t) {
       if (!t.files['data/settings.json']) return { empty: true, date: t.date };
       // Файлы — по одному (черновик большой: все сразу на неровном интернете обрываются), с ходом загрузки
-      var D = { showcases: {} }, jobs = [];
+      var D = { showcases: {} }, jobs = [], serpentSeed;
+      var seedSha = t.files['data/draft-imports/red-serpent.json'];
+      if (seedSha) jobs.push([seedSha, function (x) { serpentSeed = JSON.parse(x); }]);
       DATA_FILES.forEach(function (n) {
         var sha = t.files['data/' + n + '.json'];
         if (sha) jobs.push([sha, function (x) { D[n] = JSON.parse(x); }]);
@@ -13730,7 +13779,7 @@
       }
       return next(0).then(function () { return mediaResolve(repo, D, t.files); }).then(function () {
         DATA_FILES.forEach(function (n) { if (!D[n]) D[n] = clone(ORIGINAL[n] || (n === 'events' ? EVENTS_DEFAULT() : {})); });
-        return { data: D, date: t.date };
+        return { data: D, date: t.date, serpentSeed: serpentSeed };
       });
     });
   }
@@ -14257,15 +14306,17 @@
         return;
       }
       GHS.contentTime = res.date;
-      var gh = migrate(res.data), same = JSON.stringify(gh) === JSON.stringify(DATA);
+      var gh = migrate(res.data), seeded = seedSerpentCards(gh, res.serpentSeed);
+      if (seedSerpentCards(DATA, res.serpentSeed)) changed();
+      var same = JSON.stringify(gh) === JSON.stringify(DATA);
       var hasLocal = false;
       hasLocal = savedAt != null;
-      if (same || !hasLocal) { useData(gh); if (fresh) toast('Вы вошли в GitHub. Черновик загружен.'); return; }
+      if (same || !hasLocal) { useData(gh); if (seeded) changed(); if (fresh) toast('Вы вошли в GitHub. Черновик загружен.'); return; }
       var fmt = function (d) { return d ? new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'неизвестно когда'; };
       return dialog({ title: 'Какой черновик открыть?',
         body: 'Черновик в GitHub (сохранён ' + fmt(res.date) + ') отличается от черновика в этом браузере (' + (savedAt ? 'сохранён ' + fmt(savedAt) : 'не сохранён') + ').',
         buttons: [['gh', 'Из GitHub', 'dark'], ['local', 'Из этого браузера']] }).then(function (v) {
-        if (v === 'gh') { useData(gh); toast('Открыт черновик из GitHub.'); }
+        if (v === 'gh') { useData(gh); if (seeded) changed(); toast('Открыт черновик из GitHub.'); }
         else { dirty = true; renderShell(); toast('Открыт черновик из этого браузера. Нажмите «Сохранить», чтобы записать его в GitHub.'); }
       });
     }).catch(function (e) {

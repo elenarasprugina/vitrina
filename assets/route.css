@@ -730,3 +730,45 @@ body.ty-bt-fw :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-c
 body.ty-bt-fs :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-code-b,.ys-key-alt,.ys-c-back,.ys-c-key,.ys-st,.ys-space-back,.ys-gbtn-t,.ys-fin-snd,.ys-fin-save,.ys-kal-btn){zoom:var(--ty-bt-fs)}
 body.ty-bt-lw :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-code-b,.ys-key-alt,.ys-c-back,.ys-c-key,.ys-st,.ys-space-back,.ys-gbtn-t,.ys-fin-snd,.ys-fin-save,.ys-kal-btn){letter-spacing:.06em}
 body.ty-bt-ln :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-code-b,.ys-key-alt,.ys-c-back,.ys-c-key,.ys-st,.ys-space-back,.ys-gbtn-t,.ys-fin-snd,.ys-fin-save,.ys-kal-btn){letter-spacing:normal}
+
+/* Звуковая карта дня */
+.ys-card.ys-card--sound{width:min(560px,100%);isolation:isolate;border:1px solid rgba(255,235,222,.26);background:rgba(38,23,26,.58);backdrop-filter:blur(16px);box-shadow:0 24px 80px rgba(0,0,0,.52)}
+.ys-sound-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-2}
+.ys-card--sound::before{z-index:-1;background:linear-gradient(180deg,rgba(26,13,16,.22),rgba(26,13,16,.64) 46%,rgba(26,13,16,.92) 100%)}
+.ys-card--sound .ys-card-in{padding:24px clamp(18px,5vw,36px);gap:10px;min-width:0}
+.ys-card--sound .ys-card-in > .ys-sound-head:first-child{margin:0;padding:clamp(128px,29vh,275px) 0 14px;overflow-wrap:anywhere}
+.ys-sound-head .ys-c-small,.ys-sound-head .ys-c-title{text-align:left;color:#fff4ea}
+.ys-sound-head .ys-c-title{margin:8px 0 0;font-size:clamp(30px,5vw,46px)}
+.ys-sound-player{padding:12px;border:1px solid rgba(255,235,222,.23);border-radius:18px;background:rgba(33,18,23,.64)}
+.ys-sound-controls{display:flex;align-items:center;gap:12px}
+.ys-sound-controls button{flex:none;padding:0;width:44px;height:44px;border:1px solid transparent;border-radius:50%;cursor:pointer;font:inherit;font-size:17px}
+.ys-sound-controls button:disabled{opacity:.5;cursor:default}
+.ys-sound-controls .ys-sound-play{display:grid;place-items:center;background:rgba(38,23,26,.88);border-color:var(--ys-sound-accent);color:#fff4ea}
+.ys-sound-play::before{content:"";width:13px;height:15px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.ys-sound-play.is-playing::before{width:12px;background:linear-gradient(to right,currentColor 0 4px,transparent 4px 8px,currentColor 8px);clip-path:none}
+.ys-sound-controls .ys-sound-restart{background:rgba(255,255,255,.08);color:#fff4ea;border-color:rgba(255,235,222,.23);font-size:23px}
+.ys-sound-timeline{flex:1;min-width:0}
+.ys-sound-seek{appearance:none;display:block;width:100%;margin:0;height:24px;background:transparent;cursor:pointer}
+.ys-sound-seek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--ys-sound-accent) var(--ys-sound-progress),rgba(255,244,234,.3) var(--ys-sound-progress))}
+.ys-sound-seek::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--ys-sound-accent) var(--ys-sound-progress),rgba(255,244,234,.3) var(--ys-sound-progress))}
+.ys-sound-seek::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff4ea}
+.ys-sound-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff4ea}
+.ys-sound-time{display:flex;justify-content:space-between;font:12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff4ea}
+.ys-sound-status{margin:8px 0 0;color:#fff4ea;font-size:14px}
+.ys-sound-status:empty{margin:0}
+.ys-sound-text,.ys-sound-question{overflow-wrap:anywhere;color:#fff4ea}
+.ys-sound-text summary{display:list-item;margin:0;padding:10px 0;color:#fff4ea;cursor:pointer}
+.ys-sound-text .ys-c-body,.ys-sound-question{padding:12px;border-radius:12px;background:rgba(33,18,23,.7)}
+.ys-sound-text p:last-child,.ys-sound-question p:last-child{margin-bottom:0}
+.ys-card--sound :focus-visible{outline:2px solid #fff4ea;outline-offset:3px}
+@media (max-width:560px){
+  .ys-layer:has(.ys-card--sound){padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(5,3,1,.48)}
+  .ys-layer .ys-card--sound{min-height:0;border-radius:20px}
+}
+
+/* Список уже открытых карт на спирали */
+.ys-past-days{pointer-events:auto;max-width:min(100%,360px);padding:4px 10px;border:1px solid rgba(255,235,222,.26);border-radius:16px;background:rgba(24,16,12,.87)}
+.ys-past-days summary{display:list-item;margin:0;padding:10px 6px;cursor:pointer;color:#fff4ea}
+.ys-past-days-list{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:0 0 7px}
+.ys-past-days-list .ys-back{position:static;min-height:44px;padding:7px 10px;display:inline-flex;align-items:center}
+.ys-locked .ys-past-days,.ys-fin-on .ys-past-days{pointer-events:none}
