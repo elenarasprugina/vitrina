@@ -905,7 +905,8 @@
     }
     var head = el('header', 'ys-sound-head');
     head.appendChild(el('p', 'ys-c-small', 'День ' + n));
-    head.appendChild(el('h2', 'ys-c-title', fill(sound.title || 'Звуковая карта', ctx)));
+    var title = fill(sound.title || '', ctx).trim();
+    if (title) head.appendChild(el('h2', 'ys-c-title', title));
     inner.appendChild(head);
     if (sound.audio) inner.appendChild(soundPlayer(imgSrc(o.base, sound.audio)));
     var instruction = fill(sound.instruction || '', ctx).trim();

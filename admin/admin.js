@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208a';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208b';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -5720,10 +5720,10 @@
       if (d.cardType !== 'audio') { fields.replaceChildren(); return; }
       var sound = d.soundCard = d.soundCard || {};
       fields.replaceChildren(
-        textIn(sound, 'title', 'Название упражнения'),
+        textIn(sound, 'title', 'Название упражнения', { hint: 'Пусто — без названия.' }),
         imageIn(sound, 'image', 'Фоновое изображение звуковой карты', { max: 1600, size: { w: 1000, h: 1400, note: 'вертикальная, с главным объектом ближе к центру' } }),
         mediaIn(sound, 'audio', 'Аудиофайл', { kind: 'audio', uploadOnly: true, maxMB: 10, hint: 'MP3 или M4A до 10 МБ. Если файл не добавлен, карта откроется без проигрывателя.' }),
-        textIn(sound, 'instruction', 'Текстовая версия инструкции', { multi: true, rows: 4 }),
+        textIn(sound, 'instruction', 'Текстовая версия инструкции', { multi: true, rows: 4, hint: 'Пусто — кнопка «Читать инструкцию» скрыта.' }),
         textIn(sound, 'question', 'Психологический вопрос', { multi: true, rows: 2 }),
         colorOptIn(sound, 'accent', 'Цветовой акцент', { base: '#f6ad91', none: 'тёплый розовый' }),
         rangeIn(sound, 'imageTransparency', 'Прозрачность изображения', { def: 25, min: 0, max: 100, unit: ' %', hint: '0 — изображение видно полностью, 100 — изображение не видно.' }));
