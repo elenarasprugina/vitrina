@@ -2074,14 +2074,13 @@
   }
   function stageFit(stage, img, zone) {
     var W = window.innerWidth, H = window.innerHeight, iw = img.naturalWidth || 16, ih = img.naturalHeight || 9;
-    var tall = H / W > 1.25, sc = stageCfg(S.route || {}), s, x, y, soft = false, pathFit = false;
+    var tall = H / W > 1.25, sc = stageCfg(S.route || {}), s, x, y, soft = false, pathFit = false, drawn = zone && zone.figures;
     var cx = (zone && zone.center ? zone.center.x : .5) * iw;
     function num(v, def, lo, hi) { v = v == null || v === '' || isNaN(+v) ? def : +v; return Math.max(lo, Math.min(hi, v)); }
-    if (zone && zone.figures) {
+    if (drawn) {
       var zoom = tall ? 1 : num(sc.zoom, 100, 50, 100) / 100;
       s = Math.min(W / iw, H / ih) * zoom;
       x = (W - iw * s) / 2; y = H - ih * s;
-      soft = true;
     } else if (tall && W / H < iw / ih) {
       // Телефон: спираль во всю ширину и прижата к низу; чтобы центр встал посередине — чуть крупнее (не больше чем на 8 %)
       s = W / iw;
@@ -2107,7 +2106,7 @@
     }
     stage.style.width = iw * s + 'px'; stage.style.height = ih * s + 'px';
     stage.style.left = x + 'px'; stage.style.top = y + 'px';
-    stage.classList.toggle('is-gap', y > 1 && !soft && !pathFit);
+    stage.classList.toggle('is-gap', !drawn && y > 1 && !soft && !pathFit);
     stage.classList.toggle('is-path-fit', pathFit);
     stage.classList.toggle('is-soft', soft);
   }

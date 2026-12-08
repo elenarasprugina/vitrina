@@ -3380,7 +3380,7 @@
      Новый маршрут «готовится» (r.visible === false): на сайт не попадает, пока она не включит «Показывать на сайте».
      Страницу routes/<id>/ создаёт публикация (routePageHTML); r.autoPage — страница из панели, пересобирается при каждой публикации
      (у Жёлтого Солнца страница своя, её публикация не трогает). Кины — assets/kin.js (M13KIN), слова финала — M13R.wordsOf. */
-  var ROUTE_V = '20261208h';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
+  var ROUTE_V = '20261208i';   // = window.M13RV в routes/yellow-sun/index.html: правишь route.js/css, kaleido.js, sun.js — поднять оба
   var J_KIND = [['wave', 'Волна Dreamspell — 13 дней, кины по календарю'], ['theme', 'Тематический — без кинов (как «Сладкоежка»)']];
   function jIsoAdd(iso, n) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) + n * 864e5).toISOString().slice(0, 10) : ''; }
   function jDateText(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? +m[3] + ' ' + MON_GEN[+m[2] - 1] : ''; }
@@ -5609,8 +5609,8 @@
         rangeIn(r, 'dimTop', 'Приглушить свет сверху', { min: 0, max: 90, step: 5, def: 60, unit: ' %', hint: 'Затемнение от верха до середины кадра: чтобы луч не слепил и читалась надпись. 0 — без затемнения.' }),
         jBgLive(r),
         sub('Где спираль на экране'),
-        el('p', { class: 'a-hint', text: 'Центр спирали (печать) сам встаёт ровно посередине экрана — тогда надписи, печать, луч и Солнце на одной линии. На компьютере спираль во весь экран.' }),
-        rangeIn(r.stage, 'zoom', 'Компьютер: насколько крупно', { min: 50, max: 100, step: 2, def: 100, unit: ' %', hint: '100 % — картинка во весь экран (так и решили). Меньше — спираль отдаляется, вокруг темнота, края картинки растворяются. Посмотреть — «Посмотреть страницу».' }),
+        el('p', { class: 'a-hint', text: r.dayMarking === 'drawn' ? 'В режиме рисования фон и фигуры целиком помещаются на экране.' : 'Центр спирали (печать) сам встаёт ровно посередине экрана — тогда надписи, печать, луч и Солнце на одной линии. На компьютере спираль во весь экран.' }),
+        rangeIn(r.stage, 'zoom', 'Компьютер: насколько крупно', { min: 50, max: 100, step: 2, def: 100, unit: ' %', hint: r.dayMarking === 'drawn' ? '100 % — самый крупный размер, при котором видна вся картинка.' : '100 % — картинка во весь экран (так и решили). Меньше — спираль отдаляется, вокруг темнота, края картинки растворяются. Посмотреть — «Посмотреть страницу».' }),
         el('div', { class: 'a-row' }, [
           rangeIn(r.stage, 'shiftX', 'Компьютер: подвинуть вбок', { min: -10, max: 10, step: .5, def: 0, unit: ' %', hint: 'Если глазу кажется, что центр не посередине: минус — влево, плюс — вправо.' }),
           rangeIn(r.stage, 'shiftXMobile', 'Телефон: подвинуть вбок', { min: -10, max: 10, step: .5, def: 0, unit: ' %', hint: 'На телефоне картинка во всю ширину — сдвиг возможен, только пока не откроется край.' })])
@@ -6665,6 +6665,8 @@
     shapeSelect.setAttribute('aria-label', 'Готовая форма');
     var saveBtn = btn('Назначить выбранному дню', apply), undoBtn = btn('Отменить последнее', rollback), eraseBtn = btn('Убрать фигуру дня', erase);
     var clearGuide = btn('Убрать линию для фигур', function () { setGuide([]); });
+    var liftGuide = btn('↑ Поднять', function () { nudgeGuide(-.01); });
+    var lowerGuide = btn('↓ Опустить', function () { nudgeGuide(.01); });
     var flipBtn = btn('Развернуть на 180°', function () {
       var draft = draftFigure(), f = draft || z.days[day]; if (!f) return;
       if (!draft) remember();
@@ -6673,10 +6675,10 @@
       paint();
     });
     var msg = el('p', { class: 'a-hint', role: 'status' });
-    var tools = [['contour','Обвести область'], ['line','Нарисовать световую линию'], ['guide','Нарисовать путь для фигур'], ['eight','Восьмёрка ∞'], ['place','Поставить фигуру'], ['edit','Двигать и поворачивать']].map(function (item) {
+    var tools = [['contour','Обвести область'], ['line','Нарисовать световую линию'], ['guide','Нарисовать путь для фигур'], ['eight','Восьмёрка ∞'], ['move-guide','Двигать направляющую'], ['place','Поставить фигуру'], ['edit','Двигать и поворачивать']].map(function (item) {
       return el('button', { type: 'button', text: item[1], 'data-tool': item[0], onclick: function () {
-        tool = item[0]; placed = 0;
-        if (tool === 'eight') putEight([.5, .56]);
+        tool = item[0] === 'eight' ? 'move-guide' : item[0]; placed = 0;
+        if (item[0] === 'eight' && !isEightGuide()) putEight();
         else paint();
       } });
     });
@@ -6689,6 +6691,7 @@
     function rollback() {
       if (!undo) return;
       z.days = undo.days; z.guide = undo.guide; guide = z.guide || []; undo = null; pending = null; placed = 0;
+      if (tool === 'move-guide' && !guide.length) tool = 'guide';
       changed(); paint();
     }
     function apply() {
@@ -6704,17 +6707,21 @@
       remember(); guide = path;
       if (guide.length) z.guide = guide;
       else delete z.guide;
-      if (tool === 'eight' && !guide.length) tool = 'guide';
+      if (tool === 'move-guide' && !guide.length) tool = 'guide';
       changed(); paint();
     }
-    function putEight(p) {
-      if (!w) return;
+    function isEightGuide() {
+      // Тот же массив точек у восьмёрок из предыдущей версии: вершины и замыкание совпадают после сдвига.
+      return guide.length === 145 && guide[0][0] === guide[72][0] && guide[0][0] === guide[144][0] &&
+        guide[0][1] === guide[72][1] && guide[0][1] === guide[144][1] &&
+        guide[36][0] > guide[0][0] && guide[108][0] < guide[0][0] && guide[36][1] === guide[108][1];
+    }
+    function putEight() {
       var rx = .36, ry = Math.min(.25, .16 * w / h);
-      var x = Math.max(.04 + rx, Math.min(.96 - rx, p[0])), y = Math.max(.04 + ry, Math.min(.96 - ry, p[1]));
       var curve = [];
       for (var i = 0; i <= 144; i++) {
         var a = i * Math.PI / 72;
-        curve.push([+(x + rx * Math.sin(a)).toFixed(4), +(y + ry * Math.sin(2 * a)).toFixed(4)]);
+        curve.push([+(.5 + rx * Math.sin(a)).toFixed(4), +(.56 + ry * Math.sin(2 * a)).toFixed(4)]);
       }
       setGuide(curve);
     }
@@ -6723,19 +6730,51 @@
       return [Math.max(0, Math.min(1, (e.clientX - rc.left) / rc.width)), Math.max(0, Math.min(1, (e.clientY - rc.top) / rc.height))];
     }
     function px(p) { return [p[0] * w, p[1] * h]; }
-    function snapped(p) {
-      var best = { x: p[0], y: p[1], angle: 0 }, nearest = Infinity, atPx = px(p);
+    function snapped(p, reach) {
+      var best = null, nearest = Infinity, atPx = px(p);
       guide.slice(1).forEach(function (b, i) {
         var a = guide[i], ax = (b[0] - a[0]) * w, ay = (b[1] - a[1]) * h, start = px(a), len = ax * ax + ay * ay;
         if (!len) return;
         var t = Math.max(0, Math.min(1, ((atPx[0] - start[0]) * ax + (atPx[1] - start[1]) * ay) / len));
         var distance = Math.hypot(atPx[0] - start[0] - t * ax, atPx[1] - start[1] - t * ay);
-        if (distance < nearest && distance <= w * .06) {
+        if (distance < nearest && distance <= w * reach) {
           nearest = distance;
           best = { x: a[0] + t * (b[0] - a[0]), y: a[1] + t * (b[1] - a[1]), angle: Math.atan2(ay, ax) * 180 / Math.PI };
         }
       });
       return best;
+    }
+    function guideBounds() {
+      var bounds = { left: 1, top: 1, right: 0, bottom: 0 };
+      guide.forEach(function (p) {
+        bounds.left = Math.min(bounds.left, p[0]); bounds.top = Math.min(bounds.top, p[1]);
+        bounds.right = Math.max(bounds.right, p[0]); bounds.bottom = Math.max(bounds.bottom, p[1]);
+      });
+      return bounds;
+    }
+    function holdGuide(p) {
+      var figures = [];
+      Object.keys(z.days).forEach(function (d) {
+        var f = z.days[d];
+        if (snapped([f.x, f.y], .001)) figures.push({ figure: f, x: f.x, y: f.y });
+      });
+      return { path: guide, bounds: guideBounds(), start: p, figures: figures, before: clone(z), dx: 0, dy: 0 };
+    }
+    function shiftGuide(m, dx, dy) {
+      var b = m.bounds;
+      dx = Math.max(-b.left, Math.min(1 - b.right, dx)); dy = Math.max(-b.top, Math.min(1 - b.bottom, dy));
+      if (m.dx === dx && m.dy === dy) return;
+      m.dx = dx; m.dy = dy;
+      guide = m.path.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+      m.figures.forEach(function (p) { p.figure.x = p.x + dx; p.figure.y = p.y + dy; });
+    }
+    function commitGuideMove(m) {
+      if (!m.dx && !m.dy) return;
+      undo = m.before; z.guide = guide; changed();
+    }
+    function nudgeGuide(dy) {
+      var m = holdGuide();
+      shiftGuide(m, 0, dy); commitGuideMove(m); paint();
     }
     function figureFromStroke(list, type) {
       var xs = list.map(function (p) { return p[0]; }), ys = list.map(function (p) { return p[1]; });
@@ -6754,17 +6793,19 @@
     function paint() {
       tools.forEach(function (b) {
         var active = b.getAttribute('data-tool') === tool;
-        b.classList.toggle('is-active', active); b.setAttribute('aria-pressed', String(active)); b.disabled = !w;
+        b.classList.toggle('is-active', active); b.setAttribute('aria-pressed', String(active));
+        b.disabled = !w || b.getAttribute('data-tool') === 'move-guide' && guide.length < 2;
       });
       var draft = draftFigure();
       saveBtn.style.display = tool === 'contour' || tool === 'line' ? '' : 'none';
       saveBtn.disabled = !draft; undoBtn.disabled = !undo; eraseBtn.disabled = !z.days[day]; clearGuide.disabled = guide.length < 2;
       flipBtn.disabled = !draft && !z.days[day];
+      liftGuide.style.display = lowerGuide.style.display = tool === 'move-guide' ? '' : 'none';
       svg.setAttribute('data-tool', tool);
       msg.textContent = failed ? 'Фон для разметки не загрузился. Проверьте картинку во вкладке «Основное».' : !w ? 'Загружается фон для разметки…' :
         draft ? 'Фигура готова. Выберите день и нажмите «Назначить выбранному дню».' :
         tool === 'guide' ? 'Проведите линию. Затем выберите «Поставить фигуру» и нажимайте вдоль пути.' :
-        tool === 'eight' ? 'Нажмите на фон, чтобы сместить восьмёрку. Для разметки дней выберите «Поставить фигуру».' :
+        tool === 'move-guide' ? 'Потяните направляющую мышью или пальцем. Фигуры, поставленные на линию, сдвинутся вместе с ней.' :
         tool === 'place' ? (placed ? 'День ' + placed + ' поставлен. Для следующей фигуры выберите другой день.' :
           guide.length > 1 ? 'Выберите день и форму. Нажмите рядом с линией, чтобы поставить фигуру на путь.' : 'Выберите день и форму. Нажмите на фон, чтобы сразу поставить фигуру.') :
         tool === 'edit' ? 'Потяните за середину, боковые точки или отдельную ручку поворота.' : 'Обведите нужное место на фоне мышью или пальцем.';
@@ -6784,6 +6825,10 @@
       });
       function dot(p, id) { return '<circle data-handle="' + id + '" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (8 * scale) + '"/>'; }
       var f = z.days[day];
+      if (tool === 'move-guide' && guide.length > 1) {
+        var bounds = guideBounds();
+        s += dot([(bounds.left + bounds.right) * w / 2, (bounds.top + bounds.bottom) * h / 2], 'guide');
+      }
       if (tool === 'edit' && f) {
         var a = handPoint(f, 0, -f.ry * w), b = handPoint(f, 0, -f.ry * w - 24 * scale);
         s += '<path class="a-drawn-guide" d="M' + a.join(' ') + 'L' + b.join(' ') + '"/>' +
@@ -6805,18 +6850,20 @@
       paint();
     });
     svg.addEventListener('click', function (e) {
-      if (!w || (tool !== 'place' && tool !== 'eight')) return;
+      if (!w || tool !== 'place') return;
       var p = at(e);
-      if (tool === 'eight') { putEight(p); return; }
-      var f = snapped(p);
+      var f = snapped(p, .06) || { x: p[0], y: p[1], angle: 0 };
       f.type = shapeSelect.value; f.rx = .043; f.ry = f.type === 'circle' ? .043 : .026;
       remember(); z.days[day] = f; pending = null; placed = day;
       changed(); paint();
     });
     svg.addEventListener('pointerdown', function (e) {
-      if (!w || !e.isPrimary || e.button !== 0 || tool === 'place' || tool === 'eight') return;
+      if (!w || !e.isPrimary || e.button !== 0 || tool === 'place') return;
       var p = at(e);
-      if (tool === 'edit') {
+      if (tool === 'move-guide') {
+        if (guide.length < 2) return;
+        drag = { id: e.pointerId, guide: holdGuide(p) };
+      } else if (tool === 'edit') {
         var d = +e.target.getAttribute('data-day'), handle = e.target.getAttribute('data-handle');
         if (d) { day = d; daySelect.value = String(day); handle = 'move'; }
         if (!handle || !z.days[day]) { paint(); return; }
@@ -6831,7 +6878,12 @@
     svg.addEventListener('pointermove', function (e) {
       if (!drag || drag.id !== e.pointerId) return;
       var p = at(e), f = z.days[day];
-      if (points) {
+      if (drag.guide) {
+        var m = drag.guide, dxGuide = p[0] - m.start[0], dyGuide = p[1] - m.start[1];
+        if (m.moved || Math.hypot(dxGuide * w, dyGuide * h) > w * .003) {
+          m.moved = true; shiftGuide(m, dxGuide, dyGuide);
+        }
+      } else if (points) {
         addPoint(p);
       } else if (f) {
         var original = drag.before, a = (original.angle || 0) * Math.PI / 180, dx = p[0] - f.x, dy = (p[1] - f.y) * h / w;
@@ -6854,6 +6906,15 @@
     function release(e) {
       if (!drag || drag.id !== e.pointerId) return;
       var active = drag; drag = null;
+      if (active.guide) {
+        var m = active.guide, b = m.bounds, p = at(e);
+        if (e.type === 'pointercancel') shiftGuide(m, 0, 0);
+        else {
+          shiftGuide(m, p[0] - (m.moved ? m.start[0] : (b.left + b.right) / 2), p[1] - (m.moved ? m.start[1] : (b.top + b.bottom) / 2));
+          commitGuideMove(m);
+        }
+        paint(); return;
+      }
       if (points && e.type === 'pointerup') addPoint(at(e));
       if (e.type === 'pointercancel') {
         if (active.before) z.days[day] = active.before;
@@ -6882,7 +6943,7 @@
     paint();
     return [el('div', { class: 'a-tabs' }, tools),
       el('div', { class: 'a-row' }, [field('День', daySelect), field('Готовая форма', shapeSelect)]),
-      el('div', { class: 'a-backup-btns' }, [saveBtn, flipBtn, undoBtn, eraseBtn, clearGuide]), msg, view,
+      el('div', { class: 'a-backup-btns' }, [saveBtn, liftGuide, lowerGuide, flipBtn, undoBtn, eraseBtn, clearGuide]), msg, view,
       rangeIn(z, 'softness', 'Мягкость ореола', { min: 50, max: 180, step: 5, def: 100, unit: ' %', onChange: paint })];
   }
   function jBricks(r) {
