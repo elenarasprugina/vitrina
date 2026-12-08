@@ -20,16 +20,20 @@
   function styleOf(s) { return s === 'lace' ? 'lace' : 'filigree'; }
 
   // Своя картинка используется и на экране, и при сохранении финала.
-  var pictureSrc = '', picture = null, picturePending = null;
+  var pictureSrc = '', picture = null, picturePending = null, pictureSettled = false;
   function loadPicture(src) {
     if (!src) return Promise.resolve(null);
     if (src === pictureSrc) return picturePending;
-    pictureSrc = src; picture = null;
+    pictureSrc = src; picture = null; pictureSettled = false;
     picturePending = new Promise(function (done) {
       var im = new Image();
       if (/^https?:/i.test(src)) im.crossOrigin = 'anonymous';
-      im.onload = function () { if (pictureSrc === src) picture = im; done(im); };
-      im.onerror = function () { done(null); };
+      function finish(result) {
+        if (pictureSrc === src) { picture = result; pictureSettled = true; }
+        done(result);
+      }
+      im.onload = function () { finish(im); };
+      im.onerror = function () { finish(null); };
       im.src = src;
     });
     return picturePending;
@@ -223,9 +227,9 @@
     var style = styleOf(o.style), mode = o.mode || 'screen', paper = mode === 'paper', open = o.open == null ? 1 : o.open;
     if (o.style === 'ouroboros') { drawSerpent(x, rad, o, open); return; }
     var im = o.picture || (o.pictureSrc && o.pictureSrc === pictureSrc ? picture : null);
-    if (o.style === 'picture' && im) {
-      if (mode !== 'mask') drawPicture(x, im, rad, open);
-      return;
+    if (o.style === 'picture') {
+      if (im) { if (mode !== 'mask') drawPicture(x, im, rad, open); return; }
+      if (o.pictureSrc && o.pictureSrc === pictureSrc && !pictureSettled) return;
     }
     var lite = !paper && o.ground === 'light', GD = lite ? GOLD_DEEP : GOLD, GH = lite ? GOLD_DEEP_HI : GOLD_HI;
     var cols = D.cols, S = D.pat, lw = rad * (style === 'lace' ? .0026 : .0034) * (o.thick || 1), k;
@@ -423,7 +427,6 @@
     return {
       show: function (d) {
         D = d; still0 = null; mask = null; openAt = -1; G = GT = SH = null;
-        size(); render();
         if (o.style === 'picture' && o.pictureSrc) {
           var src = o.pictureSrc, shown = d;
           loadPicture(src).then(function () {
@@ -431,6 +434,7 @@
             still0 = null; mask = null; size(); render();
           });
         }
+        size(); render();
         if (!REDUCED && !raf) raf = requestAnimationFrame(step);
       },
       unfold: function (ms) { if (REDUCED || !ms) { openAt = -1; return; } openAt = T; openDur = ms / 1000; SH = null; if (D) render(); },

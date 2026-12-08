@@ -2972,7 +2972,7 @@
       if (sunSt === 'picture') loadFinalPicture(function () {});
     }
     // Камни-картинки («своя картинка» стёклышка) — заранее, чтобы Солнце раскрылось сразу с ними
-    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), function () { if (sunL && sunOn) sunL.show(sunD); });
+    if (window.M13K && window.M13K.preload) window.M13K.preload(glassImgs(r), function () { if (sunL && sunOn && sunSt !== 'ouroboros' && sunSt !== 'picture') sunL.show(sunD); });
     sun.classList.toggle('is-fili', sunSt !== 'kaleido');
 
     // Сгустки света: { c, s0 — откуда по пути, t0 — когда, k — вид }
