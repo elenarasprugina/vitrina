@@ -846,7 +846,7 @@
     function update() {
       var total = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
       var paused = audio.paused || audio.ended, unavailable = !!audio.error;
-      toggle.textContent = paused ? '▶' : '❚❚';
+      toggle.classList.toggle('is-playing', !paused);
       toggle.title = paused ? 'Воспроизвести' : 'Пауза';
       toggle.setAttribute('aria-label', toggle.title);
       toggle.disabled = unavailable;

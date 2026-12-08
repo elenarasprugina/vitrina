@@ -743,7 +743,9 @@ body.ty-bt-ln :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-c
 .ys-sound-controls{display:flex;align-items:center;gap:12px}
 .ys-sound-controls button{flex:none;padding:0;width:44px;height:44px;border:1px solid transparent;border-radius:50%;cursor:pointer;font:inherit;font-size:17px}
 .ys-sound-controls button:disabled{opacity:.5;cursor:default}
-.ys-sound-play{background:var(--ys-sound-accent);color:#11090a;text-shadow:0 0 1px #fff,0 0 2px #fff}
+.ys-sound-controls .ys-sound-play{display:grid;place-items:center;background:rgba(38,23,26,.88);border-color:var(--ys-sound-accent);color:#fff4ea}
+.ys-sound-play::before{content:"";width:13px;height:15px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.ys-sound-play.is-playing::before{width:12px;background:linear-gradient(to right,currentColor 0 4px,transparent 4px 8px,currentColor 8px);clip-path:none}
 .ys-sound-controls .ys-sound-restart{background:rgba(255,255,255,.08);color:#fff4ea;border-color:rgba(255,235,222,.23);font-size:23px}
 .ys-sound-timeline{flex:1;min-width:0}
 .ys-sound-seek{appearance:none;display:block;width:100%;margin:0;height:24px;background:transparent;cursor:pointer}
@@ -751,7 +753,7 @@ body.ty-bt-ln :is(.ys-back,.ys-me:not(.ys-ic),.ys-go,.ys-key-go,.ys-sp-btn,.ys-c
 .ys-sound-seek::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--ys-sound-accent) var(--ys-sound-progress),rgba(255,244,234,.3) var(--ys-sound-progress))}
 .ys-sound-seek::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff4ea}
 .ys-sound-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff4ea}
-.ys-sound-time{display:flex;justify-content:space-between;font:tabular-nums 12px/1.2 system-ui,sans-serif;color:#fff4ea}
+.ys-sound-time{display:flex;justify-content:space-between;font:12px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff4ea}
 .ys-sound-status{margin:8px 0 0;color:#fff4ea;font-size:14px}
 .ys-sound-status:empty{margin:0}
 .ys-sound-text,.ys-sound-question{overflow-wrap:anywhere;color:#fff4ea}
