@@ -825,12 +825,107 @@
     var preset = (route.dayCard || {}).preset;
     return preset == null ? (route.id === 'yellow-human' ? 'clear' : 'route') : preset;
   }
+  var activeSound = null;
+  function soundTime(seconds) {
+    var whole = Math.floor(seconds || 0), rest = whole % 60;
+    return Math.floor(whole / 60) + ':' + (rest < 10 ? '0' : '') + rest;
+  }
+  function soundPlayer(src) {
+    var player = el('div', 'ys-sound-player'), row = el('div', 'ys-sound-controls');
+    var audio = el('audio'), toggle = el('button', 'ys-sound-play'), restart = el('button', 'ys-sound-restart', '↺');
+    var seek = el('input', 'ys-sound-seek'), clock = el('div', 'ys-sound-time');
+    var elapsed = el('span'), duration = el('span'), status = el('p', 'ys-sound-status');
+    audio.preload = 'metadata';
+    toggle.type = restart.type = 'button';
+    restart.setAttribute('aria-label', 'Воспроизвести с начала');
+    restart.title = 'Воспроизвести с начала';
+    seek.type = 'range'; seek.min = 0; seek.step = 'any';
+    seek.setAttribute('aria-label', 'Перемотка аудио');
+    status.setAttribute('role', 'status');
+    var observer = new MutationObserver(function () { if (!player.isConnected) audio.pause(); });
+    function update() {
+      var total = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+      var paused = audio.paused || audio.ended, unavailable = !!audio.error;
+      toggle.textContent = paused ? '▶' : '❚❚';
+      toggle.title = paused ? 'Воспроизвести' : 'Пауза';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.disabled = unavailable;
+      restart.disabled = unavailable || !total;
+      seek.disabled = unavailable || !total;
+      seek.max = total || 1;
+      seek.value = audio.currentTime;
+      elapsed.textContent = soundTime(audio.currentTime);
+      duration.textContent = total ? soundTime(total) : '–:––';
+      seek.setAttribute('aria-valuetext', elapsed.textContent + ' из ' + duration.textContent);
+      seek.style.setProperty('--ys-sound-progress', (total ? 100 * audio.currentTime / total : 0) + '%');
+      if (unavailable) status.textContent = 'Не удалось загрузить аудио.';
+    }
+    function play() {
+      if (activeSound && activeSound !== audio) activeSound.pause();
+      activeSound = audio;
+      observer.observe(document.body, { childList: true, subtree: true });
+      status.textContent = '';
+      var pending = audio.play();
+      if (pending && pending.catch) pending.catch(function (error) {
+        if (error.name !== 'AbortError' && !audio.error) status.textContent = 'Не удалось воспроизвести аудио.';
+        if (audio.paused) release();
+      });
+    }
+    function release() {
+      observer.disconnect();
+      if (activeSound === audio) activeSound = null;
+      update();
+    }
+    toggle.addEventListener('click', function () { if (audio.paused || audio.ended) play(); else audio.pause(); });
+    restart.addEventListener('click', function () { audio.currentTime = 0; play(); });
+    seek.addEventListener('input', function () { audio.currentTime = +seek.value; update(); });
+    ['play', 'timeupdate', 'durationchange', 'loadedmetadata', 'seeked'].forEach(function (name) { audio.addEventListener(name, update); });
+    ['pause', 'ended', 'error'].forEach(function (name) {
+      audio.addEventListener(name, function () { if (audio.paused || audio.ended || audio.error) release(); });
+    });
+    clock.appendChild(elapsed); clock.appendChild(duration);
+    var timeline = el('div', 'ys-sound-timeline');
+    timeline.appendChild(seek); timeline.appendChild(clock);
+    row.appendChild(toggle); row.appendChild(timeline); row.appendChild(restart);
+    player.appendChild(audio); player.appendChild(row); player.appendChild(status);
+    audio.src = src;
+    update();
+    return player;
+  }
+  function soundCard(root, inner, n, sound, ctx, o) {
+    root.classList.add('ys-card--sound');
+    root.setAttribute('data-scene', '0.32');
+    root.style.setProperty('--ys-sound-accent', hexOk(sound.accent) ? sound.accent : '#f6ad91');
+    if (sound.image) {
+      var image = el('img', 'ys-sound-art');
+      image.src = imgSrc(o.base, sound.image);
+      image.alt = '';
+      image.style.opacity = 1 - numIn(sound.imageTransparency, 25, 0, 100) / 100;
+      root.appendChild(image);
+    }
+    var head = el('header', 'ys-sound-head');
+    head.appendChild(el('p', 'ys-c-small', 'День ' + n));
+    head.appendChild(el('h2', 'ys-c-title', fill(sound.title || 'Звуковая карта', ctx)));
+    inner.appendChild(head);
+    if (sound.audio) inner.appendChild(soundPlayer(imgSrc(o.base, sound.audio)));
+    var instruction = fill(sound.instruction || '', ctx).trim();
+    if (instruction) {
+      var details = el('details', 'ys-sound-text');
+      details.appendChild(el('summary', 'ys-c-label', 'Читать инструкцию'));
+      details.appendChild(textNode('ys-c-body', instruction));
+      inner.appendChild(details);
+    }
+    var question = fill(sound.question || '', ctx).trim();
+    if (question) inner.appendChild(textNode('ys-c-q ys-c-body ys-sound-question', question));
+  }
   function card(route, n, mode, kind, perm, o) {
     o = o || {};
     var cfg = (kind === 'personal' ? route.personalCard : route.dayCard) || {}, list = cfg.blocks || [];
     var ctx = ctxOf(route, n, kind === 'personal' ? perm : null), fin = kind === 'day' && n === daysCount(route);
     var root = el('article', 'ys-card ys-card--' + kind + (n === daysCount(route) ? ' ys-card--center' : '') + (fin ? ' ys-card--final' : ''));
-    var clear = kind === 'day' && dayCardPreset(route) === 'clear';
+    var day = dayOf(route, n);
+    var sound = kind === 'day' && day.cardType === 'audio';
+    var clear = !sound && kind === 'day' && dayCardPreset(route) === 'clear';
     if (clear) {
       var look = route.cardLook || {};
       root.classList.add('ys-card--clear');
@@ -840,9 +935,10 @@
         root.style.setProperty('--ys-clear-rim', hexRgb(rim).join(','));
       }
       root.setAttribute('data-scene', '0.16');
-    } else cardLook(route, n, root, o.base);
+    } else if (!sound) cardLook(route, n, root, o.base);
     var inner = el('div', 'ys-card-in');
-    list.forEach(function (b) {
+    if (sound && !o.finalDone) soundCard(root, inner, n, day.soundCard || {}, ctx, o);
+    if (!sound) list.forEach(function (b) {
       if (!b || b.visible === false || (clear && b.kind === 'image')) return;
       if (b.who && b.who[mode] === false) return;
       if (fin && !finBlock(route, b)) return;
@@ -1932,6 +2028,8 @@
   function closeLayer(ov) {
     ov = ov || document.querySelector('.ys-layer:not(.is-out)');
     if (!ov) return;
+    var sound = ov.querySelector('.ys-sound-player audio');
+    if (sound) sound.pause();
     if (ov.onclose) { ov.onclose(); ov.onclose = null; }
     ov.classList.remove('is-in'); ov.classList.add('is-out');
     if (ov.classList.contains('ys-layer--day')) syncStageMusic();
