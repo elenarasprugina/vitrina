@@ -9133,11 +9133,11 @@
       "dimTop": 0,
       "glow": {
         "color": "#f4b416",
-        "today": 100,
+        "today": 0,
         "done": 35,
         "future": 0,
-        "dusk": 20,
-        "power": 300,
+        "dusk": 0,
+        "power": 50,
         "reflectionSize": 40,
         "sparkTrail": "dust",
         "spark": 90,
@@ -9312,7 +9312,7 @@
           }
         },
         "mobile": {
-          "width": 50,
+          "width": 40,
           "path": [
             [
               0.0816,
@@ -10796,7 +10796,8 @@
         "flightStyle": "dust",
         "sunBack": false,
         "sun": "lace",
-        "saveBg": "light"
+        "saveBg": "light",
+        "stoneLight": 0
       },
       "stage": {
         "zoom": 100,
