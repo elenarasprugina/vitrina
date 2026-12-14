@@ -6,7 +6,7 @@
   "to": "2027-01-03",
   "herSign": "Елена · 13 MIRRORS",
   "sound": "glass",
-  "on": false,
+  "on": true,
   "perDay": 3,
   "ballsN": 13,
   "video": {
