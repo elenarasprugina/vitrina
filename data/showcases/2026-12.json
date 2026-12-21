@@ -357,14 +357,6 @@
           },
           "glow": true,
           "statusAuto": true,
-          "statusBefore": {
-            "value": "Вход открыт",
-            "show": true
-          },
-          "statusDuring": {
-            "value": "Маршрут идёт · можно наблюдать",
-            "show": true
-          },
           "statusAfter": {
             "value": "Маршрут завершён",
             "show": true
@@ -414,9 +406,9 @@
               {
                 "formatId": "observe",
                 "visible": true,
-                "availability": "open",
+                "availability": "closed",
                 "price": {
-                  "value": "",
+                  "value": "Маршрут идёт на канале 13 MIRRORS\n",
                   "show": true
                 },
                 "action": {
